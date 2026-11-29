@@ -1,9 +1,9 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.22
+**Verze:** 0.23
 **Stav:** schválený pracovní základ  
-**Datum revize:** 25. 11. 2026
+**Datum revize:** 29. 11. 2026
 
 ## 1. Účel dokumentu
 
@@ -495,7 +495,17 @@ Implementovaná karta zobrazuje bezpečně dostupné události v
 jednoduchých responzivních kartách podle řazení actor-aware selectoru. Každá
 karta může obsahovat typ, datum nebo období bez falešné přesnosti, název,
 stručný popis, lokalizační detail a bezpečný textový název Place bez odkazu.
-Jiní participanti, jejich počet, přílohy a zdroje se nezobrazují.
+Jiní participanti, jejich počet, přílohy a zdroje se na kartě nezobrazují.
+Název každé položky odkazuje na read-only detail události.
+
+**Detail události.** Zobrazí se pod záhlavím a záložkami osoby (aktivní
+záložka Události) s odkazem „Zpět na události“. Obsahuje typ, název, datum,
+bezpečný text místa, upřesnění místa, popis a seznam účastníků. Účastník je
+jméno s odkazem na kartu osoby a název role; poznámka se nezobrazuje. Skrytí
+účastníci se vynechávají beze stopy, bez počtu a zástupného řádku. Akce
+**Upravit** je jen u narození a úmrtí. Full-page i HTMX režim se chovají jako
+ostatní karty. Nezahrnuto: DeathDetail, autor, časová razítka, access úroveň,
+materiály a historie změn.
 
 Full-page i HTMX režim zachovávají person header, aktivní tab, URL/history a
 světlý i tmavý motiv. Prázdný stav nerozlišuje chybějící a skryté události.
@@ -518,8 +528,7 @@ pořadí. Chyby zůstávají ve formuláři a přímé URL jsou znovu autorizova
 serveru; neexistující, skrytý nebo jinak nesprávný kontext nesmí prozradit
 událost.
 
-**Plánovaný cílový stav:** svislá časová osa, klikací obecný Event detail,
-zápis ostatních typů událostí, participant management, lifecycle a Materials.
+**Plánovaný cílový stav:** svislá časová osa, zápis ostatních typů událostí, participant management, lifecycle a Materials.
 Úzké formuláře narození a úmrtí tyto obecné funkce nepředstavují.
 
 ## 13. Karta Bydliště

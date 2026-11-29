@@ -1,9 +1,9 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 0.96
+**Verze:** 0.97
 **Stav:** průběžně doplňovaný dokument  
-**Datum revize:** 25. 11. 2026
+**Datum revize:** 29. 11. 2026
 
 ## 1. Přijatá rozhodnutí
 
@@ -316,6 +316,13 @@ Nahrazuje formulace „Správce je automaticky nezískává“ v bodech 203–20
 (osoby, události, vztahy); Správce už měl `people.change_person`. Use-cases,
 views ani autorizační logika se nemění, protože kontrolují jen permission.
 Čtenář a Editor se nemění; nevzniká nová permission ani ACP.
+207. Read-only detail události pod osobou zobrazuje účastníky jen tehdy, je-li
+jejich osoba pro actora viditelná podle stávající centrální viditelnosti osob
+(`get_visible_people`). Skrytí účastníci se vynechávají bez zástupného řádku,
+počtu a stopy v HTML; poznámka účastníka se nezobrazuje. Událost, která
+neexistuje, je skrytá nebo jejíž účastník osoba není, končí jednotným 404.
+Rozhodnutí uživatele z 29. 11. 2026 (zadání řezu); nevzniká nový model,
+migrace, permission ani ACP.
 
 ## 2. Otevřené otázky
 

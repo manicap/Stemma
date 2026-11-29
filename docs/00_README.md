@@ -1,8 +1,8 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.72
+**Verze dokumentace:** 0.73
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
-**Datum revize:** 25. 11. 2026
+**Datum revize:** 29. 11. 2026
 
 ## Účel balíčku
 
@@ -60,6 +60,20 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.73
+
+Verze 0.73 doplňuje read-only detail události v person-centric shellu:
+
+- `/osoby/<person_id>/udalosti/<event_id>/` se otevírá z karty Události, funguje
+  full-page i HTMX a vždy leží pod osobou, ze které byl otevřen,
+- zobrazuje typ, název, datum, bezpečný text místa, popis a účastníky, jejichž
+  osoba je pro actora viditelná; skrytí účastníci nezanechají stopu,
+- neexistující, skrytá, archivovaná, smazaná událost i osoba, která není
+  účastníkem, končí stejným 404; bod 207 v dokumentu 06,
+- nezahrnuje DeathDetail, poznámky účastníků, materiály, historii změn, zápis
+  ostatních typů událostí ani správu účastníků; bez nového modelu, migrace,
+  oprávnění či ACP.
 
 ## Stav verze 0.72
 

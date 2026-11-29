@@ -8,11 +8,13 @@ from django.db.models import Case, CharField, F, QuerySet, Value, When
 from common.choices import AccessLevel
 from common.permissions import can_view_access_level
 from people.models import Person
-from people.selectors import get_visible_person
+from people.selectors import get_visible_people, get_visible_person
 
-from .models import Event
+from .models import Event, EventParticipant
 
 __all__ = (
+    "get_visible_event_participants",
+    "get_visible_person_event",
     "get_visible_person_events",
     "get_visible_person_life_event",
 )
@@ -109,4 +111,41 @@ def get_visible_person_life_event(
             participants__role__code=role_code,
         )
         .first()
+    )
+
+
+def get_visible_person_event(
+    *,
+    person: Person,
+    actor: AbstractBaseUser | AnonymousUser,
+    event_id: int,
+) -> Event:
+    """Return one event visible through the person's participation.
+
+    Missing, hidden, archived, deleted and non-participant cases all end in
+    the same ``Event.DoesNotExist``.
+    """
+
+    return get_visible_person_events(person=person, actor=actor).get(
+        pk=event_id
+    )
+
+
+def get_visible_event_participants(
+    *,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> list[EventParticipant]:
+    """Return participants whose person is visible to the actor.
+
+    Hidden participants are omitted without a trace. Order follows the
+    ``EventParticipant`` default ordering (role order, then name).
+    """
+
+    visible_people = get_visible_people(actor=actor)
+    return list(
+        EventParticipant.objects.filter(
+            event_id=event.pk,
+            person__in=visible_people.values("pk"),
+        ).select_related("person", "role")
     )

@@ -48,6 +48,11 @@ urlpatterns = [
         name="events",
     ),
     path(
+        "<int:person_id>/udalosti/<int:event_id>/",
+        views.person_event_detail,
+        name="event-detail",
+    ),
+    path(
         "<int:person_id>/udalosti/narozeni/pridat/",
         views.person_life_event_create,
         {"event_type_code": "birth"},

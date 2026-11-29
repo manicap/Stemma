@@ -1,0 +1,53 @@
+<article class="person-detail">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+
+  <section class="person-overview" aria-labelledby="event-detail-heading">
+    <a
+      class="back-link"
+      data-person-browser-link
+      href="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}"
+      hx-get="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}"
+      hx-target="#person-detail"
+      hx-push-url="true"
+    >← Zpět na události</a>
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">{{ selected_event.event_type.name }}</p>
+        <h3 id="event-detail-heading">{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</h3>
+      </div>
+      {% if selected_event.pk == birth_event.pk and can_edit_birth %}
+        <a class="secondary-button" data-person-browser-link href="{% url 'people:birth-edit' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:birth-edit' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
+      {% elif selected_event.pk == death_event.pk and can_edit_death %}
+        <a class="secondary-button" data-person-browser-link href="{% url 'people:death-edit' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:death-edit' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
+      {% endif %}
+    </div>
+
+    <p class="health-record-date">
+      {% include "people/partials/event_date.html" with event=selected_event %}
+    </p>
+    {% if selected_event.presentation_place_name or selected_event.location_detail %}
+      <dl class="health-metadata">
+        {% if selected_event.presentation_place_name %}<div><dt>Místo</dt><dd>{{ selected_event.presentation_place_name }}</dd></div>{% endif %}
+        {% if selected_event.location_detail %}<div><dt>Upřesnění místa</dt><dd>{{ selected_event.location_detail }}</dd></div>{% endif %}
+      </dl>
+    {% endif %}
+    {% if selected_event.description %}
+      <div class="health-copy"><h4>Popis</h4><p>{{ selected_event.description|linebreaksbr }}</p></div>
+    {% endif %}
+
+    {% if event_participants %}
+      <section aria-labelledby="event-participants-heading">
+        <h4 id="event-participants-heading">Účastníci</h4>
+        <div class="related-list">
+          {% for participant in event_participants %}
+            <article class="related-card">
+              <strong><a data-person-browser-link href="{% url 'people:detail' participant.person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:detail' participant.person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ participant.person }}</a></strong>
+              <span>{{ participant.role.name }}</span>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  </section>
+</article>

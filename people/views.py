@@ -20,6 +20,8 @@ from common.permissions import can_view_access_level
 from events.forms import PersonLifeEventForm
 from events.models import Event, EventType
 from events.selectors import (
+    get_visible_event_participants,
+    get_visible_person_event,
     get_visible_person_events,
     get_visible_person_life_event,
 )
@@ -667,6 +669,42 @@ def person_events(
         request,
         presentations=presentations,
         presentation=presentation,
+    )
+
+
+@require_GET
+def person_event_detail(
+    request: HttpRequest,
+    person_id: int,
+    event_id: int,
+) -> HttpResponse:
+    """Zobraz read-only detail jedné události pod osobou."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    try:
+        event = get_visible_person_event(
+            person=presentation.person,
+            actor=request.user,
+            event_id=event_id,
+        )
+    except Event.DoesNotExist as exc:
+        raise Http404("Událost nebyla nalezena.") from exc
+    return _render_person_content(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        template_name="people/partials/person_event_detail.html",
+        context=_life_event_context(
+            request,
+            person=presentation.person,
+        )
+        | {
+            "selected_event": event,
+            "event_participants": get_visible_event_participants(
+                event=event,
+                actor=request.user,
+            ),
+        },
     )
 
 

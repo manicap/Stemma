@@ -23,7 +23,7 @@
         {% for event in events %}
           <article class="related-card">
             <small class="health-record-type">{{ event.event_type.name }}</small>
-            <strong>{% if event.title %}{{ event.title }}{% else %}{{ event.event_type.name }}{% endif %}</strong>
+            <strong><a data-person-browser-link href="{% url 'people:event-detail' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-detail' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{% if event.title %}{{ event.title }}{% else %}{{ event.event_type.name }}{% endif %}</a></strong>
             <p class="health-record-date">
               {% include "people/partials/event_date.html" %}
             </p>

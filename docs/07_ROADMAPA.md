@@ -1,9 +1,9 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.71
+**Verze:** 0.72
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
-**Datum revize:** 25. 11. 2026
+**Datum revize:** 29. 11. 2026
 
 ## Fáze 1 – Konsolidace návrhu ✅
 
@@ -599,8 +599,8 @@ stávajícím person-centric shellu. Používají actor-aware selectory, podporu
 full-page i HTMX režim a jednotný empty state bez existence leaku. Navazující
 schválené řezy doplnily Materials prohlížení a upload, vytvoření osoby,
 vyhledávání, úzké vytvoření a úpravu narození a úmrtí a úzký zápis vztahů
-rodič, dítě a partner. Obecný Event detail, ostatní typy událostí, participant
-management, zápis ostatních typů vztahů a lifecycle nadále nevznikly.
+rodič, dítě a partner a read-only detail události. Ostatní typy událostí,
+participant management, zápis ostatních typů vztahů a lifecycle nadále nevznikly.
 
 Tento milestone sám nepovoluje další Relationship, Residence, GraveSite ani
 PersonGraveSite write/lifecycle UI, obecný Event detail nebo obecné Event a
@@ -717,7 +717,7 @@ událostí nejsou součástí řezu.
 - read-only karta Bydliště ve full-page i HTMX režimu,
 - read-only karta Hrobová místa ve full-page i HTMX režimu,
 - karta Události ve full-page i HTMX režimu s úzkým vytvořením a úpravou
-  narození a úmrtí,
+  narození a úmrtí a read-only detail události s viditelnými účastníky,
 - karta Materiály osoby s prohlížením, otevřením, stažením a oprávněným uploadem
   nové přílohy přímo k osobě,
 - testy použitelnosti a browser smoke pro implementované průchody.

@@ -1,5 +1,17 @@
 # Historie změn dokumentace
 
+## Verze 1.15 – 29. 11. 2026
+
+- `02_FUNKCNI_SPECIFIKACE.md` 0.68, `10_UI_UX_NAVRH.md` 0.23,
+  `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 0.97 (bod 207), `07_ROADMAPA.md` 0.72 a
+  `00_README.md` 0.73: read-only detail události
+  `/osoby/<person_id>/udalosti/<event_id>/` v person-centric shellu,
+- účastníci se zobrazují jen při viditelné osobě, bez stopy po skrytých;
+  poznámka účastníka, DeathDetail, materiály a historie změn se nezobrazují,
+- karta Události odkazuje každou položkou na detail; zápis jiných typů událostí
+  a správa účastníků zůstávají plánované,
+- bez nového modelu, migrace, oprávnění či ACP.
+
 ## Verze 1.14 – 25. 11. 2026
 
 - `02_FUNKCNI_SPECIFIKACE.md` 0.67: vyhledávání osob zahrnuje odvozené římské

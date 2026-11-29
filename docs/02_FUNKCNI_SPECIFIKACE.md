@@ -1,9 +1,9 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.67
+**Verze:** 0.68
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
-**Datum revize:** 25. 11. 2026
+**Datum revize:** 29. 11. 2026
 
 ## 0. Jak číst stav funkcí
 
@@ -250,8 +250,9 @@ lišit a nesmí mezerou prozradit skrytého jmenovce.
 
 **Stav:** Datový model, agregátní zápisové služby, bezpečné odvození narození
 a úmrtí i actor-aware person-centric seznam jsou implementované. Karta navíc
-umožňuje oprávněné vytvoření a úpravu právě narození a úmrtí. Obecný Event
-detail, zápis ostatních typů a lifecycle UI zůstávají plánované.
+umožňuje oprávněné vytvoření a úpravu právě narození a úmrtí. Read-only detail
+jedné události pod osobou je implementovaný (viz níže). Zápis ostatních typů,
+správa účastníků a lifecycle UI zůstávají plánované.
 
 Čtecí část karty používá `get_visible_person_events(*, person, actor)` a
 zobrazuje jen aktivní viditelné události propojené účastí vybrané osoby. Typ,
@@ -259,6 +260,24 @@ neúplné datum, název, popis, lokalizační detail a bezpečný text Place jso
 prezentační údaje; jiní participanti, jejich počty, přílohy a zdroje se
 nevydávají. Full-page i HTMX režim sdílejí jednotný empty state bez existence
 leaku.
+
+**Detail události (read-only).** Endpoint
+`/osoby/<person_id>/udalosti/<event_id>/` (`people:event-detail`) se otevírá
+z karty Události a vždy leží pod osobou, ze které byl otevřen. Používá
+`get_visible_person_event(*, person, actor, event_id)` postavený nad
+`get_visible_person_events`, takže filtr access, archivace a smazání zůstává
+na jednom místě. Neexistující, skrytá, archivovaná či smazaná událost i
+událost, jejíž účastník osoba není, končí stejným 404. Detail zobrazuje typ,
+název, datum, bezpečný text Place, lokalizační detail, popis a seznam
+účastníků. Účastníci se vybírají přes
+`get_visible_event_participants(*, event, actor)`: zobrazí se jen ti, jejichž
+osoba je pro actora běžně viditelná; ostatní se vynechají bez zástupného
+řádku, počtu či stopy v HTML. U účastníka je jméno (odkaz na kartu osoby) a
+název role v pořadí rolí; poznámka účastníka se nezobrazuje. Akce **Upravit**
+je jen u narození a úmrtí za stejných podmínek jako na kartě.
+**Nezahrnuto:** DeathDetail, autor, časová razítka, access úroveň, poznámky
+účastníků, materiály, historie změn, zápis jiných typů událostí a správa
+účastníků.
 
 Úzké person-centric zápisové use-cases `create_person_life_event()` a
 `update_person_life_event()` přijímají pouze systémové typy `birth`/`death`
