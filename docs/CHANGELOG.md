@@ -1,5 +1,16 @@
 # Historie změn dokumentace
 
+## Verze 1.24 – 1. 12. 2026
+
+- `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.04 (bod 213, deploy checklist,
+  známý dluh Koše zdravotních záznamů), `04_UZIVATELSKE_ROLE_A_PRAVA.md`
+  0.53 (5.13), `02_FUNKCNI_SPECIFIKACE.md` 0.75 a `00_README.md` 0.79:
+  mazat do Koše smí jen autor položky a admin (bez autora jen admin),
+  deploy check `common.E001` proti dočasnému adminovi Koše, vysypání
+  Koše po položkách s ponecháním položek s přílohami nebo zdroji,
+  údaj „Smazal“ pro admina a jednotná identifikace osob v Koši,
+- bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.23 – 1. 12. 2026
 
 - `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.03 (bod 212),

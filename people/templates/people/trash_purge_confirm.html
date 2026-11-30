@@ -16,7 +16,7 @@
       </div>
     {% endif %}
     <div class="form-actions">
-      <button class="primary-button" type="submit">Smazat trvale</button>
+      {% if not trash_item.purge_blocked %}<button class="primary-button" type="submit">Smazat trvale</button>{% endif %}
       <a class="secondary-button" href="{% url 'trash:list' %}">Zrušit</a>
     </div>
   </form>

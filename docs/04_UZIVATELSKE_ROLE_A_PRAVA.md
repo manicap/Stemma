@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.52
+**Verze:** 0.53
 **Stav:** pracovní návrh  
 **Datum revize:** 25. 11. 2026
 
@@ -616,6 +616,12 @@ spravuje (obnova, trvalé smazání, vysypání) jen položky, které sám smaza
 se nevydává. Koše všech uživatelů vidí a spravuje jen admin (superuser); hromadné
 vysypání se týká vždy jen vlastního Koše. Cizí nebo skrytá položka selže
 jednotně jako 404.
+
+Do Koše smí položku přesunout jen její autor (`created_by`) a admin Koše; položku bez autora smí smazat jen admin. Archivovat smí cizí položku dál Editor. Odepřené smazání viditelné položky selže jako 403 (`PermissionDenied`) a UI akci „Smazat“ nezobrazí. Admin vidí v Koši u položky, kdo ji smazal; důvod smazání vidí vlastník i admin. Položka s přílohami nebo zdroji zůstane při vysypání v Koši a její trvalé smazání server odmítne i přímým POST.
+
+Pojistka: `manage.py check --deploy` vrací chybu `common.E001`, pokud je `DEBUG` vypnuté a dočasný seznam admina Koše není prázdný.
+
+Známý dluh: Koš zdravotních záznamů má vlastní logiku odlišnou od tohoto Koše; sjednocení je samostatný budoucí návrh ke schválení (zasahuje do policy zdravotních záznamů).
 
 **DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.**
 

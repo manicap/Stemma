@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.74
+**Verze:** 0.75
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 1. 12. 2026
 
@@ -594,8 +594,12 @@ a `/osoby/<id>/vztahy/<id>/smazat/` s nepovinným důvodem). Smazaná položka
 (admin vidí všechny). Z Koše lze položku obnovit do stavu před smazáním (aktivní,
 nebo Archiv; s kontrolou duplicity a cyklu), trvale smazat (nevratné; položka s
 přílohami nebo zdroji se nesmaže) a vysypat vlastní Koš. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
-Nezahrnuto: Koš osob, příloh a zdrojů, automatický úklid po lhůtě, hromadný
-výběr položek a zobrazení identifikace osoby (římské pořadí) v Koši.
+Smazat smí jen autor položky a admin Koše (bez autora jen admin); Koš
+zobrazuje osoby s identifikací (římské pořadí, rok narození), admin vidí,
+kdo položku smazal, a položky s přílohami nebo zdroji nelze trvale smazat
+(zůstanou při vysypání v Koši, hláška uvede počty).
+Nezahrnuto: Koš osob, příloh a zdrojů, automatický úklid po lhůtě a hromadný
+výběr položek.
 
 Identifikace osoby ve vztazích (karta Vztahy, výběr protistrany, formulář
 úpravy, archiv vztahů a jeho potvrzení) používá jednotný tvar jméno, římské

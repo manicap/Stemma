@@ -115,6 +115,51 @@ def trash_restore(
     return redirect("trash:list")
 
 
+BLOCKED_PURGE_MESSAGE = "Nelze trvale smazat – má připojené přílohy nebo zdroje."
+
+
+def _plural(count: int, one: str, few: str, many: str) -> str:
+    if count == 1:
+        return one
+    if 2 <= count <= 4:
+        return few
+    return many
+
+
+def empty_trash_message(purged: int, kept: int) -> str:
+    """Česká hláška o výsledku vysypání koše (správné skloňování)."""
+
+    if not purged and not kept:
+        return "V koši nebylo nic ke smazání."
+    if not kept:
+        return (
+            _plural(purged, "Trvale smazána", "Trvale smazány", "Trvale smazáno")
+            + f" {purged} "
+            + _plural(purged, "položka", "položky", "položek")
+            + "."
+        )
+    reasons = _plural(
+        kept,
+        "má připojené přílohy nebo zdroje",
+        "mají připojené přílohy nebo zdroje",
+        "mají připojené přílohy nebo zdroje",
+    )
+    if not purged:
+        return (
+            f"Nic se nesmazalo: {kept} "
+            + _plural(kept, "položka zůstala", "položky zůstaly", "položek zůstalo")
+            + f" v koši ({reasons})."
+        )
+    return (
+        _plural(purged, "Trvale smazána", "Trvale smazány", "Trvale smazáno")
+        + f" {purged} "
+        + _plural(purged, "položka", "položky", "položek")
+        + f", {kept} "
+        + _plural(kept, "ponechána", "ponechány", "ponecháno")
+        + f" ({reasons})."
+    )
+
+
 @require_http_methods(["GET", "POST"])
 def trash_purge(
     request: HttpRequest,
@@ -125,6 +170,13 @@ def trash_purge(
 
     item = _item_or_404(request, kind, pk)
     errors: list[str] = []
+    if item.purge_blocked:
+        # Server odmítne smazání i při přímém POST; stav se nemění.
+        return render(
+            request,
+            "people/trash_purge_confirm.html",
+            {"trash_item": item, "trash_errors": [BLOCKED_PURGE_MESSAGE]},
+        )
     if request.method == "POST":
         try:
             if item.kind == TRASH_KIND_EVENT:
@@ -157,19 +209,20 @@ def trash_empty(request: HttpRequest) -> HttpResponse:
     """Potvrď a proveď vysypání vlastního koše (i pro admina jen vlastní)."""
 
     _access_or_404(request)
-    own_items = get_trash_items(actor=request.user, own_only=True)
+    own_items = get_trash_items(
+        actor=request.user, own_only=True, identities=False
+    )
     if request.method == "POST":
-        purged, failed = empty_own_trash(actor=request.user)
-        message = f"Koš byl vysypán (trvale smazáno položek: {purged})."
-        if failed:
-            message += (
-                f" Nelze smazat {failed} položek s přílohami nebo zdroji; "
-                "zůstaly v koši."
-            )
-        messages.success(request, message)
+        purged, kept = empty_own_trash(actor=request.user)
+        messages.success(request, empty_trash_message(purged, kept))
         return redirect("trash:list")
     return render(
         request,
         "people/trash_empty_confirm.html",
-        {"trash_own_count": len(own_items)},
+        {
+            "trash_own_count": len(own_items),
+            "trash_own_blocked_count": sum(
+                1 for item in own_items if item.purge_blocked
+            ),
+        },
     )

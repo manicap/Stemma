@@ -2,9 +2,11 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connection
 from django.db.models import ProtectedError
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from common.choices import AccessLevel, DatePrecision, DateQualifier
@@ -17,7 +19,17 @@ from events.services import (
     trash_event,
 )
 
+from events.use_cases import trash_person_life_event
+from materials.models import (
+    EventSource,
+    RelationshipSource,
+    Source,
+    SourceRole,
+    SourceType,
+)
+
 from .models import Person, Relationship, RelationshipType
+from .trash_views import empty_trash_message
 from .services import (
     archive_relationship,
     purge_relationship,
@@ -62,9 +74,16 @@ class TrashWebTests(TestCase):
         actor.save()
         return actor
 
-    def make_event(self, code="education", person=None, title="Zkouška-A"):
+    def make_event(
+        self,
+        code="education",
+        person=None,
+        title="Zkouška-A",
+        created_by="editor",
+    ):
         kind = get_life_event_kind(code)
         event = Event.objects.create(
+            created_by=self.editor if created_by == "editor" else created_by,
             event_type=EventType.objects.get(code=code),
             title=title,
             date_precision=DatePrecision.YEAR,
@@ -78,9 +97,9 @@ class TrashWebTests(TestCase):
         )
         return event
 
-    @staticmethod
-    def rel(code, a, b) -> Relationship:
+    def rel(self, code, a, b, created_by="editor") -> Relationship:
         return Relationship.objects.create(
+            created_by=self.editor if created_by == "editor" else created_by,
             relationship_type=RelationshipType.objects.get(code=code),
             person_a=a,
             person_b=b,
@@ -476,12 +495,309 @@ class TrashWebTests(TestCase):
         self.assertFalse(Event.objects.filter(pk=own.pk).exists())
         self.assertTrue(Event.objects.filter(pk=theirs.pk).exists())
 
-    def test_empty_trash_keeps_protected_items(self) -> None:
-        event = self.make_event(title="Chráněná-událost")
+    # --- mazat smí jen autor a admin ------------------------------------
+
+    def other_client(self):
+        client = self.client_class()
+        client.force_login(self.other)
+        return client
+
+    def admin_client(self):
+        client = self.client_class()
+        client.force_login(self.superuser())
+        return client
+
+    def test_foreign_editor_cannot_trash_event_via_post_or_get(self) -> None:
+        event = self.make_event(title="Cizí-A")
+        url = reverse("people:event-trash", args=(self.anna.pk, event.pk))
+        other = self.other_client()
+        self.assertEqual(other.get(url).status_code, 403)
+        self.assertEqual(other.post(url, {"reason": ""}).status_code, 403)
+        event.refresh_from_db()
+        self.assertIsNone(event.deleted_at)
+        with self.assertRaises(PermissionDenied):
+            trash_person_life_event(
+                person=self.anna, event=event, actor=self.other
+            )
+
+    def test_foreign_editor_can_still_archive_but_ui_hides_delete(self) -> None:
+        event = self.make_event(title="Cizí-B")
+        other = self.other_client()
+        trash_url = reverse("people:event-trash", args=(self.anna.pk, event.pk))
+        archive_url = reverse(
+            "people:event-archive", args=(self.anna.pk, event.pk)
+        )
+        card = other.get(reverse("people:events", args=(self.anna.pk,)))
+        self.assertContains(card, archive_url)
+        self.assertNotContains(card, trash_url)
+        detail = other.get(
+            reverse("people:event-detail", args=(self.anna.pk, event.pk))
+        )
+        self.assertContains(detail, archive_url)
+        self.assertNotContains(detail, trash_url)
+        self.assertEqual(
+            other.post(archive_url, {"reason": ""}).status_code, 302
+        )
+        list_url = reverse("people:event-archive-list", args=(self.anna.pk,))
+        archive = other.get(list_url)
+        self.assertContains(archive, "Cizí-B")
+        self.assertNotContains(archive, trash_url)
+        # autor Smazat vidí v archivu i na kartě
+        self.assertContains(self.client.get(list_url), trash_url)
+        own = self.make_event("birth", title="Vlastní-B")
+        own_trash = reverse("people:event-trash", args=(self.anna.pk, own.pk))
+        self.assertContains(
+            self.client.get(reverse("people:events", args=(self.anna.pk,))),
+            own_trash,
+        )
+
+    def test_admin_can_trash_foreign_and_authorless_event(self) -> None:
+        foreign = self.make_event(title="Cizí-C")
+        authorless = self.make_event(
+            "birth", title="Bez-autora-C", created_by=None
+        )
+        admin = self.admin_client()
+        for event in (foreign, authorless):
+            response = self.trash_event_http(event, client=admin)
+            self.assertEqual(response.status_code, 302)
+            event.refresh_from_db()
+            self.assertIsNotNone(event.deleted_at)
+
+    def test_authorless_event_only_admin_can_trash(self) -> None:
+        event = self.make_event(title="Bez-autora-D", created_by=None)
+        response = self.trash_event_http(event)
+        self.assertEqual(response.status_code, 403)
+        event.refresh_from_db()
+        self.assertIsNone(event.deleted_at)
+        url = reverse("people:event-trash", args=(self.anna.pk, event.pk))
+        card = self.client.get(reverse("people:events", args=(self.anna.pk,)))
+        self.assertNotContains(card, url)
+        admin_card = self.admin_client().get(
+            reverse("people:events", args=(self.anna.pk,))
+        )
+        self.assertContains(admin_card, url)
+
+    def test_relationship_trash_only_author_or_admin(self) -> None:
+        foreign = self.rel(
+            "partner", self.anna, self.bob, created_by=self.other
+        )
+        response = self.trash_rel_http(foreign)
+        self.assertEqual(response.status_code, 403)
+        foreign.refresh_from_db()
+        self.assertIsNone(foreign.deleted_at)
+        trash_url = reverse(
+            "people:relationship-trash", args=(self.anna.pk, foreign.pk)
+        )
+        self.assertEqual(self.client.get(trash_url).status_code, 403)
+        card = self.client.get(
+            reverse("people:relationships", args=(self.anna.pk,))
+        )
+        self.assertNotContains(card, trash_url)
+        self.assertContains(
+            card,
+            reverse(
+                "people:relationship-archive", args=(self.anna.pk, foreign.pk)
+            ),
+        )
+        # autor smí
+        own = self.rel("biological_parent", self.anna, self.bob)
+        own_url = reverse(
+            "people:relationship-trash", args=(self.anna.pk, own.pk)
+        )
+        self.assertContains(
+            self.client.get(
+                reverse("people:relationships", args=(self.anna.pk,))
+            ),
+            own_url,
+        )
+        self.assertEqual(self.trash_rel_http(own).status_code, 302)
+        # bez autora jen admin
+        authorless = self.rel(
+            "partner", self.anna, self.person("Carl"), created_by=None
+        )
+        self.assertEqual(self.trash_rel_http(authorless).status_code, 403)
+        admin = self.admin_client()
+        for relationship in (foreign, authorless):
+            response = admin.post(
+                reverse(
+                    "people:relationship-trash",
+                    args=(self.anna.pk, relationship.pk),
+                ),
+                {"reason": ""},
+            )
+            self.assertEqual(response.status_code, 302)
+
+    def test_relationship_archive_list_hides_delete_for_non_author(self) -> None:
+        foreign = self.rel(
+            "partner", self.anna, self.bob, created_by=self.other
+        )
+        archive_relationship(relationship=foreign, archived_by=self.other)
+        trash_url = reverse(
+            "people:relationship-trash", args=(self.anna.pk, foreign.pk)
+        )
+        archive_url = reverse(
+            "people:relationship-archive-list", args=(self.anna.pk,)
+        )
+        self.assertNotContains(self.client.get(archive_url), trash_url)
+        self.assertContains(self.other_client().get(archive_url), trash_url)
+        self.assertContains(self.admin_client().get(archive_url), trash_url)
+
+    # --- vysypání a chráněné položky -----------------------------------
+
+    def _source_parts(self):
+        source_type, _ = SourceType.objects.get_or_create(
+            code="trash-test", defaults={"name": "Test"}
+        )
+        role, _ = SourceRole.objects.get_or_create(
+            code="trash-test", defaults={"name": "Test", "sort_order": 1}
+        )
+        source = Source.objects.create(
+            source_type=source_type, title="Zdroj", created_by=self.editor
+        )
+        return source, role
+
+    def protect_event(self, event) -> None:
+        source, role = self._source_parts()
+        EventSource.objects.create(
+            event=event,
+            source=source,
+            role=role,
+            support_strength="confirms",
+            created_by=self.editor,
+        )
+
+    def protect_relationship(self, relationship) -> None:
+        source, role = self._source_parts()
+        RelationshipSource.objects.create(
+            relationship=relationship,
+            source=source,
+            role=role,
+            support_strength="confirms",
+            created_by=self.editor,
+        )
+
+    def test_empty_trash_mixed_deletes_rest_and_keeps_protected(self) -> None:
+        free = [
+            self.make_event(title=f"Volná-{index}", person=self.bob)
+            for index in range(2)
+        ]
+        blocked_event = self.make_event(title="Chráněná-E")
+        self.protect_event(blocked_event)
+        blocked_rel = self.rel("partner", self.anna, self.bob)
+        self.protect_relationship(blocked_rel)
+        free_rel = self.rel("biological_parent", self.anna, self.bob)
+        for event in free:
+            self.trash_event_http(event, person=self.bob)
+        self.trash_event_http(blocked_event)
+        self.trash_rel_http(blocked_rel)
+        self.trash_rel_http(free_rel)
+        page = self.trash_page()
+        self.assertEqual(
+            page.count("Nelze trvale smazat – má připojené přílohy nebo zdroje"),
+            2,
+        )
+        self.assertEqual(page.count(">Smazat trvale</a>"), 3)
+        response = self.client.post(reverse("trash:empty"), follow=True)
+        self.assertContains(
+            response,
+            "Trvale smazány 3 položky, 2 ponechány "
+            "(mají připojené přílohy nebo zdroje).",
+        )
+        self.assertTrue(Event.objects.filter(pk=blocked_event.pk).exists())
+        self.assertTrue(
+            Relationship.objects.filter(pk=blocked_rel.pk).exists()
+        )
+        self.assertFalse(Relationship.objects.filter(pk=free_rel.pk).exists())
+        for event in free:
+            self.assertFalse(Event.objects.filter(pk=event.pk).exists())
+        restore = self.client.post(
+            self.trash_url("restore", "udalost", blocked_event)
+        )
+        self.assertEqual(restore.status_code, 302)
+
+    def test_empty_trash_only_protected_items(self) -> None:
+        event = self.make_event(title="Chráněná-F")
+        self.protect_event(event)
         self.trash_event_http(event)
-        with patch.object(
-            Event, "delete", side_effect=ProtectedError("chráněno", set())
-        ):
-            response = self.client.post(reverse("trash:empty"), follow=True)
-        self.assertIn("zůstaly v koši", response.content.decode())
+        response = self.client.post(reverse("trash:empty"), follow=True)
+        self.assertContains(
+            response,
+            "Nic se nesmazalo: 1 položka zůstala v koši "
+            "(má připojené přílohy nebo zdroje).",
+        )
         self.assertTrue(Event.objects.filter(pk=event.pk).exists())
+        self.assertNotContains(response, ">Smazat trvale</a>")
+
+    def test_empty_trash_message_inflection(self) -> None:
+        cases = (
+            ((1, 0), "Trvale smazána 1 položka."),
+            ((3, 0), "Trvale smazány 3 položky."),
+            ((5, 0), "Trvale smazáno 5 položek."),
+            (
+                (5, 2),
+                "Trvale smazáno 5 položek, 2 ponechány "
+                "(mají připojené přílohy nebo zdroje).",
+            ),
+            (
+                (1, 1),
+                "Trvale smazána 1 položka, 1 ponechána "
+                "(má připojené přílohy nebo zdroje).",
+            ),
+            (
+                (0, 5),
+                "Nic se nesmazalo: 5 položek zůstalo v koši "
+                "(mají připojené přílohy nebo zdroje).",
+            ),
+            ((0, 0), "V koši nebylo nic ke smazání."),
+        )
+        for args, expected in cases:
+            with self.subTest(args=args):
+                self.assertEqual(empty_trash_message(*args), expected)
+
+    def test_direct_purge_post_of_protected_item_is_refused(self) -> None:
+        event = self.make_event(title="Chráněná-G")
+        self.protect_event(event)
+        self.trash_event_http(event)
+        relationship = self.rel("partner", self.anna, self.bob)
+        self.protect_relationship(relationship)
+        self.trash_rel_http(relationship)
+        for kind, obj in (("udalost", event), ("vazba", relationship)):
+            url = self.trash_url("purge", kind, obj)
+            for response in (self.client.get(url), self.client.post(url)):
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(
+                    response, "Nelze trvale smazat – má připojené přílohy"
+                )
+            obj.refresh_from_db()
+            self.assertIsNotNone(obj.deleted_at)
+
+    # --- Smazal, důvod, jmenovci ----------------------------------------
+
+    def test_admin_sees_who_deleted_and_user_does_not(self) -> None:
+        event = self.make_event(title="Zkouška-S")
+        self.trash_event_http(event, reason="Omyl při zápisu")
+        admin_page = self.trash_page(self.admin_client())
+        self.assertIn("Smazal: trash-editor", admin_page)
+        self.assertIn("Omyl při zápisu", admin_page)
+        own_page = self.trash_page()
+        self.assertNotIn("Smazal", own_page)
+        self.assertIn("Omyl při zápisu", own_page)
+
+    def test_trash_shows_identity_suffix_without_extra_queries(self) -> None:
+        self.make_event("birth", title="Narození-N", person=self.anna)
+        first = self.make_event(title="Zkouška-N1")
+        self.trash_event_http(first)
+        self.assertIn("Anna Nováková (nar. 1950)", self.trash_page())
+
+        def query_count() -> int:
+            with CaptureQueriesContext(connection) as queries:
+                self.client.get(reverse("trash:list"))
+            return len(queries)
+
+        baseline = query_count()
+        for index in range(4):
+            namesake = self.person(f"Jmenovec{index}", "Novák")
+            event = self.make_event(title=f"Zkouška-M{index}", person=namesake)
+            self.trash_event_http(event, person=namesake)
+            self.trash_rel_http(self.rel("partner", self.anna, namesake))
+        self.assertEqual(query_count(), baseline)

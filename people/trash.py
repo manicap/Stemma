@@ -12,14 +12,22 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 
 from common.choices import AccessLevel
 from common.permissions import can_view_access_level, can_view_all_trash
 from events.life_events import LIFE_EVENT_KINDS
 from events.models import Event, EventParticipant
 from events.use_cases import purge_trashed_life_event
+from materials.models import (
+    EventAttachment,
+    EventSource,
+    RelationshipAttachment,
+    RelationshipSource,
+)
 
+from .derived_selectors import get_visible_person_presentations
+from .identity import person_identity_suffix
 from .models import Person, Relationship
 from .use_cases import (
     PERSON_RELATIONSHIP_TYPE_CODES,
@@ -30,6 +38,7 @@ __all__ = (
     "TRASH_KIND_EVENT",
     "TRASH_KIND_RELATIONSHIP",
     "TrashItem",
+    "TrashPerson",
     "empty_own_trash",
     "get_trash_item",
     "get_trash_items",
@@ -56,14 +65,23 @@ class TrashAccess:
 
 
 @dataclass(frozen=True, slots=True)
+class TrashPerson:
+    """Osoba v položce koše s identifikační příponou (jmenovci)."""
+
+    person: Person
+    suffix: str
+
+
+@dataclass(frozen=True, slots=True)
 class TrashItem:
     kind: str
     kind_label: str
     object: Event | Relationship
     title: str
-    people: tuple[Person, ...]
+    people: tuple[TrashPerson, ...]
     owner: AbstractBaseUser | None
     is_own: bool
+    purge_blocked: bool = False
 
     @property
     def pk(self) -> int:
@@ -122,7 +140,27 @@ def _visible_levels(actor: AbstractBaseUser) -> tuple[str, ...]:
     )
 
 
-def _event_items(access: TrashAccess, *, own_only: bool) -> list[TrashItem]:
+def _identity_suffixes(
+    access: TrashAccess,
+    *,
+    identities: bool,
+) -> dict[int, str]:
+    """Přípony jmenovců z jednoho actor-aware zdroje (bez dotazu na položku)."""
+
+    if not identities:
+        return {}
+    return {
+        item.person.pk: person_identity_suffix(item.facts)
+        for item in get_visible_person_presentations(actor=access.actor)
+    }
+
+
+def _event_items(
+    access: TrashAccess,
+    *,
+    own_only: bool,
+    suffixes: dict[int, str],
+) -> list[TrashItem]:
     levels = _visible_levels(access.actor)
     hidden_event_ids = EventParticipant.objects.exclude(
         person__access_level__in=levels
@@ -137,6 +175,12 @@ def _event_items(access: TrashAccess, *, own_only: bool) -> list[TrashItem]:
         .exclude(pk__in=hidden_event_ids)
         .select_related("event_type", "deleted_by")
         .prefetch_related("participants__person", "participants__role")
+        .annotate(
+            purge_blocked=Exists(
+                EventAttachment.objects.filter(event=OuterRef("pk"))
+            )
+            | Exists(EventSource.objects.filter(event=OuterRef("pk")))
+        )
     )
     if own_only or not access.sees_all:
         queryset = queryset.filter(deleted_by=access.actor)
@@ -152,10 +196,15 @@ def _event_items(access: TrashAccess, *, own_only: bool) -> list[TrashItem]:
                 object=event,
                 title=title,
                 people=tuple(
-                    participant.person for participant in event.participants.all()
+                    TrashPerson(
+                        participant.person,
+                        suffixes.get(participant.person.pk, ""),
+                    )
+                    for participant in event.participants.all()
                 ),
                 owner=event.deleted_by,
                 is_own=event.deleted_by_id == access.actor.pk,
+                purge_blocked=bool(event.purge_blocked),
             )
         )
     return items
@@ -165,6 +214,7 @@ def _relationship_items(
     access: TrashAccess,
     *,
     own_only: bool,
+    suffixes: dict[int, str],
 ) -> list[TrashItem]:
     levels = _visible_levels(access.actor)
     queryset = Relationship.objects.filter(
@@ -174,18 +224,31 @@ def _relationship_items(
         access_level__in=levels,
         person_a__access_level__in=levels,
         person_b__access_level__in=levels,
-    ).select_related("relationship_type", "person_a", "person_b", "deleted_by")
+    ).select_related(
+        "relationship_type", "person_a", "person_b", "deleted_by"
+    ).annotate(
+        purge_blocked=Exists(
+            RelationshipAttachment.objects.filter(
+                relationship=OuterRef("pk")
+            )
+        )
+        | Exists(
+            RelationshipSource.objects.filter(relationship=OuterRef("pk"))
+        )
+    )
     if own_only or not access.sees_all:
         queryset = queryset.filter(deleted_by=access.actor)
     items = []
     for relationship in queryset.order_by("-deleted_at", "-pk"):
         if relationship.relationship_type.code == "partner":
             title = "Partnerství"
-            people = (relationship.person_a, relationship.person_b)
         else:
             # person_a je rodič, person_b dítě
             title = "Rodič a dítě"
-            people = (relationship.person_a, relationship.person_b)
+        people = tuple(
+            TrashPerson(person, suffixes.get(person.pk, ""))
+            for person in (relationship.person_a, relationship.person_b)
+        )
         items.append(
             TrashItem(
                 kind=TRASH_KIND_RELATIONSHIP,
@@ -195,6 +258,7 @@ def _relationship_items(
                 people=people,
                 owner=relationship.deleted_by,
                 is_own=relationship.deleted_by_id == access.actor.pk,
+                purge_blocked=bool(relationship.purge_blocked),
             )
         )
     return items
@@ -204,20 +268,29 @@ def get_trash_items(
     *,
     actor: AbstractBaseUser | AnonymousUser,
     own_only: bool = False,
+    identities: bool = True,
 ) -> list[TrashItem]:
     """Vrať položky koše dostupné actorovi, nejnověji smazané první.
 
-    Selže jednotně (``PermissionDenied``) bez přihlášení či oprávnění.
+    Osoby nesou identifikační příponu (římské pořadí, rok narození podle
+    viditelnosti) z jednoho cachovaného zdroje; ``identities=False`` ji
+    vynechá. Selže jednotně (``PermissionDenied``) bez přihlášení či
+    oprávnění.
     """
 
     access = trash_access(actor=actor)
     if access is None:
         raise PermissionDenied("Koš není dostupný.")
+    suffixes = _identity_suffixes(access, identities=identities)
     items: list[TrashItem] = []
     if access.events:
-        items.extend(_event_items(access, own_only=own_only))
+        items.extend(
+            _event_items(access, own_only=own_only, suffixes=suffixes)
+        )
     if access.relationships:
-        items.extend(_relationship_items(access, own_only=own_only))
+        items.extend(
+            _relationship_items(access, own_only=own_only, suffixes=suffixes)
+        )
     items.sort(key=lambda item: (item.deleted_at, item.pk), reverse=True)
     return items
 
@@ -230,7 +303,7 @@ def get_trash_item(
 ) -> TrashItem:
     """Vrať jednu položku koše, nebo selži jednotně (``LookupError``)."""
 
-    for item in get_trash_items(actor=actor):
+    for item in get_trash_items(actor=actor, identities=False):
         if item.kind == kind and item.pk == pk:
             return item
     raise LookupError
@@ -242,13 +315,17 @@ def empty_own_trash(
 ) -> tuple[int, int]:
     """Trvale smaž vše, co actor sám smazal; vrať (smazáno, nelze smazat).
 
-    Položky s přílohami nebo zdroji zůstanou v koši. Koše ostatních uživatelů
-    se nedotkne ani admin.
+    Každá položka se maže ve vlastní transakci (use-case). Položky
+    s přílohami nebo zdroji i ty, které se smazat nepodaří, zůstanou v koši
+    a ostatní se smažou. Koše ostatních uživatelů se nedotkne ani admin.
     """
 
     purged = 0
     failed = 0
-    for item in get_trash_items(actor=actor, own_only=True):
+    for item in get_trash_items(actor=actor, own_only=True, identities=False):
+        if item.purge_blocked:
+            failed += 1
+            continue
         try:
             if item.kind == TRASH_KIND_EVENT:
                 purge_trashed_life_event(event=item.object, actor=actor)

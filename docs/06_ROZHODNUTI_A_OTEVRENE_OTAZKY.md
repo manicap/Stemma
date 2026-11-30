@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.03
+**Verze:** 1.04
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 1. 12. 2026
 
@@ -392,6 +392,22 @@ a detail úmrtí; položku s připojenými přílohami nebo zdroji nelze trvale 
 vazbu neobsazuje, proto se duplicita při obnově hlídá proti aktivním i
 archivovaným vazbám. Koš zdravotních záznamů (samostatný, vázaný na osobu)
 zůstává beze změny. Bez nového modelu, migrace, permission a ACP.
+213. Koš: kdo smí mazat, vysypání a pojistka nasazení. Rozhodnutí uživatele
+z 1. 12. 2026 (doplňuje bod 212): (1) do Koše smí položku (událost, vazbu)
+přesunout jen její autor (`created_by`) a admin Koše; položku bez autora
+(např. demo data) smí smazat jen admin; archivace se nemění a cizí položku
+smí dál archivovat Editor; zákaz se vynucuje v use-casech (`PermissionDenied`
+= 403 nad viditelnou položkou, stejně jako odepřená akce bez oprávnění) a UI
+skryje akci „Smazat“; (2) `manage.py check --deploy` selže chybou
+`common.E001`, pokud je `DEBUG` vypnuté a `_TEMPORARY_TRASH_ADMIN_USERNAMES`
+není prázdné; (3) „Vysypat můj koš“ maže každou položku ve vlastní transakci;
+položky s přílohami nebo zdroji zůstanou v Koši (v seznamu s poznámkou a bez
+akce „Smazat trvale“, obnovit lze), ostatní se smažou a hláška uvede počty;
+server odmítne trvalé smazání takové položky i přímým POST; (4) admin vidí u
+položky, kdo ji smazal; důvod smazání vidí vlastník i admin; (5) osoby v Koši
+mají stejnou identifikaci jako jinde (`people/identity.py`, jeden cachovaný
+zdroj, počet dotazů nezávisí na počtu položek). Bez modelu, migrace,
+permission a ACP.
 
 ## 2. Otevřené otázky
 
@@ -404,6 +420,22 @@ zůstává beze změny. Bez nového modelu, migrace, permission a ACP.
   jako strukturované místo nebo lokalizační detail pohřbu. Rozhodnutí
   (vazba pohřeb ↔ hrobové místo, případně předvyplnění místa) padne v řezu
   zápisu hrobových míst. Zaznamenáno 30. 11. 2026 na žádost uživatele.
+
+### Deploy checklist (Koš)
+
+- V produkci nesmí existovat demo účty (`bootstrap_demo_accounts`) ani
+  demo data.
+- Seznam `_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py` musí být
+  před nasazením prázdný; admin Koše je pak jen superuser.
+- Před nasazením musí projít `python manage.py check --deploy`; neprázdný
+  seznam při vypnutém `DEBUG` vrací chybu `common.E001`.
+
+### Známý dluh
+
+- Koš zdravotních záznamů (vázaný na osobu) má vlastní logiku odlišnou od
+  osobního Koše událostí a vazeb (`/kos/`). Sjednocení je samostatný budoucí
+  návrh ke schválení, protože zasahuje do policy zdravotních záznamů; do
+  té doby zůstávají koše odlišné.
 
 ### Implementace a provoz
 

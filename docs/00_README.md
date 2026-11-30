@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.78
+**Verze dokumentace:** 0.79
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 1. 12. 2026
 
@@ -60,6 +60,20 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.79
+
+Verze 0.79 upravuje osobní Koš (bod 213 v dokumentu 06):
+
+- položku smí smazat jen její autor a admin Koše, bez autora jen admin;
+  archivace beze změny,
+- `manage.py check --deploy` selže (`common.E001`), pokud je při vypnutém
+  `DEBUG` aktivní dočasný demo správce Koše,
+- vysypání maže položky po jedné; položky s přílohami nebo zdroji zůstanou
+  v Koši s poznámkou, hláška uvede počty,
+- admin vidí, kdo položku smazal; osoby v Koši mají jednotnou identifikaci,
+- známý dluh: Koš zdravotních záznamů má vlastní logiku; sjednocení je
+  samostatný budoucí návrh ke schválení.
 
 ## Stav verze 0.78
 

@@ -9,6 +9,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from common.permissions import (
+    can_trash_item,
     can_view_access_level,
     can_view_all_trash,
     require_active_actor_permission,
@@ -477,6 +478,15 @@ def restore_person_life_event(
     return restore_archived_event(event=candidate)
 
 
+def _require_trash_author(*, event: Event, actor: AbstractBaseUser) -> None:
+    """Do koše smí jen autor události nebo admin koše (jinak 403)."""
+
+    if not can_trash_item(actor=actor, created_by_id=event.created_by_id):
+        raise PermissionDenied(
+            "Událost smí smazat jen její autor nebo správce koše."
+        )
+
+
 @transaction.atomic
 def get_person_life_event_for_trash(
     *,
@@ -496,6 +506,7 @@ def get_person_life_event_for_trash(
         event_type_code=None,
         require_archived=None,
     )
+    _require_trash_author(event=candidate, actor=current_actor)
     return candidate
 
 
@@ -520,6 +531,7 @@ def trash_person_life_event(
         require_archived=None,
     )
     current_actor = _require_actor(actor=actor, updating=True)
+    _require_trash_author(event=candidate, actor=current_actor)
     return trash_event(
         event=candidate,
         deleted_by=current_actor,

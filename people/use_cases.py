@@ -15,6 +15,7 @@ from common.choices import (
     VerificationStatus,
 )
 from common.permissions import (
+    can_trash_item,
     can_view_access_level,
     can_view_all_trash,
     require_active_actor_permission,
@@ -471,6 +472,22 @@ def restore_person_relationship(
     return restore_archived_relationship(relationship=candidate)
 
 
+def _require_trash_author(
+    *,
+    relationship: Relationship,
+    actor: AbstractBaseUser,
+) -> None:
+    """Do koše smí jen autor vazby nebo admin koše (jinak 403)."""
+
+    if not can_trash_item(
+        actor=actor,
+        created_by_id=relationship.created_by_id,
+    ):
+        raise PermissionDenied(
+            "Vazbu smí smazat jen její autor nebo správce koše."
+        )
+
+
 @transaction.atomic
 def get_person_relationship_for_trash(
     *,
@@ -482,12 +499,14 @@ def get_person_relationship_for_trash(
 
     current_actor = _require_actor(actor=actor, updating=True)
     current_person = _load_person(person, current_actor)
-    return _load_relationship_context(
+    candidate = _load_relationship_context(
         relationship=relationship,
         person=current_person,
         actor=current_actor,
         require_archived=None,
     )
+    _require_trash_author(relationship=candidate, actor=current_actor)
+    return candidate
 
 
 @transaction.atomic
@@ -510,6 +529,7 @@ def trash_person_relationship(
         require_archived=None,
     )
     current_actor = _require_actor(actor=actor, updating=True)
+    _require_trash_author(relationship=candidate, actor=current_actor)
     return trash_relationship(
         relationship=candidate,
         deleted_by=current_actor,

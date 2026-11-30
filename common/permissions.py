@@ -12,6 +12,7 @@ from .choices import AccessLevel
 
 __all__ = (
     "can_view_access_level",
+    "can_trash_item",
     "can_view_all_trash",
     "require_active_actor_permission",
 )
@@ -138,6 +139,30 @@ def can_view_all_trash(
     return bool(
         settings.DEBUG
         and current_actor.get_username() in _TEMPORARY_TRASH_ADMIN_USERNAMES
+    )
+
+
+def can_trash_item(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+    created_by_id: int | None,
+    is_trash_admin: bool | None = None,
+) -> bool:
+    """Smí actor přesunout položku do koše? (autor, nebo admin koše)
+
+    Položka bez autora (``created_by_id is None``) smí jen admin. Seznamy
+    mohou předat již zjištěné ``is_trash_admin``, aby se účet nenačítal
+    opakovaně.
+    """
+
+    if is_trash_admin is None:
+        is_trash_admin = can_view_all_trash(actor=actor)
+    if is_trash_admin:
+        return True
+    return (
+        created_by_id is not None
+        and getattr(actor, "is_authenticated", False)
+        and getattr(actor, "pk", None) == created_by_id
     )
 
 

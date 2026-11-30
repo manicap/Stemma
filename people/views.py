@@ -15,7 +15,11 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_http_methods
 
 from common.choices import AccessLevel
-from common.permissions import can_view_access_level
+from common.permissions import (
+    can_trash_item,
+    can_view_access_level,
+    can_view_all_trash,
+)
 from events.forms import (
     EventArchiveForm,
     EventRestoreForm,
@@ -391,6 +395,17 @@ def _relationship_context(
         is not None
     )
     identity_suffixes = _identity_suffixes(request)
+    trash_admin = can_view_all_trash(actor=request.user)
+    relationship_authors = dict(
+        Relationship.objects.filter(
+            pk__in={
+                relationship_id
+                for item in relationship_overview
+                for reason in item.reasons
+                for relationship_id in reason.relationship_ids
+            }
+        ).values_list("pk", "created_by_id")
+    ) if can_change else {}
     relationship_presentations = []
     for item in relationship_overview:
         editable = (
@@ -423,6 +438,11 @@ def _relationship_context(
                     )
                     + query_suffix
                     for relationship_id in reason.relationship_ids
+                    if can_trash_item(
+                        actor=request.user,
+                        created_by_id=relationship_authors.get(relationship_id),
+                        is_trash_admin=trash_admin,
+                    )
                 )
                 if manageable(reason)
                 else (),
@@ -685,9 +705,15 @@ def _render_relationship_archive(
         for item in _person_browser(request).visible_presentations
     }
     identity_suffixes = _identity_suffixes(request)
+    trash_admin = can_view_all_trash(actor=request.user)
     items = [
         {
             "item": item,
+            "can_trash": can_trash_item(
+                actor=request.user,
+                created_by_id=item.relationship.created_by_id,
+                is_trash_admin=trash_admin,
+            ),
             "identity_suffix": identity_suffixes.get(item.counterpart.pk, ""),
             "restore_url": reverse(
                 "people:relationship-restore",
@@ -1188,6 +1214,11 @@ def _life_event_context(
         request,
         "events.change_event",
     )
+    trash_admin = (
+        can_view_all_trash(actor=change_actor)
+        if change_actor is not None
+        else False
+    )
     for event in events:
         event.life_edit_url = None
         event.life_edit_label = ""
@@ -1208,10 +1239,15 @@ def _life_event_context(
                 "people:event-archive",
                 args=(person.pk, event.pk),
             )
-            event.life_trash_url = reverse(
-                "people:event-trash",
-                args=(person.pk, event.pk),
-            )
+            if can_trash_item(
+                actor=change_actor,
+                created_by_id=event.created_by_id,
+                is_trash_admin=trash_admin,
+            ):
+                event.life_trash_url = reverse(
+                    "people:event-trash",
+                    args=(person.pk, event.pk),
+                )
     active_person = (
         person.archived_at is None and person.deleted_at is None
     )
@@ -1372,11 +1408,19 @@ def _event_archive_context(
     person: Person,
     message: str | None = None,
 ) -> dict[str, object]:
+    archived_events = list(
+        get_archived_person_events(person=person, actor=request.user)
+    )
+    trash_admin = can_view_all_trash(actor=request.user)
+    for event in archived_events:
+        event.can_trash = can_trash_item(
+            actor=request.user,
+            created_by_id=event.created_by_id,
+            is_trash_admin=trash_admin,
+        )
     return {
         "active_person_tab": "events",
-        "archived_events": list(
-            get_archived_person_events(person=person, actor=request.user)
-        ),
+        "archived_events": archived_events,
         "event_archive_message": message,
     }
 
