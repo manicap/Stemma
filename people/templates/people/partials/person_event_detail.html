@@ -19,6 +19,9 @@
       {% if selected_event.life_edit_url %}
         <a class="secondary-button" data-person-browser-link href="{{ selected_event.life_edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ selected_event.life_edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
       {% endif %}
+      {% if selected_event.life_archive_url %}
+        <a class="secondary-button" data-person-browser-link href="{{ selected_event.life_archive_url }}{{ person_browser_query_suffix }}" hx-get="{{ selected_event.life_archive_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
+      {% endif %}
     </div>
 
     <p class="health-record-date">

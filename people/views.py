@@ -17,13 +17,18 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from common.choices import AccessLevel
 from common.permissions import can_view_access_level
-from events.forms import PersonLifeEventForm
+from events.forms import (
+    EventArchiveForm,
+    EventRestoreForm,
+    PersonLifeEventForm,
+)
 from events.models import Event, EventParticipant, EventType
 from events.life_events import (
     LIFE_EVENT_KINDS,
     get_life_event_kind,
 )
 from events.selectors import (
+    get_archived_person_events,
     get_visible_event_participants,
     get_visible_person_event,
     get_visible_person_events,
@@ -31,6 +36,9 @@ from events.selectors import (
 )
 from events.services import EventInput
 from events.use_cases import (
+    archive_person_life_event,
+    get_person_life_event_for_restore,
+    restore_person_life_event,
     create_person_life_event,
     get_person_life_event_for_update,
     update_person_life_event,
@@ -795,6 +803,7 @@ def _life_event_context(
     for event in events:
         event.life_edit_url = None
         event.life_edit_label = ""
+        event.life_archive_url = None
         kind = get_life_event_kind(owned.get(event.pk, ""))
         if (
             kind is not None
@@ -806,6 +815,10 @@ def _life_event_context(
                 args=(person.pk, event.pk),
             )
             event.life_edit_label = f"Upravit {kind.action_name}"
+            event.life_archive_url = reverse(
+                "people:event-archive",
+                args=(person.pk, event.pk),
+            )
     active_person = (
         person.archived_at is None and person.deleted_at is None
     )
@@ -826,10 +839,17 @@ def _life_event_context(
             for kind in LIFE_EVENT_KINDS
             if kind.repeatable or kind.code not in existing
         ]
+    archived_event_count = None
+    if change_actor is not None and active_person:
+        archived_event_count = get_archived_person_events(
+            person=person,
+            actor=change_actor,
+        ).count()
     return {
         "active_person_tab": "events",
         "events": events,
         "life_event_add_actions": add_actions,
+        "archived_event_count": archived_event_count,
     }
 
 
@@ -840,6 +860,7 @@ def _render_person_events(
     presentation: PersonPresentation,
     saved: bool = False,
     include_browser_oob: bool = False,
+    message: str | None = None,
 ) -> HttpResponse:
     return _render_person_content(
         request,
@@ -854,7 +875,7 @@ def _render_person_events(
             request,
             person=presentation.person,
         )
-        | {"life_event_saved": saved},
+        | {"life_event_saved": saved, "life_event_message": message},
     )
 
 
@@ -950,6 +971,238 @@ def _refreshed_person_page(
         if item.person.pk == person_id
     )
     return browser.presentations, presentation
+
+
+def _event_archive_context(
+    request: HttpRequest,
+    *,
+    person: Person,
+    message: str | None = None,
+) -> dict[str, object]:
+    return {
+        "active_person_tab": "events",
+        "archived_events": list(
+            get_archived_person_events(person=person, actor=request.user)
+        ),
+        "event_archive_message": message,
+    }
+
+
+def _render_event_archive(
+    request: HttpRequest,
+    *,
+    presentations: tuple[PersonPresentation, ...],
+    presentation: PersonPresentation,
+    message: str | None = None,
+    include_browser_oob: bool = False,
+) -> HttpResponse:
+    return _render_person_content(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        template_name=(
+            "people/partials/person_event_archive_success.html"
+            if include_browser_oob
+            else "people/partials/person_event_archive.html"
+        ),
+        context=_event_archive_context(
+            request,
+            person=presentation.person,
+            message=message,
+        ),
+    )
+
+
+@require_GET
+def person_event_archive_list(
+    request: HttpRequest,
+    person_id: int,
+) -> HttpResponse:
+    """Zobraz archiv událostí osoby jen pro oprávněného správce."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    try:
+        return _render_event_archive(
+            request,
+            presentations=presentations,
+            presentation=presentation,
+        )
+    except (PermissionDenied, Person.DoesNotExist) as exc:
+        raise Http404("Archiv nebyl nalezen.") from exc
+
+
+def _event_lifecycle_done(
+    request: HttpRequest,
+    *,
+    person_id: int,
+    message: str,
+    to_archive: bool,
+) -> HttpResponse:
+    presentations, presentation = _refreshed_person_page(
+        request,
+        person_id=person_id,
+    )
+    target = reverse(
+        "people:event-archive-list" if to_archive else "people:events",
+        args=(person_id,),
+    ) + _person_browser_query_suffix(_person_browser(request))
+    if request.headers.get("HX-Request") == "true":
+        if to_archive:
+            response = _render_event_archive(
+                request,
+                presentations=presentations,
+                presentation=presentation,
+                message=message,
+                include_browser_oob=True,
+            )
+        else:
+            response = _render_person_events(
+                request,
+                presentations=presentations,
+                presentation=presentation,
+                include_browser_oob=True,
+                message=message,
+            )
+        response["HX-Push-Url"] = target
+        return response
+    messages.success(request, message)
+    return redirect(target)
+
+
+def _render_event_lifecycle_confirmation(
+    request: HttpRequest,
+    *,
+    presentations: tuple[PersonPresentation, ...],
+    presentation: PersonPresentation,
+    event: Event,
+    form: EventArchiveForm | EventRestoreForm,
+    mode: str,
+) -> HttpResponse:
+    _prepare_accessible_form_errors(form)
+    kind = get_life_event_kind(event.event_type.code)
+    return _render_person_content(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        template_name=(
+            "people/partials/person_event_archive_confirm.html"
+            if mode == "archive"
+            else "people/partials/person_event_restore_confirm.html"
+        ),
+        context={
+            "active_person_tab": "events",
+            "selected_event": event,
+            "life_event_kind": kind,
+            "event_lifecycle_form": form,
+        },
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def person_event_archive(
+    request: HttpRequest,
+    person_id: int,
+    event_id: int,
+) -> HttpResponse:
+    """Potvrď a proveď archivaci aktivní životní události."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    if not _can_write_life_event(
+        request,
+        permission="events.change_event",
+    ):
+        raise PermissionDenied("K archivaci této události nemáte oprávnění.")
+    try:
+        event = get_person_life_event_for_update(
+            person=presentation.person,
+            event=Event(pk=event_id),
+            actor=request.user,
+        )
+    except (Person.DoesNotExist, Event.DoesNotExist) as exc:
+        raise Http404("Událost nebyla nalezena.") from exc
+    form = EventArchiveForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            archive_person_life_event(
+                person=presentation.person,
+                event=event,
+                actor=request.user,
+                reason=form.cleaned_data["reason"],
+            )
+        except (Person.DoesNotExist, Event.DoesNotExist) as exc:
+            raise Http404("Událost nebyla nalezena.") from exc
+        except PermissionDenied:
+            raise
+        except ValidationError as error:
+            _add_service_errors(form, error)
+        else:
+            return _event_lifecycle_done(
+                request,
+                person_id=person_id,
+                message="Událost byla archivována.",
+                to_archive=False,
+            )
+    return _render_event_lifecycle_confirmation(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        event=event,
+        form=form,
+        mode="archive",
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def person_event_restore(
+    request: HttpRequest,
+    person_id: int,
+    event_id: int,
+) -> HttpResponse:
+    """Potvrď a proveď obnovu archivované životní události."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    if not _can_write_life_event(
+        request,
+        permission="events.change_event",
+    ):
+        raise Http404("Událost nebyla nalezena.")
+    try:
+        event = get_person_life_event_for_restore(
+            person=presentation.person,
+            event=Event(pk=event_id),
+            actor=request.user,
+        )
+    except (Person.DoesNotExist, Event.DoesNotExist) as exc:
+        raise Http404("Událost nebyla nalezena.") from exc
+    form = EventRestoreForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            restore_person_life_event(
+                person=presentation.person,
+                event=event,
+                actor=request.user,
+            )
+        except (Person.DoesNotExist, Event.DoesNotExist) as exc:
+            raise Http404("Událost nebyla nalezena.") from exc
+        except PermissionDenied:
+            raise
+        except ValidationError as error:
+            _add_service_errors(form, error)
+        else:
+            return _event_lifecycle_done(
+                request,
+                person_id=person_id,
+                message="Událost byla obnovena.",
+                to_archive=True,
+            )
+    return _render_event_lifecycle_confirmation(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        event=event,
+        form=form,
+        mode="restore",
+    )
 
 
 @require_http_methods(["GET", "POST"])

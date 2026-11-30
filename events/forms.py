@@ -103,3 +103,18 @@ class PersonLifeEventForm(forms.ModelForm):
             for name in self._END_FIELDS:
                 cleaned[name] = None
         return cleaned
+
+
+class EventArchiveForm(forms.Form):
+    """Transportní formulář volitelného důvodu archivace události."""
+
+    reason = forms.CharField(
+        label="Důvod archivace",
+        required=False,
+        strip=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+
+class EventRestoreForm(forms.Form):
+    """Prázdný potvrzovací formulář obnovy archivované události."""

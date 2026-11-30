@@ -25,6 +25,7 @@ class LifeEventKind:
     repeatable: bool = False
     title_required: bool = False
     title_label: str = "Název"
+    derives_person_facts: bool = False
 
     @property
     def url_name(self) -> str:
@@ -32,9 +33,21 @@ class LifeEventKind:
 
 
 LIFE_EVENT_KINDS: tuple[LifeEventKind, ...] = (
-    LifeEventKind("birth", "born_person", "narození", "narození", "narozeni"),
     LifeEventKind(
-        "death", "deceased_person", "úmrtí", "úmrtí", "umrti"
+        "birth",
+        "born_person",
+        "narození",
+        "narození",
+        "narozeni",
+        derives_person_facts=True,
+    ),
+    LifeEventKind(
+        "death",
+        "deceased_person",
+        "úmrtí",
+        "úmrtí",
+        "umrti",
+        derives_person_facts=True,
     ),
     LifeEventKind("baptism", "baptized_person", "křest", "křest", "krest"),
     LifeEventKind(

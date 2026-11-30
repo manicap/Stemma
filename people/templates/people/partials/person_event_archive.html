@@ -1,0 +1,32 @@
+<article class="person-detail">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <section class="person-overview" aria-labelledby="event-archive-heading">
+    <a class="back-link" data-person-browser-link href="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">← Zpět na události</a>
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Události</p>
+        <h3 id="event-archive-heading">Archiv událostí</h3>
+      </div>
+    </div>
+    <p class="muted-copy">Archiv uchovává informace, které už nepatří k aktuálnímu pohledu na osobu. Archivované události se nezapočítávají do odvozených údajů.</p>
+    {% if event_archive_message %}<p class="success-message" role="status">{{ event_archive_message }}</p>{% endif %}
+    {% if archived_events %}
+      <div class="related-list">
+        {% for event in archived_events %}
+          <article class="related-card">
+            <small class="health-record-type">{{ event.event_type.name }}</small>
+            <strong>{% if event.title %}{{ event.title }}{% else %}{{ event.event_type.name }}{% endif %}</strong>
+            <p class="health-record-date">{% include "people/partials/event_date.html" %}</p>
+            {% if event.presentation_place_name %}<p>{{ event.presentation_place_name }}</p>{% endif %}
+            {% if event.archive_reason %}<p>Důvod archivace: {{ event.archive_reason }}</p>{% endif %}
+            <p class="muted-copy">Archivováno {{ event.archived_at|date:"j. n. Y" }}</p>
+            <a class="secondary-button" data-person-browser-link href="{% url 'people:event-restore' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-restore' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Obnovit</a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">Pro tuto osobu nejsou žádné archivované události.</p>
+    {% endif %}
+  </section>
+</article>

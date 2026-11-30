@@ -1,9 +1,9 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.74
+**Verze:** 0.75
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
-**Datum revize:** 30. 11. 2026
+**Datum revize:** 1. 12. 2026
 
 ## Fáze 1 – Konsolidace návrhu ✅
 
@@ -718,8 +718,9 @@ událostí nejsou součástí řezu.
 - read-only karta Bydliště ve full-page i HTMX režimu,
 - read-only karta Hrobová místa ve full-page i HTMX režimu,
 - karta Události ve full-page i HTMX režimu s úzkým vytvořením a úpravou
-  narození a úmrtí, dalších životních událostí a read-only detail události
-  s viditelnými účastníky,
+  narození a úmrtí, dalších životních událostí, read-only detail události
+  s viditelnými účastníky a archivace s obnovou událostí osoby (samostatný
+  Archiv; archivace vztahů, soft-delete a Koš zůstávají plánované),
 - karta Materiály osoby s prohlížením, otevřením, stažením a oprávněným uploadem
   nové přílohy přímo k osobě,
 - testy použitelnosti a browser smoke pro implementované průchody.

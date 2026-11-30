@@ -1,5 +1,17 @@
 # Historie změn dokumentace
 
+## Verze 1.19 – 1. 12. 2026
+
+- `02_FUNKCNI_SPECIFIKACE.md` 0.70, `10_UI_UX_NAVRH.md` 0.26,
+  `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.00 (bod 209), `07_ROADMAPA.md` 0.75 a
+  `00_README.md` 0.75: archivace a obnova událostí osoby se samostatným
+  seznamem Archiv, s nepovinným důvodem a upozorněním u narození a úmrtí,
+- archivované události se nevydávají a nezapočítávají do odvozených údajů;
+  duplicita typů „jednou na osobu“ je nepočítá, obnova při existující aktivní
+  události téhož typu se odmítá (mění pravidlo z řezu 1b),
+- nezahrnuto: vztahy, soft-delete a Koš, souhrnná stránka Archiv, hromadné
+  operace, zobrazení autora archivace; bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.18 – 1. 12. 2026
 
 - `10_UI_UX_NAVRH.md` 0.25: označení povinných polí ve formulářích (hvězdička,

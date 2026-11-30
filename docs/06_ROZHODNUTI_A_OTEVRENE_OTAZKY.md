@@ -1,9 +1,9 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 0.99
+**Verze:** 1.00
 **Stav:** průběžně doplňovaný dokument  
-**Datum revize:** 30. 11. 2026
+**Datum revize:** 1. 12. 2026
 
 ## 1. Přijatá rozhodnutí
 
@@ -333,6 +333,23 @@ employment), jinde ho server odmítá; (3) název je povinný u opakovatelných
 typů, u birth, death, baptism a funeral zůstává nepovinný. Konfigurace typů je
 na jednom místě (`events/life_events.py`). Bez nového modelu, migrace,
 permission a ACP.
+209. Archivace a obnova událostí osoby. Archiv uchovává informaci, která už
+nepatří k aktuálnímu pohledu na osobu, ale má se zachovat; není to smazání a
+nezaměňuje se s Košem (měkké odstranění a Koš pro události a vztahy jsou
+samostatný pozdější řez). Rozhodnutí uživatele z 30. 11. 2026: (1) archivovat
+a obnovit lze všechny podporované životní typy včetně narození a úmrtí,
+archivace narození a úmrtí vyžaduje potvrzení s upozorněním na odvozené
+údaje; (2) archivované události jsou v samostatném seznamu „Archiv“ pod kartou
+Události, selectory a use-cases na kartu nejsou vázané; (3) archivované
+události se do odvozených údajů nezapočítávají; (4) kontrola duplicity u typů
+„jednou na osobu“ (birth, death, baptism, funeral) nepočítá archivované
+události v use-cases ani v `events/services.py` — mění pravidlo, podle něhož
+dříve archivované narození či úmrtí duplicitu blokovalo (řez 1b, bod 208
+zůstává jinak v platnosti) — a obnova je odmítnuta, pokud existuje aktivní
+událost téhož typu; (5) archivace, obnova i čtení archivu vyžadují
+`events.change_event`, Čtenář a anonym archiv nevidí (jednotné 404);
+(6) archivace má nepovinný důvod, archiv jej zobrazuje s datem archivace a
+jméno archivujícího nezobrazuje. Bez nového modelu, migrace, permission a ACP.
 
 ## 2. Otevřené otázky
 

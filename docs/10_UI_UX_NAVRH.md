@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.25
+**Verze:** 0.26
 **Stav:** schválený pracovní základ  
 **Datum revize:** 1. 12. 2026
 
@@ -536,7 +536,16 @@ serveru; neexistující, skrytý nebo jinak nesprávný kontext nesmí prozradit
 událost.
 
 **Plánovaný cílový stav:** svislá časová osa, zápis typů marriage, divorce, relocation a other, participant management, lifecycle a Materials.
-Úzké formuláře životních událostí tyto obecné funkce nepředstavují. Nezahrnuto: správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
+Úzké formuláře životních událostí tyto obecné funkce nepředstavují.
+
+**Archiv událostí.** Uživatel s `events.change_event` vidí u každé události na
+kartě i detailu akci **Archivovat** (potvrzovací stránka s nepovinným důvodem;
+u narození a úmrtí s upozorněním, že se věk a životní stav z události přestanou
+odvozovat) a na kartě odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
+typ, název, datum, místo, důvod a datum archivace a akci **Obnovit**
+(potvrzovací stránka; obnova se odmítne, pokud osoba už má aktivní událost
+téhož typu „jednou na osobu“). Archivovaná událost nemá detail ani úpravu.
+Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace vztahů, soft-delete a Koš, samostatná souhrnná stránka Archiv, hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
 
 ## 13. Karta Bydliště
 

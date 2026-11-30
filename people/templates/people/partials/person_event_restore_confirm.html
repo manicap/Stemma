@@ -1,0 +1,23 @@
+<article class="person-detail person-edit" aria-labelledby="event-lifecycle-heading">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <form class="person-form person-overview" method="post" action="{% url 'people:event-restore' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-post="{% url 'people:event-restore' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
+    {% csrf_token %}
+    <p class="eyebrow">Události</p>
+    <h3 id="event-lifecycle-heading">Obnovit událost</h3>
+    <p>Událost <strong>{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</strong> ({{ selected_event.event_type.name }}) se vrátí do běžného přehledu událostí.</p>
+    {% if life_event_kind.derives_person_facts %}
+      <p class="muted-copy" role="note">Věk a životní stav osoby se z této události budou znovu odvozovat.</p>
+    {% endif %}
+    {% if event_lifecycle_form.errors %}
+      <div class="form-errors" role="alert" tabindex="-1" data-form-error-summary>
+        <p><strong>Obnovu se nepodařilo provést.</strong></p>
+        <ul>{% for error in event_lifecycle_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}{% for error in event_lifecycle_form.reason.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <div class="form-actions">
+      <button class="primary-button" type="submit">Obnovit</button>
+      <a class="secondary-button" data-person-browser-link href="{% url 'people:event-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+    </div>
+  </form>
+</article>

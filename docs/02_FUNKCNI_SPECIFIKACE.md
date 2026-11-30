@@ -1,9 +1,9 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.69
+**Verze:** 0.70
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
-**Datum revize:** 30. 11. 2026
+**Datum revize:** 1. 12. 2026
 
 ## 0. Jak číst stav funkcí
 
@@ -273,7 +273,28 @@ při změně přesnosti z rozmezí pryč se konec vyčistí, validaci provádí
 krest, pohreb, vzdelani, absolvovani, vojenska-sluzba, zamestnani); událost
 otevřená přes slug jiného typu dává 404. Oprávnění zůstávají `events.add_event`
 a `events.change_event`. Věk a životní stav se odvozují jen z birth a death;
-křest ani pohřeb je neovlivní. Nezahrnuto: správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
+křest ani pohřeb je neovlivní.
+
+**Archivace a obnova událostí.** Archiv uchovává informaci, která už nepatří
+k aktuálnímu pohledu na osobu, ale má se zachovat; není to smazání (měkké
+odstranění a Koš jsou samostatný pozdější řez). Všechny podporované životní
+typy včetně narození a úmrtí lze archivovat (`archive_event`,
+`archive_person_life_event`) a obnovit (`restore_archived_event`,
+`restore_person_life_event`) s oprávněním `events.change_event`; nepovinný
+důvod se ukládá do `archive_reason`. Archivovaná událost se nevydává v
+seznamech, detailu, PDF exportu ani odvozených údajích (věk a životní stav se
+z archivovaného narození či úmrtí přestanou odvozovat); běžný detail a úprava
+dávají 404. Kontrola duplicity u typů „jednou na osobu“ (narození, úmrtí,
+křest, pohřeb) nepočítá archivované události, takže po archivaci lze zadat
+novou; obnova je odmítnuta, pokud osoba už má aktivní událost téhož typu
+(kontrola pod zámkem). Archiv osoby je dostupný na
+`/osoby/<id>/udalosti/archiv/` jen s `events.change_event` (jinak 404), řazení
+podle času archivace sestupně, s důvodem a datem archivace bez jména
+archivujícího. Potvrzení archivace a obnovy:
+`/osoby/<id>/udalosti/<event_id>/archivovat/` a
+`/osoby/<id>/udalosti/archiv/<event_id>/obnovit/`. Nezahrnuto: archivace vztahů, soft-delete a Koš, samostatná souhrnná stránka Archiv, hromadné operace a zobrazení autora archivace. Dříve platilo, že archivované narození nebo úmrtí duplicitu stále blokuje; toto pravidlo se mění.
+
+Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
 
 Čtecí část karty používá `get_visible_person_events(*, person, actor)` a
 zobrazuje jen aktivní viditelné události propojené účastí vybrané osoby. Typ,

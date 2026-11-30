@@ -3,17 +3,30 @@
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Case, CharField, F, QuerySet, Value, When
+from django.db.models import (
+    Case,
+    CharField,
+    F,
+    Q,
+    QuerySet,
+    Value,
+    When,
+)
 
 from common.choices import AccessLevel
-from common.permissions import can_view_access_level
+from common.permissions import (
+    can_view_access_level,
+    require_active_actor_permission,
+)
 from people.models import Person
 from people.selectors import get_visible_people, get_visible_person
 
-from .life_events import get_life_event_kind
+from .life_events import LIFE_EVENT_KINDS, get_life_event_kind
 from .models import Event, EventParticipant
 
 __all__ = (
+    "get_archived_person_event",
+    "get_archived_person_events",
     "get_visible_event_participants",
     "get_visible_person_event",
     "get_visible_person_life_events",
@@ -169,4 +182,79 @@ def get_visible_event_participants(
             event_id=event.pk,
             person__in=visible_people.values("pk"),
         ).select_related("person", "role")
+    )
+
+
+def get_archived_person_events(
+    *,
+    person: Person,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> QuerySet[Event]:
+    """Return archived life events of one visible person for managers only.
+
+    Requires ``events.change_event``. Events with a participant the actor
+    cannot see are omitted (restoring them would fail closed anyway).
+    """
+
+    current_actor = require_active_actor_permission(
+        actor=actor,
+        permission="events.change_event",
+        denial_message="K archivu událostí nemáte oprávnění.",
+    )
+    current_person = _load_visible_person(person=person, actor=current_actor)
+    visible_levels = tuple(
+        level
+        for level in AccessLevel.values
+        if can_view_access_level(actor=current_actor, access_level=level)
+    )
+    owns_life_event = Q()
+    for kind in LIFE_EVENT_KINDS:
+        owns_life_event |= Q(
+            event_type__code=kind.code,
+            participants__role__code=kind.role_code,
+        )
+    hidden_event_ids = (
+        EventParticipant.objects.exclude(
+            person__in=get_visible_people(actor=current_actor)
+        )
+        .values("event_id")
+    )
+    return (
+        Event.objects.filter(
+            owns_life_event,
+            participants__person=current_person,
+            event_type__is_system=True,
+            access_level__in=visible_levels,
+            archived_at__isnull=False,
+            deleted_at__isnull=True,
+        )
+        .exclude(pk__in=hidden_event_ids)
+        .select_related("event_type")
+        .annotate(
+            presentation_place_name=Case(
+                When(
+                    place__access_level__in=visible_levels,
+                    place__archived_at__isnull=True,
+                    place__deleted_at__isnull=True,
+                    then=F("place__name"),
+                ),
+                default=Value(None),
+                output_field=CharField(),
+            )
+        )
+        .order_by("-archived_at", "-pk")
+        .distinct()
+    )
+
+
+def get_archived_person_event(
+    *,
+    person: Person,
+    actor: AbstractBaseUser | AnonymousUser,
+    event_id: int,
+) -> Event:
+    """Return one archived event for restore confirmation or fail closed."""
+
+    return get_archived_person_events(person=person, actor=actor).get(
+        pk=event_id
     )

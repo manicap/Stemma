@@ -70,6 +70,21 @@ urlpatterns = [
         views.person_event_detail,
         name="event-detail",
     ),
+    path(
+        "<int:person_id>/udalosti/archiv/",
+        views.person_event_archive_list,
+        name="event-archive-list",
+    ),
+    path(
+        "<int:person_id>/udalosti/<int:event_id>/archivovat/",
+        views.person_event_archive,
+        name="event-archive",
+    ),
+    path(
+        "<int:person_id>/udalosti/archiv/<int:event_id>/obnovit/",
+        views.person_event_restore,
+        name="event-restore",
+    ),
     *_life_event_paths(),
     path(
         "<int:person_id>/bydliste/",

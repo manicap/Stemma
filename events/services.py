@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from common.choices import (
     DatePrecision,
@@ -29,6 +30,8 @@ from .models import (
 
 __all__ = (
     "DeathDetailInput",
+    "archive_event",
+    "restore_archived_event",
     "EventInput",
     "EventParticipantInput",
     "create_death_detail",
@@ -545,9 +548,10 @@ def _validate_unique_life_event_participation(
     inputs: list[EventParticipantInput],
     roles_by_id: dict[int, ParticipantRole],
 ) -> None:
-    """Zabraň druhému aktivnímu narození nebo úmrtí stejné osoby."""
+    """Zabraň druhé aktivní (neodstraněné, nearchivované) události typu
+    „jednou na osobu“ téže osoby."""
 
-    if event.deleted_at is not None:
+    if event.deleted_at is not None or event.archived_at is not None:
         return
 
     expected_role_code = _LIFE_EVENT_ROLE_CODES.get(event.event_type.code)
@@ -573,6 +577,7 @@ def _validate_unique_life_event_participation(
             role__code=expected_role_code,
             event__event_type__code=event.event_type.code,
             event__deleted_at__isnull=True,
+            event__archived_at__isnull=True,
         )
         .exclude(event_id=event.pk)
         .order_by("person_id", "event_id")
@@ -825,3 +830,107 @@ def update_event(
         require_complete=require_complete,
     )
     return _reload_event(locked_event.pk)
+
+
+def _lock_lifecycle_event(event: Event) -> Event:
+    if not isinstance(event, Event) or event.pk is None:
+        _raise_event_unsaved()
+    try:
+        locked = (
+            Event.objects.select_for_update()
+            .select_related("event_type")
+            .get(pk=event.pk)
+        )
+    except Event.DoesNotExist:
+        _raise_event_unsaved()
+    if locked.deleted_at is not None:
+        _raise_service_error(
+            "event",
+            "Měkce odstraněnou událost nelze archivovat ani obnovit.",
+            "event_deleted",
+        )
+    return locked
+
+
+@transaction.atomic
+def archive_event(
+    *,
+    event: Event,
+    archived_by: AbstractBaseUser | None,
+    reason: str = "",
+) -> Event:
+    """Archivuj aktivní událost; autor a ostatní údaje zůstanou."""
+
+    locked = _lock_lifecycle_event(event)
+    if locked.archived_at is not None:
+        _raise_service_error(
+            "event",
+            "Archivovat lze pouze aktivní událost.",
+            "event_not_active",
+        )
+    locked.archived_at = timezone.now()
+    locked.archived_by = archived_by
+    locked.archive_reason = (reason or "").strip()
+    locked.save(
+        update_fields=(
+            "archived_at",
+            "archived_by",
+            "archive_reason",
+            "updated_at",
+        )
+    )
+    return _reload_event(locked.pk)
+
+
+@transaction.atomic
+def restore_archived_event(*, event: Event) -> Event:
+    """Obnov archivovanou událost, pokud nekoliduje s aktivní stejného typu."""
+
+    locked = _lock_lifecycle_event(event)
+    if locked.archived_at is None:
+        _raise_service_error(
+            "event",
+            "Obnovit lze pouze archivovanou událost.",
+            "event_not_archived",
+        )
+    participants = list(
+        EventParticipant.objects.select_for_update()
+        .filter(event=locked)
+        .select_related("person", "role")
+        .order_by("pk")
+    )
+    locked.archived_at = None
+    try:
+        _validate_unique_life_event_participation(
+            event=locked,
+            inputs=[
+                EventParticipantInput(
+                    person=participant.person,
+                    role=participant.role,
+                    note=participant.note,
+                )
+                for participant in participants
+            ],
+            roles_by_id={
+                participant.role.pk: participant.role
+                for participant in participants
+            },
+        )
+    except ValidationError:
+        _raise_service_error(
+            "event",
+            "Událost nelze obnovit, protože osoba už má aktivní událost "
+            "stejného typu.",
+            "event_restore_duplicate",
+        )
+    locked.archived_by = None
+    locked.archive_reason = ""
+    locked.save(
+        update_fields=(
+            "archived_at",
+            "archived_by",
+            "archive_reason",
+            "updated_at",
+        )
+    )
+    return _reload_event(locked.pk)

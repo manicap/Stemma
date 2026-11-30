@@ -24,12 +24,17 @@ from .models import Event, EventParticipant, EventType, ParticipantRole
 from .services import (
     EventInput,
     EventParticipantInput,
+    archive_event,
     create_event,
+    restore_archived_event,
     update_event,
 )
 
 __all__ = (
+    "archive_person_life_event",
     "create_person_life_event",
+    "get_person_life_event_for_restore",
+    "restore_person_life_event",
     "get_person_life_event_for_update",
     "update_person_life_event",
 )
@@ -172,6 +177,7 @@ def _authorize_event(
     actor: AbstractBaseUser,
     event_type_code: str,
     participants: list[EventParticipant],
+    require_archived: bool = False,
 ) -> None:
     expected_role_code = _kind_or_error(event_type_code).role_code
     has_target = any(
@@ -180,7 +186,7 @@ def _authorize_event(
         for participant in participants
     )
     if (
-        event.archived_at is not None
+        (event.archived_at is not None) != require_archived
         or event.deleted_at is not None
         or event.event_type.code != event_type_code
         or not event.event_type.is_system
@@ -214,7 +220,8 @@ def _load_event_context(
     event: Event,
     person: Person,
     actor: AbstractBaseUser,
-    event_type_code: str,
+    event_type_code: str | None,
+    require_archived: bool = False,
 ) -> tuple[Event, list[EventParticipant]]:
     if not isinstance(event, Event) or event.pk is None:
         raise Event.DoesNotExist
@@ -232,12 +239,17 @@ def _load_event_context(
         .select_related("person", "role")
         .order_by("pk")
     )
+    if event_type_code is None:
+        if get_life_event_kind(candidate.event_type.code) is None:
+            raise Event.DoesNotExist
+        event_type_code = candidate.event_type.code
     _authorize_event(
         event=candidate,
         person=person,
         actor=actor,
         event_type_code=event_type_code,
         participants=participants,
+        require_archived=require_archived,
     )
     return candidate, participants
 
@@ -268,6 +280,7 @@ def _duplicate_life_event_exists(
         role__code=_kind_or_error(event_type_code).role_code,
         event__event_type__code=event_type_code,
         event__deleted_at__isnull=True,
+        event__archived_at__isnull=True,
     ).exists()
 
 
@@ -317,10 +330,13 @@ def get_person_life_event_for_update(
     *,
     person: Person,
     event: Event,
-    event_type_code: str,
     actor: AbstractBaseUser | AnonymousUser,
+    event_type_code: str | None = None,
 ) -> Event:
-    """Return one currently editable life event without exposing hidden state."""
+    """Return one currently editable life event without exposing hidden state.
+
+    Without ``event_type_code`` any supported life event type is accepted.
+    """
 
     current_actor = _require_actor(actor=actor, updating=True)
     current_person = _load_person(person)
@@ -375,3 +391,75 @@ def update_person_life_event(
         participants=participant_inputs,
         require_complete=True,
     )
+
+
+@transaction.atomic
+def get_person_life_event_for_restore(
+    *,
+    person: Person,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Event:
+    """Return one archived life event the actor may currently restore."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    current_person = _load_person(person)
+    _authorize_person(person=current_person, actor=current_actor)
+    candidate, _participants = _load_event_context(
+        event=event,
+        person=current_person,
+        actor=current_actor,
+        event_type_code=None,
+        require_archived=True,
+    )
+    return candidate
+
+
+@transaction.atomic
+def archive_person_life_event(
+    *,
+    person: Person,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+    reason: str = "",
+) -> Event:
+    """Archive one active life event of the person (fail-closed)."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    current_person = _load_person(person)
+    _authorize_person(person=current_person, actor=current_actor)
+    candidate, _participants = _load_event_context(
+        event=event,
+        person=current_person,
+        actor=current_actor,
+        event_type_code=None,
+    )
+    current_actor = _require_actor(actor=actor, updating=True)
+    return archive_event(
+        event=candidate,
+        archived_by=current_actor,
+        reason=reason,
+    )
+
+
+@transaction.atomic
+def restore_person_life_event(
+    *,
+    person: Person,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Event:
+    """Restore one archived life event of the person (fail-closed)."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    current_person = _load_person(person)
+    _authorize_person(person=current_person, actor=current_actor)
+    candidate, _participants = _load_event_context(
+        event=event,
+        person=current_person,
+        actor=current_actor,
+        event_type_code=None,
+        require_archived=True,
+    )
+    current_actor = _require_actor(actor=actor, updating=True)
+    return restore_archived_event(event=candidate)

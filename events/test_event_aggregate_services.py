@@ -338,16 +338,18 @@ class LifeEventUniquenessServiceTests(TestCase):
         self.assertEqual(conflict.params["conflicting_event_id"], first.pk)
         self.assertFalse(second.participants.exists())
 
-    def test_archived_birth_still_blocks_second_birth(self) -> None:
+    def test_archived_birth_does_not_block_second_birth(self) -> None:
+        # Pravidlo změněno řezem 2a: archivovaná událost duplicitu neblokuje.
         first = self.create_birth("Archivované narození")
         Event.objects.filter(pk=first.pk).update(archived_at=timezone.now())
         second = Event.objects.create(event_type=self.birth_type)
 
-        with self.assertRaises(ValidationError):
-            replace_event_participants(
-                event=second,
-                participants=(self.input(),),
-            )
+        replace_event_participants(
+            event=second,
+            participants=(self.input(),),
+        )
+
+        self.assertEqual(second.participants.count(), 1)
 
     def test_soft_deleted_birth_does_not_block_replacement(self) -> None:
         first = self.create_birth("Odstraněné narození")

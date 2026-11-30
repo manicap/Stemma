@@ -18,9 +18,12 @@
           </div>
         </details>
       {% endif %}
+      {% if archived_event_count is not None %}
+        <a class="secondary-button" data-person-browser-link href="{% url 'people:event-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv ({{ archived_event_count }})</a>
+      {% endif %}
     </div>
 
-    {% if life_event_saved %}<p class="success-message" role="status">Událost byla uložena.</p>{% endif %}
+    {% if life_event_message %}<p class="success-message" role="status">{{ life_event_message }}</p>{% elif life_event_saved %}<p class="success-message" role="status">Událost byla uložena.</p>{% endif %}
 
     {% if events %}
       <div class="related-list">
@@ -36,6 +39,9 @@
             {% if event.description %}<p>{{ event.description }}</p>{% endif %}
             {% if event.life_edit_url %}
               <a class="secondary-button" data-person-browser-link href="{{ event.life_edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ event.life_edit_label }}</a>
+            {% endif %}
+            {% if event.life_archive_url %}
+              <a class="secondary-button" data-person-browser-link href="{{ event.life_archive_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_archive_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
             {% endif %}
           </article>
         {% endfor %}

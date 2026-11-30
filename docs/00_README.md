@@ -1,8 +1,8 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.74
+**Verze dokumentace:** 0.75
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
-**Datum revize:** 30. 11. 2026
+**Datum revize:** 1. 12. 2026
 
 ## Účel balíčku
 
@@ -60,6 +60,21 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.75
+
+Verze 0.75 doplňuje archivaci a obnovu událostí osoby:
+
+- všechny podporované životní typy včetně narození a úmrtí lze s
+  `events.change_event` archivovat (nepovinný důvod) a obnovit; archivovaná
+  událost mizí z karty, detailu, PDF a odvozených údajů a je v samostatném
+  seznamu Archiv pod kartou Události,
+- kontrola duplicity u typů „jednou na osobu“ nepočítá archivované události;
+  obnova je odmítnuta, pokud existuje aktivní událost téhož typu (bod 209 v
+  dokumentu 06; mění pravidlo z řezu 1b),
+- nezahrnuje archivaci vztahů, soft-delete a Koš, souhrnnou stránku Archiv,
+  hromadné operace ani zobrazení autora archivace; bez nového modelu, migrace,
+  oprávnění či ACP.
 
 ## Stav verze 0.74
 
