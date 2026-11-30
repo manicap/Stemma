@@ -1,7 +1,7 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.76
+**Verze:** 0.77
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 1. 12. 2026
 

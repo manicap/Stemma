@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.01
+**Verze:** 1.02
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 1. 12. 2026
 
@@ -362,9 +362,17 @@ unikátnost (podmínka modelu se nemění), pokus o vytvoření stejné vazby vr
 „Taková vazba existuje v archivu; obnovte ji.“; (7) čtení příloh a zdrojů
 vztahu v Materials se nemění. Důsledek: všechny dotazy „současného pohledu“
 na vazby (přehled, odvození sourozenců, PDF) nově vylučují archivované vazby,
-což mění dřívější chování, kdy archivovaná vazba zůstávala v přehledu. Kontrola
-cyklu rodičů archivované hrany nadále počítá (dřívější pravidlo zůstává), takže
-obnova nemůže vytvořit cyklus. Bez nového modelu, migrace, permission a ACP.
+což mění dřívější chování, kdy archivovaná vazba zůstávala v přehledu. Pravidlo
+cyklu viz bod 211. Bez nového modelu, migrace, permission a ACP.
+211. Archiv a kontrola cyklu rodičovských vazeb. Rozhodnutí uživatele z
+30. 11. 2026 (řez 2c): archivovaná rodičovská hrana se do kontroly cyklu
+nepočítá, protože archiv slouží i k opravě omylem zadaného směru vazby; vznik i
+úprava vazby se řídí tímto pravidlem. Při obnově archivované vazby se kontrola
+cyklu provede pod zámkem proti aktivním hranám (s vyloučením obnovované vazby)
+a při cyklu se obnova odmítne českou hláškou, vazba zůstane archivovaná. Mění
+dřívější pravidlo z řezu 2b (archivovaná hrana cyklus blokovala). Unikátní
+omezení a pravidlo duplicity z bodu 210 zůstávají. Bez nového modelu, migrace,
+permission a ACP.
 
 ## 2. Otevřené otázky
 

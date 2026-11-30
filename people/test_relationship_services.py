@@ -1552,7 +1552,8 @@ class ParentRelationshipCycleTests(TestCase):
         self.assertEqual(result.person_a_id, person_b.pk)
         self.assertEqual(result.person_b_id, person_a.pk)
 
-    def test_archived_parent_edge_still_blocks_cycle(self) -> None:
+    def test_archived_parent_edge_does_not_block_cycle(self) -> None:
+        # Řez 2c: archivovaná hrana se do kontroly cyklu nepočítá.
         person_a, person_b = self.people[:2]
         relationship = self.create_edge(
             "biological_parent",
@@ -1563,8 +1564,8 @@ class ParentRelationshipCycleTests(TestCase):
             archived_at=timezone.now()
         )
 
-        with self.assertRaises(ValidationError):
-            self.create_edge("adoptive_parent", person_b, person_a)
+        reverse_edge = self.create_edge("adoptive_parent", person_b, person_a)
+        self.assertIsNotNone(reverse_edge.pk)
 
     def test_soft_deleted_parent_edge_does_not_block_cycle(self) -> None:
         person_a, person_b = self.people[:2]

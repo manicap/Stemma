@@ -439,3 +439,63 @@ class RelationshipArchiveWebTests(TestCase):
         )[1]
         self.assertNotIn("Sourozenec Novák", card)
         self.assertNotIn("Rodič Novák", card)
+
+    # --- Řez 2c: cyklus a archiv --------------------------------------
+
+    def reverse_edge(self):
+        return create_person_relationship(
+            person=self.child,
+            kind="child",
+            counterpart=self.parent,
+            data=self.details(),
+            actor=self.editor,
+        )
+
+    def test_archived_edge_allows_reverse_and_restore_checks_cycle(
+        self,
+    ) -> None:
+        edge = self.rel("biological_parent", self.parent, self.child)
+        archive_relationship(relationship=edge, archived_by=self.editor)
+        reverse = self.reverse_edge()
+        self.assertEqual(reverse.person_a_id, self.child.pk)
+
+        with self.assertRaises(ValidationError) as caught:
+            restore_archived_relationship(relationship=edge)
+        self.assertIn("cyklus", str(caught.exception))
+        with self.assertRaises(ValidationError):
+            restore_person_relationship(
+                person=self.parent, relationship=edge, actor=self.editor
+            )
+        edge.refresh_from_db()
+        self.assertIsNotNone(edge.archived_at)
+
+        # po archivaci opačné hrany jde původní obnovit
+        archive_relationship(relationship=reverse, archived_by=self.editor)
+        restored = restore_archived_relationship(relationship=edge)
+        self.assertIsNone(restored.archived_at)
+
+    def test_restore_without_cycle_works_and_partner_unaffected(self) -> None:
+        edge = self.rel("biological_parent", self.parent, self.child)
+        partner = self.rel("partner", self.parent, self.partner)
+        for relationship in (edge, partner):
+            archive_relationship(
+                relationship=relationship, archived_by=self.editor
+            )
+            self.assertIsNone(
+                restore_archived_relationship(
+                    relationship=relationship
+                ).archived_at
+            )
+
+    def test_http_restore_with_cycle_shows_error_without_change(self) -> None:
+        edge = self.rel("biological_parent", self.parent, self.child)
+        archive_relationship(relationship=edge, archived_by=self.editor)
+        self.reverse_edge()
+        for kwargs in ({}, {"HTTP_HX_REQUEST": "true"}):
+            response = self.client.post(
+                self.restore_url(edge, self.parent), **kwargs
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, "Obnova by vytvořila cyklus")
+        edge.refresh_from_db()
+        self.assertIsNotNone(edge.archived_at)

@@ -1,5 +1,14 @@
 # Historie změn dokumentace
 
+## Verze 1.21 – 1. 12. 2026
+
+- `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.02 (bod 211),
+  `02_FUNKCNI_SPECIFIKACE.md` 0.72, `07_ROADMAPA.md` 0.77 a `00_README.md` 0.77:
+  archivovaná rodičovská hrana se nepočítá do kontroly cyklu; cyklus se při
+  obnově archivované vazby kontroluje proti aktivním hranám a obnova s cyklem
+  se odmítne českou hláškou (mění pravidlo z řezu 2b),
+- bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.20 – 1. 12. 2026
 
 - `02_FUNKCNI_SPECIFIKACE.md` 0.71, `10_UI_UX_NAVRH.md` 0.27,

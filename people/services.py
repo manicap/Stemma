@@ -426,6 +426,7 @@ def _validate_parent_relationship_cycle(
 
     relationships = Relationship.objects.select_for_update().filter(
         deleted_at__isnull=True,
+        archived_at__isnull=True,
         relationship_type__code__in=_PARENT_RELATIONSHIP_TYPE_CODES,
     )
     if exclude_relationship_id is not None:
@@ -785,7 +786,7 @@ def restore_archived_relationship(*, relationship: Relationship) -> Relationship
     """Obnov archivovanou vazbu, pokud nevznikne duplicita ani cyklus."""
 
     locked = _lock_lifecycle_relationship(relationship)
-    _load_relationship_people(
+    person_a, person_b = _load_relationship_people(
         Person(pk=locked.person_a_id),
         Person(pk=locked.person_b_id),
     )
@@ -805,8 +806,22 @@ def restore_archived_relationship(*, relationship: Relationship) -> Relationship
             "Vazbu nelze obnovit, protože stejná aktivní vazba už existuje.",
             "relationship_restore_duplicate",
         )
-    # Archivované vazby se do kontroly cyklu počítají i při vzniku nových vazeb,
-    # proto obnova nemůže cyklus vytvořit.
+    # Archivované hrany se do kontroly cyklu nepočítají, proto se cyklus
+    # kontroluje proti aktivním hranám až při obnově.
+    try:
+        _validate_parent_relationship_cycle(
+            relationship_type=locked.relationship_type,
+            person_a=person_a,
+            person_b=person_b,
+            exclude_relationship_id=locked.pk,
+        )
+    except ValidationError:
+        _raise_service_error(
+            "relationship",
+            "Obnova by vytvořila cyklus v rodičovských vazbách; nejdřív "
+            "archivujte konfliktní vazbu.",
+            "relationship_restore_parent_cycle",
+        )
     locked.archived_at = None
     locked.archived_by = None
     locked.archive_reason = ""
