@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.72
+**Verze:** 0.73
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 1. 12. 2026
 
@@ -582,6 +582,12 @@ protistrana musí být viditelná, řazení podle času archivace sestupně, zob
 důvod a datum archivace bez jména archivujícího. Potvrzení:
 `/osoby/<id>/vztahy/<relationship_id>/archivovat/` a
 `/osoby/<id>/vztahy/archiv/<relationship_id>/obnovit/`. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů, samostatná souhrnná stránka Archiv a hromadné operace.
+
+Identifikace osoby ve vztazích (karta Vztahy, výběr protistrany, formulář
+úpravy, archiv vztahů a jeho potvrzení) používá jednotný tvar jméno, římské
+pořadí a „(nar. rok)“ z actor-aware odvozených faktů; jmenovec bez viditelného
+roku narození má „(bez data narození)“. Pravidlo výpočtu římského pořadí
+(kohorty podle přesného jména a příjmení) se nemění.
 
 ## 9. Bydliště
 

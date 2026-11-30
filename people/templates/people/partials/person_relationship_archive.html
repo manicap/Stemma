@@ -16,9 +16,9 @@
         {% for entry in archived_relationships %}
           <article class="related-card">
             {% if entry.detail_url %}
-              <a data-person-browser-link href="{{ entry.detail_url }}" hx-get="{{ entry.detail_url }}" hx-target="#person-detail" hx-push-url="true"><strong>{{ entry.item.counterpart.first_name }} {{ entry.item.counterpart.last_name }}</strong></a>
+              <a data-person-browser-link href="{{ entry.detail_url }}" hx-get="{{ entry.detail_url }}" hx-target="#person-detail" hx-push-url="true"><strong>{{ entry.item.counterpart.first_name }} {{ entry.item.counterpart.last_name }}{{ entry.identity_suffix }}</strong></a>
             {% else %}
-              <strong>{{ entry.item.counterpart.first_name }} {{ entry.item.counterpart.last_name }}</strong>
+              <strong>{{ entry.item.counterpart.first_name }} {{ entry.item.counterpart.last_name }}{{ entry.identity_suffix }}</strong>
             {% endif %}
             <small>{{ entry.item.kind_label }}</small>
             <p class="health-record-date">{% include "people/partials/event_date.html" with event=entry.item.relationship %}</p>

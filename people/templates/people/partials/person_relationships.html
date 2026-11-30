@@ -33,9 +33,9 @@
                 hx-target="#person-detail"
                 hx-push-url="true"
                 hx-indicator="#detail-loading"
-              ><strong>{{ item.person.first_name }} {{ item.person.last_name }}</strong></a>
+              ><strong>{{ item.person.first_name }} {{ item.person.last_name }}{{ item.identity_suffix }}</strong></a>
             {% else %}
-              <strong>{{ item.person.first_name }} {{ item.person.last_name }}</strong>
+              <strong>{{ item.person.first_name }} {{ item.person.last_name }}{{ item.identity_suffix }}</strong>
             {% endif %}
             {% for reason in item.reasons %}
               <small>{{ reason.label }}</small>

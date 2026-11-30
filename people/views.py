@@ -1,4 +1,3 @@
-import re
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -84,6 +83,7 @@ from places.selectors import (
 from .derived_selectors import (
     PersonPresentation,
 )
+from .identity import person_identity_label, person_identity_suffix
 from .forms import PersonCreateForm, PersonForm, PersonRelationshipForm
 from .models import Person, Relationship, RelationshipType
 from .pdf_exports import build_person_pdf, get_person_pdf_export
@@ -173,23 +173,18 @@ def _shell_context(
 
 
 def _counterpart_option_label(item) -> str:
-    """Text volby protistrany: jméno, římské pořadí a viditelný rok narození.
+    """Text volby protistrany: jméno, římské pořadí a viditelný rok narození."""
 
-    Údaje pocházejí z actor-aware odvozených faktů, takže skrytý rok
-    narození se do textu nikdy nedostane.
-    """
+    return person_identity_label(str(item.person), item.facts)
 
-    name = str(item.person)
-    if item.facts.roman_suffix:
-        name = f"{name} {item.facts.roman_suffix}"
-    birth_text = item.facts.birth_text
-    if birth_text:
-        years = re.findall(r"\d+", birth_text.split("–")[0])
-        if years:
-            qualifier = re.match(r"(asi|před|po) ", birth_text)
-            prefix = f"{qualifier.group(1)} " if qualifier else ""
-            name = f"{name} (nar. {prefix}{years[-1]})"
-    return name
+
+def _identity_suffixes(request: HttpRequest) -> dict[int, str]:
+    """Identifikační přípony viditelných osob z jednoho actor-aware zdroje."""
+
+    return {
+        item.person.pk: person_identity_suffix(item.facts)
+        for item in _person_browser(request).visible_presentations
+    }
 
 
 def _person_browser(request: HttpRequest) -> PersonBrowserResult:
@@ -390,6 +385,7 @@ def _relationship_context(
         )
         is not None
     )
+    identity_suffixes = _identity_suffixes(request)
     relationship_presentations = []
     for item in relationship_overview:
         editable = (
@@ -436,6 +432,7 @@ def _relationship_context(
         relationship_presentations.append(
             {
                 "person": item.person,
+                "identity_suffix": identity_suffixes.get(item.person.pk, ""),
                 "reasons": reasons,
                 "detail_url": (
                     reverse("people:detail", args=(item.person.pk,))
@@ -544,6 +541,11 @@ def _render_relationship_form(
                 + _person_browser_query_suffix(_person_browser(request))
             ),
             "relationship_counterpart": counterpart,
+            "relationship_counterpart_suffix": (
+                _identity_suffixes(request).get(counterpart.pk, "")
+                if counterpart is not None
+                else ""
+            ),
             "form_submitted": request.method == "POST",
         },
     )
@@ -667,9 +669,11 @@ def _render_relationship_archive(
         item.person.pk
         for item in _person_browser(request).visible_presentations
     }
+    identity_suffixes = _identity_suffixes(request)
     items = [
         {
             "item": item,
+            "identity_suffix": identity_suffixes.get(item.counterpart.pk, ""),
             "restore_url": reverse(
                 "people:relationship-restore",
                 args=(presentation.person.pk, item.relationship.pk),
@@ -783,6 +787,9 @@ def _render_relationship_lifecycle_confirmation(
                 relationship,
                 person_id,
             ),
+            "relationship_counterpart_suffix": _identity_suffixes(
+                request
+            ).get(_counterpart_of(relationship, person_id).pk, ""),
             "relationship_kind_label": _relationship_kind_label(
                 relationship,
                 person_id,
@@ -986,6 +993,13 @@ def person_events(
     )
 
 
+def _with_identity(request: HttpRequest, participants) -> list:
+    suffixes = _identity_suffixes(request)
+    for participant in participants:
+        participant.identity_suffix = suffixes.get(participant.person_id, "")
+    return participants
+
+
 @require_GET
 def person_event_detail(
     request: HttpRequest,
@@ -1015,9 +1029,12 @@ def person_event_detail(
         )
         | {
             "selected_event": event,
-            "event_participants": get_visible_event_participants(
-                event=event,
-                actor=request.user,
+            "event_participants": _with_identity(
+                request,
+                get_visible_event_participants(
+                    event=event,
+                    actor=request.user,
+                ),
             ),
         },
     )

@@ -43,7 +43,7 @@
         <div class="related-list">
           {% for participant in event_participants %}
             <article class="related-card">
-              <strong><a data-person-browser-link href="{% url 'people:detail' participant.person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:detail' participant.person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ participant.person }}</a></strong>
+              <strong><a data-person-browser-link href="{% url 'people:detail' participant.person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:detail' participant.person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ participant.person }}{{ participant.identity_suffix }}</a></strong>
               <span>{{ participant.role.name }}</span>
             </article>
           {% endfor %}

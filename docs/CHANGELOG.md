@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.22 – 1. 12. 2026
+
+- `10_UI_UX_NAVRH.md` 0.28 a `02_FUNKCNI_SPECIFIKACE.md` 0.73: jednotná
+  identifikace osoby ve vztazích (jméno, římské pořadí, „(nar. rok)“, u
+  jmenovce bez viditelného roku „(bez data narození)“) na kartě Vztahy, ve
+  formuláři úpravy, v archivu vztahů a jeho potvrzeních, v detailu události,
+- čistě zobrazení; bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.21 – 1. 12. 2026
 
 - `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.02 (bod 211),

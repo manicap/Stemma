@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.27
+**Verze:** 0.28
 **Stav:** schválený pracovní základ  
 **Datum revize:** 1. 12. 2026
 
@@ -451,6 +451,16 @@ Událost může mít příznak **Zobrazit v přehledu osoby**. Takto označené 
 - výsledný text může uživatel před uložením upravit.
 
 ## 11. Karta Vztahy
+
+**Identifikace osoby ve vztazích.** Osoba má na všech místech (výběr
+protistrany, karta Vztahy, formulář úpravy vztahu, seznam Archiv, potvrzení
+archivace a obnovy, seznam účastníků v detailu události) stejný identifikační
+tvar: jméno (pořadí jména zůstává podle místa), římské pořadí (je-li) a rok
+narození „(nar. 1921)“ včetně „asi/před/po“. Jmenovec bez viditelného roku
+narození dostane „(bez data narození)“, protože pořadí je pak odvozeno jen z
+interního pořadí; text je stejný pro skrytý i chybějící rok. Údaje se berou
+jen z actor-aware odvozených faktů, tvar zajišťuje jedna funkce
+(`people/identity.py`).
 
 Implementovaná karta zobrazuje jednoduchý seznam bezpečně dostupných
 propojených osob. U každé osoby se zobrazuje pouze jméno, příjmení a jeden nebo

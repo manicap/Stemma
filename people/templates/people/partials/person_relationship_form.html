@@ -18,7 +18,7 @@
     <p class="eyebrow">Vztahy</p>
     <h3 id="relationship-form-heading">{{ relationship_form_title }}</h3>
     {% if relationship_counterpart %}
-      <p class="muted-copy">{{ relationship_form.instance.relationship_type.name }}: {{ relationship_counterpart.first_name }} {{ relationship_counterpart.last_name }}. Typ vztahu ani zúčastněné osoby nelze měnit.</p>
+      <p class="muted-copy">{{ relationship_form.instance.relationship_type.name }}: {{ relationship_counterpart.first_name }} {{ relationship_counterpart.last_name }}{{ relationship_counterpart_suffix }}. Typ vztahu ani zúčastněné osoby nelze měnit.</p>
     {% else %}
       <p class="muted-copy">Typ vztahu je pevně daný touto akcí.</p>
     {% endif %}
