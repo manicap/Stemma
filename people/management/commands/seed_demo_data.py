@@ -34,8 +34,14 @@ from materials.models import (
 )
 from materials.services import AttachmentLinkInput, get_or_create_owned_vault
 from materials.source_services import SourceLinkInput
-from people.models import Person
-from people.services import PersonInput, create_person
+from django.db.models import Q
+from people.models import Person, Relationship, RelationshipType
+from people.services import (
+    PersonInput,
+    RelationshipInput,
+    create_person,
+    create_relationship,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +148,12 @@ _DEMO_LIFE_EVENTS = (
         authorless=True,
     ),
 )
+# (typ vazby, person_a, person_b); u rodičovské vazby je person_a rodič.
+_DEMO_RELATIONSHIPS = (
+    ("biological_parent", "derived:older", "derived:younger"),
+    ("biological_parent", "public", "derived:younger"),
+    ("partner", "derived:older", "public"),
+)
 _LEGACY_DESCRIPTIONS = frozenset(
     {
         "Ukázkový veřejný profil.",
@@ -185,6 +197,21 @@ def _migrated_person_values(demo: _DemoPerson, person: Person) -> dict:
             else remainder
         )
     return values
+
+
+def _find_demo_relationship(
+    relationship_type: RelationshipType,
+    person_a: Person,
+    person_b: Person,
+) -> Relationship | None:
+    """Dohledá vazbu včetně archivovaných a smazaných (v koši)."""
+
+    query = Q(person_a=person_a, person_b=person_b)
+    if relationship_type.code == "partner":
+        query |= Q(person_a=person_b, person_b=person_a)
+    return Relationship.objects.filter(
+        query, relationship_type=relationship_type
+    ).first()
 
 
 def _find_demo_health_record(person: Person) -> HealthRecord | None:
@@ -372,6 +399,8 @@ class Command(BaseCommand):
         created_health_count = 0
         existing_health_count = 0
         updated_count = 0
+        created_relationship_count = 0
+        existing_relationship_count = 0
 
         editor = get_user_model().objects.filter(
             username=_DEMO_EDITOR_USERNAME
@@ -448,7 +477,9 @@ class Command(BaseCommand):
                 author = None if demo_event.authorless else editor
                 if existing is not None:
                     existing_event_count += 1
-                    if not dry_run and (
+                    if not dry_run and existing.archived_at is None and (
+                        existing.deleted_at is None
+                    ) and (
                         existing.title
                         or existing.created_by_id
                         != (author.pk if author else None)
@@ -487,6 +518,44 @@ class Command(BaseCommand):
                 )
                 created_event_count += 1
 
+            relationship_types = {
+                item.code: item
+                for item in RelationshipType.objects.filter(
+                    code__in={code for code, _a, _b in _DEMO_RELATIONSHIPS}
+                )
+            }
+            for type_code, key_a, key_b in _DEMO_RELATIONSHIPS:
+                relationship_type = relationship_types.get(type_code)
+                person_a = people_by_key.get(key_a)
+                person_b = people_by_key.get(key_b)
+                if relationship_type is None and not dry_run:
+                    raise CommandError(
+                        "Chybí systémové typy vazeb. Nejdříve spusťte migrace."
+                    )
+                if (
+                    relationship_type is not None
+                    and person_a is not None
+                    and person_b is not None
+                    and _find_demo_relationship(
+                        relationship_type, person_a, person_b
+                    )
+                    is not None
+                ):
+                    # Existuje (i v archivu nebo v koši): seed ji nechá být.
+                    existing_relationship_count += 1
+                    continue
+                created_relationship_count += 1
+                if dry_run:
+                    continue
+                create_relationship(
+                    data=RelationshipInput(
+                        relationship_type=relationship_type,
+                        person_a=person_a,
+                        person_b=person_b,
+                    ),
+                    created_by=editor,
+                )
+
             if not dry_run:
                 health_person = people_by_key[_DEMO_HEALTH_PERSON_KEY]
                 if _find_demo_health_record(health_person) is not None:
@@ -507,6 +576,8 @@ class Command(BaseCommand):
                 f"osoby existující {existing_count}; "
                 f"události nové {created_event_count}, "
                 f"události existující {existing_event_count}; "
+                f"vazby nové {created_relationship_count}, "
+                f"vazby existující {existing_relationship_count}; "
                 f"health ukázky nové {created_health_count}, "
                 f"health ukázky existující {existing_health_count}; "
                 f"opraveno {updated_count}."

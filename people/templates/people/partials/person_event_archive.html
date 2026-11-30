@@ -15,7 +15,7 @@
       <div class="related-list">
         {% for event in archived_events %}
           <article class="related-card">
-            <small class="health-record-type">{{ event.event_type.name }}</small>
+            {% if event.title %}<small class="health-record-type">{{ event.event_type.name }}</small>{% endif %}
             <strong>{% if event.title %}{{ event.title }}{% else %}{{ event.event_type.name }}{% endif %}</strong>
             <p class="health-record-date">{% include "people/partials/event_date.html" %}</p>
             {% if event.presentation_place_name %}<p>{{ event.presentation_place_name }}</p>{% endif %}

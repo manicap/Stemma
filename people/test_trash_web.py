@@ -853,3 +853,72 @@ class TrashWebTests(TestCase):
             html = self.client.get(url).content.decode()
             self.assertIn("Kromě správce ji nikdo jiný neuvidí.", html)
             self.assertNotIn("Nikdo jiný ji neuvidí", html)
+
+    # --- typ události jen jednou ------------------------------------------
+
+    TYPE_LABEL = 'health-record-type">Narození</small>'
+
+    def test_untitled_event_shows_type_once_everywhere(self) -> None:
+        event = self.make_event("birth", title="")
+        card = self.events_card()
+        self.assertNotIn(self.TYPE_LABEL, card)
+        self.assertIn(">Narození</a>", card)
+        archive_event(event=event, archived_by=self.editor)
+        self.assertNotIn(self.TYPE_LABEL, self.archive_list())
+        self.assertIn("<strong>Narození</strong>", self.archive_list())
+        confirm = self.client.get(
+            reverse("people:event-trash", args=(self.anna.pk, event.pk))
+        ).content.decode()
+        self.assertIn("Událost <strong>Narození</strong> se přesune", confirm)
+        self.assertNotIn("(Narození)", confirm)
+        self.trash_event_http(event)
+        page = self.trash_page()
+        self.assertIn("<strong>Narození</strong>", page)
+        self.assertNotIn("Narození:", page)
+
+    def test_titled_event_shows_type_and_title(self) -> None:
+        event = self.make_event("birth", title="Domácí porod")
+        card = self.events_card()
+        self.assertIn(self.TYPE_LABEL, card)
+        self.assertIn(">Domácí porod</a>", card)
+        confirm = self.client.get(
+            reverse("people:event-trash", args=(self.anna.pk, event.pk))
+        ).content.decode()
+        self.assertIn("<strong>Domácí porod</strong> (Narození)", confirm)
+        archive_event(event=event, archived_by=self.editor)
+        archive = self.archive_list()
+        self.assertIn(self.TYPE_LABEL, archive)
+        self.assertIn("<strong>Domácí porod</strong>", archive)
+        self.trash_event_http(event)
+        self.assertIn("Narození: Domácí porod", self.trash_page())
+
+    # --- osoba v potvrzení trvalého smazání události -----------------------
+
+    def test_event_purge_confirm_names_the_person(self) -> None:
+        self.make_event("birth", title="N", person=self.anna)
+        event = self.make_event("baptism", title="", person=self.anna)
+        self.trash_event_http(event)
+        html = self.client.get(
+            self.trash_url("purge", "udalost", event)
+        ).content.decode()
+        self.assertIn("Anna Nováková (nar. 1950)", html)
+        self.assertIn("<strong>Křest</strong> –", html)
+
+    def test_event_purge_confirm_hides_inaccessible_person(self) -> None:
+        restricted = self.person(
+            "Skrytý", "Svědek", access_level=AccessLevel.RESTRICTED
+        )
+        event = self.make_event(title="Zkouška-Z")
+        EventParticipant.objects.create(
+            event=event,
+            person=restricted,
+            role=ParticipantRole.objects.get(code="other"),
+        )
+        trash_event(event=event, deleted_by=self.editor)
+        response = self.client.get(self.trash_url("purge", "udalost", event))
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn("Skrytý", response.content.decode())
+        admin = self.admin_client().get(
+            self.trash_url("purge", "udalost", event)
+        )
+        self.assertContains(admin, "Skrytý Svědek")

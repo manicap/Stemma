@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.30
+**Verze:** 0.31
 **Stav:** schválený pracovní základ  
 **Datum revize:** 1. 12. 2026
 

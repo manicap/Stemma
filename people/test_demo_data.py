@@ -11,6 +11,7 @@ from django.urls import reverse
 
 from common.choices import AccessLevel, Gender, VerificationStatus
 from events.models import Event, EventParticipant, EventType
+from events.services import archive_event, purge_event, trash_event
 from health import use_cases as health_use_cases
 from health.models import HealthRecord
 from materials.models import (
@@ -23,7 +24,8 @@ from materials.models import (
 from materials.services import get_or_create_owned_vault
 
 from . import services
-from .models import Person, PersonCategory
+from .models import Person, PersonCategory, Relationship
+from .services import archive_relationship, purge_relationship, trash_relationship
 from .services import BasicPersonInput, PersonInput, create_person
 
 
@@ -298,6 +300,88 @@ class SeedDemoDataCommandTests(TestCase):
             Event.objects.filter(created_by__isnull=True).count(), 1
         )
         self.assertEqual(HealthRecord.objects.get().note, "Syntetická ukázka.")
+
+    def demo(self, key: str) -> Person:
+        return Person.objects.get(biography=f"stemma-demo:{key}")
+
+    def test_seed_creates_demo_relationships_with_editor_author(self) -> None:
+        output = self.run_command()
+
+        self.assertIn("vazby nové 3", output)
+        older, younger, anna = (
+            self.demo("derived:older"),
+            self.demo("derived:younger"),
+            self.demo("public"),
+        )
+        self.assertEqual(Relationship.objects.count(), 3)
+        self.assertTrue(
+            Relationship.objects.filter(
+                relationship_type__code="biological_parent",
+                person_a=older,
+                person_b=younger,
+                created_by=self.editor,
+            ).exists()
+        )
+        self.assertTrue(
+            Relationship.objects.filter(
+                relationship_type__code="biological_parent",
+                person_a=anna,
+                person_b=younger,
+            ).exists()
+        )
+        self.assertEqual(
+            Relationship.objects.filter(
+                relationship_type__code="partner"
+            ).count(),
+            1,
+        )
+        again = self.run_command()
+        self.assertIn("vazby nové 0", again)
+        self.assertIn("vazby existující 3", again)
+        self.assertEqual(Relationship.objects.count(), 3)
+
+    def test_seed_leaves_archived_and_trashed_relationships_alone(self) -> None:
+        self.run_command()
+        archived, trashed, purged = Relationship.objects.order_by("pk")
+        archive_relationship(relationship=archived, archived_by=self.editor)
+        trash_relationship(relationship=trashed, deleted_by=self.editor)
+        purge_target = purged
+        trash_relationship(relationship=purge_target, deleted_by=self.editor)
+
+        self.run_command()
+
+        self.assertEqual(Relationship.objects.count(), 3)
+        archived.refresh_from_db()
+        trashed.refresh_from_db()
+        self.assertIsNotNone(archived.archived_at)
+        self.assertIsNone(archived.deleted_at)
+        self.assertIsNotNone(trashed.deleted_at)
+
+        purge_relationship(relationship=purge_target)
+        output = self.run_command()
+
+        self.assertIn("vazby nové 1", output)
+        self.assertEqual(Relationship.objects.count(), 3)
+
+    def test_seed_leaves_archived_and_trashed_events_alone(self) -> None:
+        self.run_command()
+        archived, trashed, purged = Event.objects.order_by("pk")
+        archive_event(event=archived, archived_by=self.editor)
+        trash_event(event=trashed, deleted_by=self.editor)
+        trash_event(event=purged, deleted_by=self.editor)
+
+        output = self.run_command()
+
+        self.assertIn("události nové 0", output)
+        self.assertEqual(Event.objects.count(), 3)
+        trashed.refresh_from_db()
+        self.assertIsNotNone(trashed.deleted_at)
+
+        purge_event(event=purged)
+        output = self.run_command()
+
+        self.assertIn("události nové 1", output)
+        self.assertEqual(Event.objects.count(), 3)
 
     def test_command_rejects_demo_attachment_with_changed_owner(self) -> None:
         self.run_command()

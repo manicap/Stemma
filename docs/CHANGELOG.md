@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.26 – 1. 12. 2026
+
+- `00_README.md` 0.81 a `10_UI_UX_NAVRH.md` 0.31: typ události se bez
+  vlastního názvu zobrazuje jen jednou, osoba v potvrzení trvalého smazání
+  události, demo vazby v `seed_demo_data` s idempotencí vůči archivu a Koši,
+- bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.25 – 1. 12. 2026
 
 - `00_README.md` 0.80, `10_UI_UX_NAVRH.md` 0.30 a

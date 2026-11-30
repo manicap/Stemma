@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.80
+**Verze dokumentace:** 0.81
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 1. 12. 2026
 
@@ -60,6 +60,22 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.81
+
+Verze 0.81 sjednocuje zobrazení názvu události a doplňuje demo vazby:
+
+- událost bez vlastního názvu zobrazuje typ jen jednou (karta, detail,
+  archiv, potvrzení smazání, archivace a obnovy, PDF); s názvem se typ i název
+  zobrazují jako dřív,
+- potvrzení trvalého smazání události v Koši uvádí osobu s identifikací
+  (jen osoby viditelné pro uživatele),
+- `seed_demo_data` vytváří vazby: Josef Dvořák I. a Anna Nováková jsou rodiči
+  mladšího Josefa Dvořáka a navzájem partneři (autor `stemma-demo-editor`,
+  přes `create_relationship`). Existující vazbu nebo událost včetně
+  archivované a smazané (v Koši) seed nechá být; znovu je založí, jen když
+  v databázi vůbec nejsou,
+- bez modelu, migrace, oprávnění a ACP.
 
 ## Stav verze 0.80
 

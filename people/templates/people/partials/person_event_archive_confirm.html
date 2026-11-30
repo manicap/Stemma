@@ -5,7 +5,7 @@
     {% csrf_token %}
     <p class="eyebrow">Události</p>
     <h3 id="event-lifecycle-heading">Archivovat událost</h3>
-    <p>Událost <strong>{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</strong> ({{ selected_event.event_type.name }}) zmizí z běžného přehledu událostí. Později ji lze z archivu obnovit.</p>
+    <p>Událost <strong>{% if selected_event.title %}{{ selected_event.title }}</strong> ({{ selected_event.event_type.name }}){% else %}{{ selected_event.event_type.name }}</strong>{% endif %} zmizí z běžného přehledu událostí. Později ji lze z archivu obnovit.</p>
     {% if life_event_kind.derives_person_facts %}
       <p class="muted-copy" role="note">Upozornění: věk a životní stav osoby se z této události přestanou odvozovat, dokud ji neobnovíte.</p>
     {% endif %}

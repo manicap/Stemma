@@ -13,7 +13,7 @@
     >← Zpět na události</a>
     <div class="section-heading">
       <div>
-        <p class="eyebrow">{{ selected_event.event_type.name }}</p>
+        {% if selected_event.title %}<p class="eyebrow">{{ selected_event.event_type.name }}</p>{% endif %}
         <h3 id="event-detail-heading">{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</h3>
       </div>
       {% if selected_event.life_edit_url %}

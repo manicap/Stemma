@@ -186,10 +186,9 @@ def _grave_site_item(link: object) -> PdfListItem:
 
 def _event_item(event: object) -> PdfListItem:
     title = str(event.title or event.event_type.name)
-    lines = [
-        str(event.event_type.name),
-        _format_partial_date(event, unknown="Datum neuvedeno"),
-    ]
+    # Typ se uvádí jen jednou: bez vlastního názvu je už v nadpisu.
+    lines = [str(event.event_type.name)] if event.title else []
+    lines.append(_format_partial_date(event, unknown="Datum neuvedeno"))
     for value in (
         getattr(event, "presentation_place_name", None),
         event.location_detail,
