@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.77
+**Verze dokumentace:** 0.78
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 1. 12. 2026
 
@@ -60,6 +60,20 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.78
+
+Verze 0.78 doplňuje smazání a osobní Koš událostí a vazeb osoby:
+
+- smazání je nezávislé na archivaci (lze z aktivního stavu i z archivu) a
+  přesune položku do osobního Koše na `/kos/`, který vidí jen ten, kdo ji
+  smazal; koše všech vidí zatím jen admin (superuser),
+- z Koše lze položku obnovit do stavu před smazáním, trvale smazat (nevratné;
+  položka s přílohami nebo zdroji se nesmaže) nebo vysypat vlastní Koš
+  (bod 212 v dokumentu 06),
+- **před nasazením nutno změnit:** admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+- nezahrnuje Koš osob, příloh a zdrojů ani automatický úklid; bez nového
+  modelu, migrace, oprávnění či ACP.
 
 ## Stav verze 0.76
 

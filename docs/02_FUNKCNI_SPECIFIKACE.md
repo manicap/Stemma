@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.73
+**Verze:** 0.74
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 1. 12. 2026
 
@@ -582,6 +582,20 @@ protistrana musí být viditelná, řazení podle času archivace sestupně, zob
 důvod a datum archivace bez jména archivujícího. Potvrzení:
 `/osoby/<id>/vztahy/<relationship_id>/archivovat/` a
 `/osoby/<id>/vztahy/archiv/<relationship_id>/obnovit/`. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů, samostatná souhrnná stránka Archiv a hromadné operace.
+
+**Smazání a osobní Koš událostí a vazeb.** Smazání je nezávislé na archivaci
+a lze ho provést u aktivní i archivované události či vazby (`trash_event`,
+`trash_relationship`, use-cases `trash_person_life_event`,
+`trash_person_relationship`; oprávnění `events.change_event`,
+`people.change_relationship`; potvrzení na `/osoby/<id>/udalosti/<id>/smazat/`
+a `/osoby/<id>/vztahy/<id>/smazat/` s nepovinným důvodem). Smazaná položka
+(`deleted_at`, `deleted_by`) zmizí z karet, archivu, detailu, PDF i odvozených
+údajů a je jen v osobním Koši na `/kos/`, který vidí jen ten, kdo ji smazal
+(admin vidí všechny). Z Koše lze položku obnovit do stavu před smazáním (aktivní,
+nebo Archiv; s kontrolou duplicity a cyklu), trvale smazat (nevratné; položka s
+přílohami nebo zdroji se nesmaže) a vysypat vlastní Koš. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+Nezahrnuto: Koš osob, příloh a zdrojů, automatický úklid po lhůtě, hromadný
+výběr položek a zobrazení identifikace osoby (římské pořadí) v Koši.
 
 Identifikace osoby ve vztazích (karta Vztahy, výběr protistrany, formulář
 úpravy, archiv vztahů a jeho potvrzení) používá jednotný tvar jméno, římské

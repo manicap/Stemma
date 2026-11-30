@@ -10,6 +10,7 @@ from django.db import transaction
 
 from common.permissions import (
     can_view_access_level,
+    can_view_all_trash,
     require_active_actor_permission,
 )
 from people.models import Person
@@ -26,7 +27,10 @@ from .services import (
     EventParticipantInput,
     archive_event,
     create_event,
+    purge_event,
     restore_archived_event,
+    restore_trashed_event,
+    trash_event,
     update_event,
 )
 
@@ -34,7 +38,12 @@ __all__ = (
     "archive_person_life_event",
     "create_person_life_event",
     "get_person_life_event_for_restore",
+    "get_person_life_event_for_trash",
+    "get_trashed_life_event",
+    "purge_trashed_life_event",
     "restore_person_life_event",
+    "restore_trashed_life_event",
+    "trash_person_life_event",
     "get_person_life_event_for_update",
     "update_person_life_event",
 )
@@ -177,7 +186,7 @@ def _authorize_event(
     actor: AbstractBaseUser,
     event_type_code: str,
     participants: list[EventParticipant],
-    require_archived: bool = False,
+    require_archived: bool | None = False,
 ) -> None:
     expected_role_code = _kind_or_error(event_type_code).role_code
     has_target = any(
@@ -186,7 +195,10 @@ def _authorize_event(
         for participant in participants
     )
     if (
-        (event.archived_at is not None) != require_archived
+        (
+            require_archived is not None
+            and (event.archived_at is not None) != require_archived
+        )
         or event.deleted_at is not None
         or event.event_type.code != event_type_code
         or not event.event_type.is_system
@@ -221,7 +233,7 @@ def _load_event_context(
     person: Person,
     actor: AbstractBaseUser,
     event_type_code: str | None,
-    require_archived: bool = False,
+    require_archived: bool | None = False,
 ) -> tuple[Event, list[EventParticipant]]:
     if not isinstance(event, Event) or event.pk is None:
         raise Event.DoesNotExist
@@ -463,3 +475,137 @@ def restore_person_life_event(
     )
     current_actor = _require_actor(actor=actor, updating=True)
     return restore_archived_event(event=candidate)
+
+
+@transaction.atomic
+def get_person_life_event_for_trash(
+    *,
+    person: Person,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Event:
+    """Vrať aktivní nebo archivovanou událost osoby, kterou actor smí smazat."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    current_person = _load_person(person)
+    _authorize_person(person=current_person, actor=current_actor)
+    candidate, _participants = _load_event_context(
+        event=event,
+        person=current_person,
+        actor=current_actor,
+        event_type_code=None,
+        require_archived=None,
+    )
+    return candidate
+
+
+@transaction.atomic
+def trash_person_life_event(
+    *,
+    person: Person,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+    reason: str = "",
+) -> Event:
+    """Přesuň aktivní nebo archivovanou událost osoby do osobního koše."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    current_person = _load_person(person)
+    _authorize_person(person=current_person, actor=current_actor)
+    candidate, _participants = _load_event_context(
+        event=event,
+        person=current_person,
+        actor=current_actor,
+        event_type_code=None,
+        require_archived=None,
+    )
+    current_actor = _require_actor(actor=actor, updating=True)
+    return trash_event(
+        event=candidate,
+        deleted_by=current_actor,
+        reason=reason,
+    )
+
+
+def _load_trashed_event(
+    *,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> tuple[AbstractBaseUser, Event]:
+    """Vrať událost v koši, kterou actor smí spravovat, jinak selži (404).
+
+    Koš je osobní: vlastník (``deleted_by``) a admin (``can_view_all_trash``).
+    """
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    if not isinstance(event, Event) or event.pk is None:
+        raise Event.DoesNotExist
+    try:
+        candidate = (
+            Event.objects.select_for_update()
+            .select_related("event_type")
+            .get(pk=event.pk)
+        )
+    except Event.DoesNotExist:
+        raise Event.DoesNotExist from None
+    is_admin = can_view_all_trash(actor=current_actor)
+    if (
+        candidate.deleted_at is None
+        or get_life_event_kind(candidate.event_type.code) is None
+        or not candidate.event_type.is_system
+        or not (is_admin or candidate.deleted_by_id == current_actor.pk)
+        or not can_view_access_level(
+            actor=current_actor,
+            access_level=candidate.access_level,
+        )
+    ):
+        raise Event.DoesNotExist
+    for participant in (
+        EventParticipant.objects.select_for_update()
+        .filter(event=candidate)
+        .select_related("person")
+        .order_by("pk")
+    ):
+        if not can_view_access_level(
+            actor=current_actor,
+            access_level=participant.person.access_level,
+        ):
+            raise Event.DoesNotExist
+    return current_actor, candidate
+
+
+@transaction.atomic
+def get_trashed_life_event(
+    *,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Event:
+    """Vrať událost z koše pro potvrzení; cizí nebo skrytá selže jednotně."""
+
+    return _load_trashed_event(event=event, actor=actor)[1]
+
+
+@transaction.atomic
+def restore_trashed_life_event(
+    *,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Event:
+    """Vrať událost z koše tam, odkud byla smazána (aktivní nebo archiv)."""
+
+    current_actor, candidate = _load_trashed_event(event=event, actor=actor)
+    _require_actor(actor=current_actor, updating=True)
+    return restore_trashed_event(event=candidate)
+
+
+@transaction.atomic
+def purge_trashed_life_event(
+    *,
+    event: Event,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> None:
+    """Trvale smaž událost z koše."""
+
+    current_actor, candidate = _load_trashed_event(event=event, actor=actor)
+    _require_actor(actor=current_actor, updating=True)
+    purge_event(event=candidate)

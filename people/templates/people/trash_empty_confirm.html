@@ -1,0 +1,25 @@
+{% extends "common/base.html" %}
+
+{% block title %}Vysypat koš · Stemma{% endblock %}
+
+{% block content %}
+<main class="overview-page">
+  <form class="person-form person-overview" method="post" action="{% url 'trash:empty' %}">
+    {% csrf_token %}
+    <p class="eyebrow">Koš</p>
+    <h1>Vysypat můj koš</h1>
+    {% if trash_own_count %}
+      <p>Bude trvale smazáno <strong>{{ trash_own_count }}</strong> položek, které jste sami smazali. Tuto akci nelze vrátit. Položky s přílohami nebo zdroji zůstanou v koši. Koše ostatních uživatelů se to netýká.</p>
+      <div class="form-actions">
+        <button class="primary-button" type="submit">Vysypat koš</button>
+        <a class="secondary-button" href="{% url 'trash:list' %}">Zrušit</a>
+      </div>
+    {% else %}
+      <p class="empty-state">Váš koš je prázdný.</p>
+      <div class="form-actions">
+        <a class="secondary-button" href="{% url 'trash:list' %}">Zpět do koše</a>
+      </div>
+    {% endif %}
+  </form>
+</main>
+{% endblock %}

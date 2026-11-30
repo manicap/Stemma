@@ -16,6 +16,7 @@ from common.choices import (
 )
 from common.permissions import (
     can_view_access_level,
+    can_view_all_trash,
     require_active_actor_permission,
 )
 
@@ -26,7 +27,10 @@ from .services import (
     _lock_relationship_mutations,
     archive_relationship,
     create_relationship,
+    purge_relationship,
     restore_archived_relationship,
+    restore_trashed_relationship,
+    trash_relationship,
     update_relationship,
 )
 
@@ -34,7 +38,12 @@ __all__ = (
     "PERSON_RELATIONSHIP_KINDS",
     "archive_person_relationship",
     "get_person_relationship_for_restore",
+    "get_person_relationship_for_trash",
+    "get_trashed_relationship",
+    "purge_trashed_relationship",
     "restore_person_relationship",
+    "restore_trashed_person_relationship",
+    "trash_person_relationship",
     "RelationshipDetailsInput",
     "PERSON_RELATIONSHIP_TYPE_CODES",
     "create_person_relationship",
@@ -242,9 +251,12 @@ def _load_relationship_context(
     relationship: Relationship,
     person: Person,
     actor: AbstractBaseUser,
-    require_archived: bool = False,
+    require_archived: bool | None = False,
 ) -> Relationship:
-    """Vrať upravitelnou vazbu, jinak jednotně selži bez prozrazení stavu."""
+    """Vrať upravitelnou vazbu, jinak jednotně selži bez prozrazení stavu.
+
+    ``require_archived=None`` povolí aktivní i archivovanou vazbu (smazání).
+    """
 
     if not isinstance(relationship, Relationship) or relationship.pk is None:
         raise Relationship.DoesNotExist
@@ -258,7 +270,10 @@ def _load_relationship_context(
         raise Relationship.DoesNotExist from None
     if (
         candidate.deleted_at is not None
-        or (candidate.archived_at is not None) != require_archived
+        or (
+            require_archived is not None
+            and (candidate.archived_at is not None) != require_archived
+        )
         or person.pk not in (candidate.person_a_id, candidate.person_b_id)
         or candidate.relationship_type.code
         not in PERSON_RELATIONSHIP_TYPE_CODES
@@ -454,3 +469,156 @@ def restore_person_relationship(
     )
     current_actor = _require_actor(actor=actor, updating=True)
     return restore_archived_relationship(relationship=candidate)
+
+
+@transaction.atomic
+def get_person_relationship_for_trash(
+    *,
+    person: Person,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Relationship:
+    """Vrať aktivní nebo archivovanou vazbu osoby, kterou actor smí smazat."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    current_person = _load_person(person, current_actor)
+    return _load_relationship_context(
+        relationship=relationship,
+        person=current_person,
+        actor=current_actor,
+        require_archived=None,
+    )
+
+
+@transaction.atomic
+def trash_person_relationship(
+    *,
+    person: Person,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+    reason: str = "",
+) -> Relationship:
+    """Přesuň aktivní nebo archivovanou vazbu do osobního koše (u obou osob)."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    _lock_relationship_mutations()
+    current_person = _load_person(person, current_actor)
+    candidate = _load_relationship_context(
+        relationship=relationship,
+        person=current_person,
+        actor=current_actor,
+        require_archived=None,
+    )
+    current_actor = _require_actor(actor=actor, updating=True)
+    return trash_relationship(
+        relationship=candidate,
+        deleted_by=current_actor,
+        reason=reason,
+    )
+
+
+def _load_trashed_relationship(
+    *,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> tuple[AbstractBaseUser, Relationship, dict[int, Person]]:
+    """Vrať vazbu v koši, kterou actor smí spravovat, jinak selži (404).
+
+    Koš je osobní: vlastník (``deleted_by``) a admin (``can_view_all_trash``).
+    """
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    _lock_relationship_mutations()
+    if not isinstance(relationship, Relationship) or relationship.pk is None:
+        raise Relationship.DoesNotExist
+    try:
+        candidate = (
+            Relationship.objects.select_for_update()
+            .select_related("relationship_type")
+            .get(pk=relationship.pk)
+        )
+    except Relationship.DoesNotExist:
+        raise Relationship.DoesNotExist from None
+    is_admin = can_view_all_trash(actor=current_actor)
+    if (
+        candidate.deleted_at is None
+        or candidate.relationship_type.code
+        not in PERSON_RELATIONSHIP_TYPE_CODES
+        or not candidate.relationship_type.is_system
+        or not (is_admin or candidate.deleted_by_id == current_actor.pk)
+        or not can_view_access_level(
+            actor=current_actor,
+            access_level=candidate.access_level,
+        )
+    ):
+        raise Relationship.DoesNotExist
+    people = _lock_people(
+        Person(pk=candidate.person_a_id),
+        Person(pk=candidate.person_b_id),
+    )
+    for person_id in (candidate.person_a_id, candidate.person_b_id):
+        participant = people.get(person_id)
+        if participant is None or not can_view_access_level(
+            actor=current_actor,
+            access_level=participant.access_level,
+        ):
+            raise Relationship.DoesNotExist
+    candidate.person_a = people[candidate.person_a_id]
+    candidate.person_b = people[candidate.person_b_id]
+    return current_actor, candidate, people
+
+
+@transaction.atomic
+def get_trashed_relationship(
+    *,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Relationship:
+    """Vrať vazbu z koše pro potvrzení; cizí nebo skrytá selže jednotně."""
+
+    return _load_trashed_relationship(
+        relationship=relationship,
+        actor=actor,
+    )[1]
+
+
+@transaction.atomic
+def restore_trashed_person_relationship(
+    *,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Relationship:
+    """Vrať vazbu z koše tam, odkud byla smazána (aktivní nebo archiv)."""
+
+    current_actor, candidate, people = _load_trashed_relationship(
+        relationship=relationship,
+        actor=actor,
+    )
+    if candidate.archived_at is None and not all(
+        _is_accessible_person(person=person, actor=current_actor)
+        for person in people.values()
+    ):
+        _raise_relationship_error(
+            "relationship",
+            "Vazbu nelze obnovit, protože některá z osob je archivovaná "
+            "nebo smazaná.",
+            "relationship_restore_person_inactive",
+        )
+    _require_actor(actor=current_actor, updating=True)
+    return restore_trashed_relationship(relationship=candidate)
+
+
+@transaction.atomic
+def purge_trashed_relationship(
+    *,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> None:
+    """Trvale smaž vazbu z koše."""
+
+    current_actor, candidate, _people = _load_trashed_relationship(
+        relationship=relationship,
+        actor=actor,
+    )
+    _require_actor(actor=current_actor, updating=True)
+    purge_relationship(relationship=candidate)

@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.utils import timezone
 
 from common.choices import (
@@ -31,7 +32,10 @@ from .models import (
 __all__ = (
     "DeathDetailInput",
     "archive_event",
+    "purge_event",
     "restore_archived_event",
+    "restore_trashed_event",
+    "trash_event",
     "EventInput",
     "EventParticipantInput",
     "create_death_detail",
@@ -934,3 +938,123 @@ def restore_archived_event(*, event: Event) -> Event:
         )
     )
     return _reload_event(locked.pk)
+
+
+def _lock_trash_event(event: Event, *, in_trash: bool) -> Event:
+    if not isinstance(event, Event) or event.pk is None:
+        _raise_event_unsaved()
+    try:
+        locked = (
+            Event.objects.select_for_update()
+            .select_related("event_type")
+            .get(pk=event.pk)
+        )
+    except Event.DoesNotExist:
+        _raise_event_unsaved()
+    if (locked.deleted_at is not None) != in_trash:
+        _raise_service_error(
+            "event",
+            "Událost už je v koši."
+            if not in_trash
+            else "Událost není v koši.",
+            "event_already_in_trash" if not in_trash else "event_not_in_trash",
+        )
+    return locked
+
+
+@transaction.atomic
+def trash_event(
+    *,
+    event: Event,
+    deleted_by: AbstractBaseUser | None,
+    reason: str = "",
+) -> Event:
+    """Přesuň aktivní nebo archivovanou událost do koše (soft-delete).
+
+    Stav archivace se nemění, takže obnova z koše vrátí událost tam, odkud
+    přišla. ``deleted_by`` určuje, čí osobní koš událost obsahuje.
+    """
+
+    locked = _lock_trash_event(event, in_trash=False)
+    locked.deleted_at = timezone.now()
+    locked.deleted_by = deleted_by
+    locked.deletion_reason = (reason or "").strip()
+    locked.save(
+        update_fields=(
+            "deleted_at",
+            "deleted_by",
+            "deletion_reason",
+            "updated_at",
+        )
+    )
+    return _reload_event(locked.pk)
+
+
+@transaction.atomic
+def restore_trashed_event(*, event: Event) -> Event:
+    """Vrať událost z koše do stavu před smazáním (aktivní nebo archiv)."""
+
+    locked = _lock_trash_event(event, in_trash=True)
+    participants = list(
+        EventParticipant.objects.select_for_update()
+        .filter(event=locked)
+        .select_related("person", "role")
+        .order_by("pk")
+    )
+    locked.deleted_at = None
+    try:
+        # U archivované události se duplicita kontroluje až při obnově z archivu.
+        _validate_unique_life_event_participation(
+            event=locked,
+            inputs=[
+                EventParticipantInput(
+                    person=participant.person,
+                    role=participant.role,
+                    note=participant.note,
+                )
+                for participant in participants
+            ],
+            roles_by_id={
+                participant.role.pk: participant.role
+                for participant in participants
+            },
+        )
+    except ValidationError:
+        _raise_service_error(
+            "event",
+            "Událost nelze obnovit, protože osoba už má aktivní událost "
+            "stejného typu.",
+            "event_restore_duplicate",
+        )
+    locked.deleted_by = None
+    locked.deletion_reason = ""
+    locked.save(
+        update_fields=(
+            "deleted_at",
+            "deleted_by",
+            "deletion_reason",
+            "updated_at",
+        )
+    )
+    return _reload_event(locked.pk)
+
+
+@transaction.atomic
+def purge_event(*, event: Event) -> None:
+    """Trvale smaž událost z koše včetně účastníků a detailu úmrtí.
+
+    Událost s připojenými přílohami nebo zdroji smazat nelze (vazby jsou
+    chráněné); data se tím nikdy nepřijdou potichu.
+    """
+
+    locked = _lock_trash_event(event, in_trash=True)
+    try:
+        with transaction.atomic():
+            locked.delete()
+    except ProtectedError:
+        _raise_service_error(
+            "event",
+            "Událost nelze trvale smazat, protože má připojené přílohy "
+            "nebo zdroje.",
+            "event_purge_protected",
+        )

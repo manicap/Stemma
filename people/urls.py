@@ -66,6 +66,11 @@ urlpatterns = [
         name="relationship-archive",
     ),
     path(
+        "<int:person_id>/vztahy/<int:relationship_id>/smazat/",
+        views.person_relationship_trash,
+        name="relationship-trash",
+    ),
+    path(
         "<int:person_id>/vztahy/archiv/<int:relationship_id>/obnovit/",
         views.person_relationship_restore,
         name="relationship-restore",
@@ -94,6 +99,11 @@ urlpatterns = [
         "<int:person_id>/udalosti/<int:event_id>/archivovat/",
         views.person_event_archive,
         name="event-archive",
+    ),
+    path(
+        "<int:person_id>/udalosti/<int:event_id>/smazat/",
+        views.person_event_trash,
+        name="event-trash",
     ),
     path(
         "<int:person_id>/udalosti/archiv/<int:event_id>/obnovit/",

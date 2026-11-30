@@ -1,0 +1,27 @@
+<article class="person-detail person-edit" aria-labelledby="event-lifecycle-heading">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <form class="person-form person-overview" method="post" action="{% url 'people:event-trash' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-post="{% url 'people:event-trash' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
+    {% csrf_token %}
+    <p class="eyebrow">Události</p>
+    <h3 id="event-lifecycle-heading">Smazat událost</h3>
+    <p>Událost <strong>{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</strong> ({{ selected_event.event_type.name }}) se přesune do vašeho osobního koše{% if selected_event.archived_at %} a zmizí i z archivu{% else %} a zmizí z běžného přehledu událostí{% endif %}. Nikdo jiný ji neuvidí. Z koše ji lze obnovit do stavu před smazáním, nebo trvale smazat.</p>
+    {% if life_event_kind.derives_person_facts and not selected_event.archived_at %}
+      <p class="muted-copy" role="note">Upozornění: věk a životní stav osoby se z této události přestanou odvozovat, dokud ji neobnovíte.</p>
+    {% endif %}
+    {% if event_lifecycle_form.errors %}
+      <div class="form-errors" role="alert" tabindex="-1" data-form-error-summary>
+        <p><strong>Smazání se nepodařilo provést.</strong></p>
+        <ul>{% for error in event_lifecycle_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}{% for error in event_lifecycle_form.reason.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <div class="form-field{% if event_lifecycle_form.reason.errors %} has-error{% endif %}">
+      <label for="{{ event_lifecycle_form.reason.id_for_label }}">{{ event_lifecycle_form.reason.label }}</label>
+      {{ event_lifecycle_form.reason }}
+    </div>
+    <div class="form-actions">
+      <button class="primary-button" type="submit">Přesunout do koše</button>
+      <a class="secondary-button" data-person-browser-link href="{% if selected_event.archived_at %}{% url 'people:event-archive-list' selected_person.pk %}{% else %}{% url 'people:events' selected_person.pk %}{% endif %}{{ person_browser_query_suffix }}" hx-get="{% if selected_event.archived_at %}{% url 'people:event-archive-list' selected_person.pk %}{% else %}{% url 'people:events' selected_person.pk %}{% endif %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+    </div>
+  </form>
+</article>

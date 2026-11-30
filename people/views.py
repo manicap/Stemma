@@ -19,6 +19,7 @@ from common.permissions import can_view_access_level
 from events.forms import (
     EventArchiveForm,
     EventRestoreForm,
+    EventTrashForm,
     PersonLifeEventForm,
 )
 from events.models import Event, EventParticipant, EventType
@@ -37,9 +38,11 @@ from events.services import EventInput
 from events.use_cases import (
     archive_person_life_event,
     get_person_life_event_for_restore,
+    get_person_life_event_for_trash,
     restore_person_life_event,
     create_person_life_event,
     get_person_life_event_for_update,
+    trash_person_life_event,
     update_person_life_event,
 )
 from health.forms import (
@@ -111,8 +114,10 @@ from .use_cases import (
     archive_person_relationship,
     create_person_relationship,
     get_person_relationship_for_restore,
+    get_person_relationship_for_trash,
     get_person_relationship_for_update,
     restore_person_relationship,
+    trash_person_relationship,
     update_person_relationship,
 )
 
@@ -404,6 +409,16 @@ def _relationship_context(
                 "archive_urls": tuple(
                     reverse(
                         "people:relationship-archive",
+                        args=(person.pk, relationship_id),
+                    )
+                    + query_suffix
+                    for relationship_id in reason.relationship_ids
+                )
+                if manageable(reason)
+                else (),
+                "trash_urls": tuple(
+                    reverse(
+                        "people:relationship-trash",
                         args=(person.pk, relationship_id),
                     )
                     + query_suffix
@@ -766,7 +781,7 @@ def _render_relationship_lifecycle_confirmation(
     presentations: tuple[PersonPresentation, ...],
     presentation: PersonPresentation,
     relationship: Relationship,
-    form: EventArchiveForm | EventRestoreForm,
+    form: EventArchiveForm | EventRestoreForm | EventTrashForm,
     mode: str,
 ) -> HttpResponse:
     _prepare_accessible_form_errors(form)
@@ -775,11 +790,11 @@ def _render_relationship_lifecycle_confirmation(
         request,
         presentations=presentations,
         presentation=presentation,
-        template_name=(
-            "people/partials/person_relationship_archive_confirm.html"
-            if mode == "archive"
-            else "people/partials/person_relationship_restore_confirm.html"
-        ),
+        template_name={
+            "archive": "people/partials/person_relationship_archive_confirm.html",
+            "trash": "people/partials/person_relationship_trash_confirm.html",
+            "restore": "people/partials/person_relationship_restore_confirm.html",
+        }[mode],
         context={
             "active_person_tab": "relationships",
             "selected_relationship": relationship,
@@ -915,6 +930,60 @@ def person_relationship_restore(
         relationship=relationship,
         form=form,
         mode="restore",
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def person_relationship_trash(
+    request: HttpRequest,
+    person_id: int,
+    relationship_id: int,
+) -> HttpResponse:
+    """Potvrď a proveď přesun vazby (aktivní i archivované) do koše."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    if (
+        _current_actor_with_permission(request, "people.change_relationship")
+        is None
+    ):
+        raise PermissionDenied("Ke smazání vztahu nemáte oprávnění.")
+    try:
+        relationship = get_person_relationship_for_trash(
+            person=presentation.person,
+            relationship=Relationship(pk=relationship_id),
+            actor=request.user,
+        )
+    except (Person.DoesNotExist, Relationship.DoesNotExist) as exc:
+        raise Http404("Vztah nebyl nalezen.") from exc
+    form = EventTrashForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            trash_person_relationship(
+                person=presentation.person,
+                relationship=relationship,
+                actor=request.user,
+                reason=form.cleaned_data["reason"],
+            )
+        except (Person.DoesNotExist, Relationship.DoesNotExist) as exc:
+            raise Http404("Vztah nebyl nalezen.") from exc
+        except PermissionDenied:
+            raise
+        except ValidationError as error:
+            _add_service_errors(form, error)
+        else:
+            return _relationship_lifecycle_done(
+                request,
+                person_id=person_id,
+                message="Vztah byl přesunut do koše.",
+                to_archive=relationship.archived_at is not None,
+            )
+    return _render_relationship_lifecycle_confirmation(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        relationship=relationship,
+        form=form,
+        mode="trash",
     )
 
 
@@ -1123,6 +1192,7 @@ def _life_event_context(
         event.life_edit_url = None
         event.life_edit_label = ""
         event.life_archive_url = None
+        event.life_trash_url = None
         kind = get_life_event_kind(owned.get(event.pk, ""))
         if (
             kind is not None
@@ -1136,6 +1206,10 @@ def _life_event_context(
             event.life_edit_label = f"Upravit {kind.action_name}"
             event.life_archive_url = reverse(
                 "people:event-archive",
+                args=(person.pk, event.pk),
+            )
+            event.life_trash_url = reverse(
+                "people:event-trash",
                 args=(person.pk, event.pk),
             )
     active_person = (
@@ -1394,7 +1468,7 @@ def _render_event_lifecycle_confirmation(
     presentations: tuple[PersonPresentation, ...],
     presentation: PersonPresentation,
     event: Event,
-    form: EventArchiveForm | EventRestoreForm,
+    form: EventArchiveForm | EventRestoreForm | EventTrashForm,
     mode: str,
 ) -> HttpResponse:
     _prepare_accessible_form_errors(form)
@@ -1403,11 +1477,11 @@ def _render_event_lifecycle_confirmation(
         request,
         presentations=presentations,
         presentation=presentation,
-        template_name=(
-            "people/partials/person_event_archive_confirm.html"
-            if mode == "archive"
-            else "people/partials/person_event_restore_confirm.html"
-        ),
+        template_name={
+            "archive": "people/partials/person_event_archive_confirm.html",
+            "trash": "people/partials/person_event_trash_confirm.html",
+            "restore": "people/partials/person_event_restore_confirm.html",
+        }[mode],
         context={
             "active_person_tab": "events",
             "selected_event": event,
@@ -1521,6 +1595,60 @@ def person_event_restore(
         event=event,
         form=form,
         mode="restore",
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def person_event_trash(
+    request: HttpRequest,
+    person_id: int,
+    event_id: int,
+) -> HttpResponse:
+    """Potvrď a proveď přesun životní události (aktivní i archivované) do koše."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    if not _can_write_life_event(
+        request,
+        permission="events.change_event",
+    ):
+        raise PermissionDenied("Ke smazání této události nemáte oprávnění.")
+    try:
+        event = get_person_life_event_for_trash(
+            person=presentation.person,
+            event=Event(pk=event_id),
+            actor=request.user,
+        )
+    except (Person.DoesNotExist, Event.DoesNotExist) as exc:
+        raise Http404("Událost nebyla nalezena.") from exc
+    form = EventTrashForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            trash_person_life_event(
+                person=presentation.person,
+                event=event,
+                actor=request.user,
+                reason=form.cleaned_data["reason"],
+            )
+        except (Person.DoesNotExist, Event.DoesNotExist) as exc:
+            raise Http404("Událost nebyla nalezena.") from exc
+        except PermissionDenied:
+            raise
+        except ValidationError as error:
+            _add_service_errors(form, error)
+        else:
+            return _event_lifecycle_done(
+                request,
+                person_id=person_id,
+                message="Událost byla přesunuta do koše.",
+                to_archive=event.archived_at is not None,
+            )
+    return _render_event_lifecycle_confirmation(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        event=event,
+        form=form,
+        mode="trash",
     )
 
 

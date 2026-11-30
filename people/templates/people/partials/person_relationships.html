@@ -45,6 +45,9 @@
               {% for archive_url in reason.archive_urls %}
                 <a class="secondary-button" data-person-browser-link href="{{ archive_url }}" hx-get="{{ archive_url }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
               {% endfor %}
+              {% for trash_url in reason.trash_urls %}
+                <a class="secondary-button" data-person-browser-link href="{{ trash_url }}" hx-get="{{ trash_url }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>
+              {% endfor %}
             {% endfor %}
           </div>
         {% endfor %}

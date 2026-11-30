@@ -1,5 +1,17 @@
 # Historie změn dokumentace
 
+## Verze 1.23 – 1. 12. 2026
+
+- `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.03 (bod 212),
+  `04_UZIVATELSKE_ROLE_A_PRAVA.md` 0.52 (5.13), `02_FUNKCNI_SPECIFIKACE.md`
+  0.74, `10_UI_UX_NAVRH.md` 0.29, `07_ROADMAPA.md` 0.78 a `00_README.md` 0.78:
+  smazání událostí a vazeb osoby do osobního Koše (`/kos/`) nezávisle na
+  archivaci, obnova do stavu před smazáním, trvalé smazání a vysypání
+  vlastního Koše; koše všech vidí jen admin,
+- **dočasné pravidlo, které se musí při deployi změnit:** admin Koše je
+  superuser a navíc demo správce `stemma-demo-administrator` při `DEBUG`,
+- bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.22 – 1. 12. 2026
 
 - `10_UI_UX_NAVRH.md` 0.28 a `02_FUNKCNI_SPECIFIKACE.md` 0.73: jednotná

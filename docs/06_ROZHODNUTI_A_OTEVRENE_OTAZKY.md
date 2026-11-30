@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.02
+**Verze:** 1.03
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 1. 12. 2026
 
@@ -373,6 +373,25 @@ a při cyklu se obnova odmítne českou hláškou, vazba zůstane archivovaná. 
 dřívější pravidlo z řezu 2b (archivovaná hrana cyklus blokovala). Unikátní
 omezení a pravidlo duplicity z bodu 210 zůstávají. Bez nového modelu, migrace,
 permission a ACP.
+212. Archivace, smazání a osobní Koš (události a vazby osoby). Rozhodnutí
+uživatele z 30. 11. 2026 (řez 3): (1) archivovat a smazat jsou dvě nezávislé
+akce: archiv uchovává, smazání přesune položku do osobního Koše; smazat lze
+aktivní i archivovanou položku; (2) Koš je osobní: položku vidí a spravuje jen
+ten, kdo ji smazal (`deleted_by`), ostatní uživatelé ji nevidí a akce nad ní
+selžou jednotně jako 404; koše všech smí zatím vidět jen admin; (3) admin =
+superuser. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+(4) smazání nemění stav archivace, takže obnova z Koše vrátí položku do stavu
+před smazáním (aktivní, nebo Archiv); u aktivní položky se při obnově znovu
+kontroluje duplicita a u rodičovské vazby cyklus a obnova se při konfliktu
+odmítne českou hláškou; (5) z Koše lze položku obnovit, trvale smazat, nebo
+vysypat celý vlastní Koš (admin vysypává jen vlastní Koš, cizí položky maže
+po jedné); (6) trvalé smazání je nevratné a kaskádou odstraní účastníky události
+a detail úmrtí; položku s připojenými přílohami nebo zdroji nelze trvale smazat
+(vazby jsou chráněné), zůstane v Koši a uživatel dostane českou hlášku;
+(7) smazaná položka se nevydává nikde mimo Koš. Databázová unikátnost smazanou
+vazbu neobsazuje, proto se duplicita při obnově hlídá proti aktivním i
+archivovaným vazbám. Koš zdravotních záznamů (samostatný, vázaný na osobu)
+zůstává beze změny. Bez nového modelu, migrace, permission a ACP.
 
 ## 2. Otevřené otázky
 

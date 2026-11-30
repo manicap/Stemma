@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.51
+**Verze:** 0.52
 **Stav:** pracovní návrh  
 **Datum revize:** 25. 11. 2026
 
@@ -605,6 +605,19 @@ zdrojovou vazbu i `Source`.
 Status, verification, typ a připojené `Place` nejsou samostatnou autorizační
 vrstvou. Viditelnost stejného zdroje přes jiný kontext nezakládá přístup k
 chráněnému hrobovému místu.
+
+## 5.13 Osobní Koš
+
+Smazané události a vazby osoby jsou v osobním Koši (`/kos/`). Koš vidí jen
+přihlášený uživatel s `events.change_event` nebo `people.change_relationship`
+(pro příslušný druh položek); anonym a Čtenář dostanou 404. Uživatel vidí a
+spravuje (obnova, trvalé smazání, vysypání) jen položky, které sám smazal
+(`deleted_by`). Položka s účastníkem nebo osobou, kterou uživatel nesmí vidět,
+se nevydává. Koše všech uživatelů vidí a spravuje jen admin (superuser); hromadné
+vysypání se týká vždy jen vlastního Koše. Cizí nebo skrytá položka selže
+jednotně jako 404.
+
+**DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.**
 
 ## 6. Zamčený obsah
 

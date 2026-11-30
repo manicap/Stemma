@@ -7,7 +7,11 @@ from django.test import SimpleTestCase, TestCase
 
 from . import permissions
 from .choices import AccessLevel
-from .permissions import can_view_access_level, require_active_actor_permission
+from .permissions import (
+    can_view_access_level,
+    can_view_all_trash,
+    require_active_actor_permission,
+)
 
 
 class AccessLevelPermissionApiTests(SimpleTestCase):
@@ -18,11 +22,13 @@ class AccessLevelPermissionApiTests(SimpleTestCase):
             permissions.__all__,
             (
                 "can_view_access_level",
+                "can_view_all_trash",
                 "require_active_actor_permission",
             ),
         )
         expectations = (
             (can_view_access_level, ("actor", "access_level")),
+            (can_view_all_trash, ("actor",)),
             (
                 require_active_actor_permission,
                 ("actor", "permission", "denial_message"),

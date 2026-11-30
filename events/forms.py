@@ -116,5 +116,16 @@ class EventArchiveForm(forms.Form):
     )
 
 
+class EventTrashForm(forms.Form):
+    """Transportní formulář volitelného důvodu smazání (přesunu do koše)."""
+
+    reason = forms.CharField(
+        label="Důvod smazání",
+        required=False,
+        strip=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+
 class EventRestoreForm(forms.Form):
     """Prázdný potvrzovací formulář obnovy archivované události."""

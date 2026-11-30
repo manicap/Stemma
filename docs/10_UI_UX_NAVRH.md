@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.28
+**Verze:** 0.29
 **Stav:** schválený pracovní základ  
 **Datum revize:** 1. 12. 2026
 
@@ -506,6 +506,17 @@ vazby u obou osob) a odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
 protistranu (jméno jako odkaz), typ vazby, datum, důvod a datum archivace a
 akci **Obnovit** (z karty kterékoli osoby). Odvozené sourozence nelze
 archivovat samostatně. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů, samostatná souhrnná stránka Archiv a hromadné operace.
+
+**Smazat a Koš.** U aktivních vazeb a událostí (a v seznamech Archiv) je akce
+**Smazat** s potvrzovací stránkou a nepovinným důvodem; položka se přesune do
+osobního Koše a nikdo jiný ji neuvidí. V hlavní navigaci je odkaz **Koš** (jen
+pro uživatele s právem upravovat události nebo vztahy). Stránka `/kos/` ukazuje
+smazané položky nejnověji smazané první: druh, název, osoby, datum, důvod, údaj
+„byla v archivu“ a u admina i vlastníka. U každé položky je **Obnovit** (vrátí
+do stavu před smazáním) a **Smazat trvale** (potvrzovací stránka s varováním,
+že to nelze vrátit); nahoře **Vysypat můj koš (N)** s potvrzením. Chybu obnovy
+(duplicita, cyklus) nebo trvalého smazání (přílohy, zdroje) ukazuje chybový
+rámeček. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
 
 ## 12. Karta Události
 

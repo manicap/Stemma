@@ -22,6 +22,7 @@
             {% if event.archive_reason %}<p>Důvod archivace: {{ event.archive_reason }}</p>{% endif %}
             <p class="muted-copy">Archivováno {{ event.archived_at|date:"j. n. Y" }}</p>
             <a class="secondary-button" data-person-browser-link href="{% url 'people:event-restore' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-restore' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Obnovit</a>
+            <a class="secondary-button" data-person-browser-link href="{% url 'people:event-trash' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-trash' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>
           </article>
         {% endfor %}
       </div>

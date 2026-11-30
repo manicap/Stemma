@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.utils import timezone
 
 from common.choices import (
@@ -27,7 +28,10 @@ __all__ = (
     "archive_relationship",
     "create_person",
     "create_relationship",
+    "purge_relationship",
     "restore_archived_relationship",
+    "restore_trashed_relationship",
+    "trash_relationship",
     "update_person",
     "update_person_basic",
     "update_relationship",
@@ -834,3 +838,156 @@ def restore_archived_relationship(*, relationship: Relationship) -> Relationship
         )
     )
     return _reload_relationship(locked.pk)
+
+
+def _lock_trash_relationship(
+    relationship: Relationship,
+    *,
+    in_trash: bool,
+) -> Relationship:
+    if not isinstance(relationship, Relationship) or relationship.pk is None:
+        _raise_service_error(
+            "relationship",
+            "Vazba musí být uložená v databázi.",
+            "relationship_unsaved",
+        )
+    _lock_relationship_mutations()
+    try:
+        locked = (
+            Relationship.objects.select_for_update()
+            .select_related("relationship_type")
+            .get(pk=relationship.pk)
+        )
+    except Relationship.DoesNotExist:
+        _raise_service_error(
+            "relationship",
+            "Vazba musí být uložená v databázi.",
+            "relationship_unsaved",
+        )
+    if (locked.deleted_at is not None) != in_trash:
+        _raise_service_error(
+            "relationship",
+            "Vazba už je v koši." if not in_trash else "Vazba není v koši.",
+            (
+                "relationship_already_in_trash"
+                if not in_trash
+                else "relationship_not_in_trash"
+            ),
+        )
+    return locked
+
+
+@transaction.atomic
+def trash_relationship(
+    *,
+    relationship: Relationship,
+    deleted_by: AbstractBaseUser | None,
+    reason: str = "",
+) -> Relationship:
+    """Přesuň aktivní nebo archivovanou vazbu do koše (soft-delete).
+
+    Stav archivace se nemění, takže obnova z koše vrátí vazbu tam, odkud
+    přišla. Vazba zmizí u obou osob; ``deleted_by`` určuje, čí osobní koš ji
+    obsahuje.
+    """
+
+    locked = _lock_trash_relationship(relationship, in_trash=False)
+    _load_relationship_people(
+        Person(pk=locked.person_a_id),
+        Person(pk=locked.person_b_id),
+    )
+    locked.deleted_at = timezone.now()
+    locked.deleted_by = deleted_by
+    locked.deletion_reason = (reason or "").strip()
+    locked.save(
+        update_fields=(
+            "deleted_at",
+            "deleted_by",
+            "deletion_reason",
+            "updated_at",
+        )
+    )
+    return _reload_relationship(locked.pk)
+
+
+@transaction.atomic
+def restore_trashed_relationship(
+    *,
+    relationship: Relationship,
+) -> Relationship:
+    """Vrať vazbu z koše do stavu před smazáním (aktivní nebo archiv).
+
+    Obnova nesmí vytvořit duplicitu s aktivní ani archivovanou vazbou
+    (databázová unikátnost je počítá obě); u aktivní vazby se navíc znovu
+    kontroluje cyklus rodičů.
+    """
+
+    locked = _lock_trash_relationship(relationship, in_trash=True)
+    person_a, person_b = _load_relationship_people(
+        Person(pk=locked.person_a_id),
+        Person(pk=locked.person_b_id),
+    )
+    if _has_duplicate_relationship(locked, exclude_pk=locked.pk):
+        _raise_service_error(
+            "relationship",
+            "Vazbu nelze obnovit, protože stejná vazba už existuje "
+            "(aktivní nebo v archivu).",
+            "relationship_restore_duplicate",
+        )
+    if locked.archived_at is None:
+        try:
+            _validate_parent_relationship_cycle(
+                relationship_type=locked.relationship_type,
+                person_a=person_a,
+                person_b=person_b,
+                exclude_relationship_id=locked.pk,
+            )
+        except ValidationError:
+            _raise_service_error(
+                "relationship",
+                "Obnova by vytvořila cyklus v rodičovských vazbách; nejdřív "
+                "archivujte konfliktní vazbu.",
+                "relationship_restore_parent_cycle",
+            )
+    locked.deleted_at = None
+    locked.deleted_by = None
+    locked.deletion_reason = ""
+    try:
+        with transaction.atomic():
+            locked.save(
+                update_fields=(
+                    "deleted_at",
+                    "deleted_by",
+                    "deletion_reason",
+                    "updated_at",
+                )
+            )
+    except IntegrityError:
+        _raise_service_error(
+            "relationship",
+            "Vazbu nelze obnovit, protože stejná vazba už existuje "
+            "(aktivní nebo v archivu).",
+            "relationship_restore_duplicate",
+        )
+    return _reload_relationship(locked.pk)
+
+
+@transaction.atomic
+def purge_relationship(*, relationship: Relationship) -> None:
+    """Trvale smaž vazbu z koše.
+
+    Vazbu s připojenými přílohami nebo zdroji smazat nelze (vazby jsou
+    chráněné); data se tím nikdy nezahodí potichu.
+    """
+
+    locked = _lock_trash_relationship(relationship, in_trash=True)
+    try:
+        with transaction.atomic():
+            locked.delete()
+    except ProtectedError:
+        _raise_service_error(
+            "relationship",
+            "Vazbu nelze trvale smazat, protože má připojené přílohy "
+            "nebo zdroje.",
+            "relationship_purge_protected",
+        )

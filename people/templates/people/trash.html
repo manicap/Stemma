@@ -1,0 +1,60 @@
+{% extends "common/base.html" %}
+
+{% block title %}Koš · Stemma{% endblock %}
+
+{% block content %}
+<main class="overview-page">
+  <header class="overview-header">
+    <p class="eyebrow">Můj prostor</p>
+    <h1>Koš</h1>
+    <p>
+      {% if trash_sees_all %}
+        Jako správce vidíte koše všech uživatelů.
+      {% else %}
+        Koš je osobní: vidíte jen položky, které jste smazali vy.
+      {% endif %}
+      Obnovit lze položku do stavu před smazáním; trvalé smazání nejde vrátit.
+    </p>
+  </header>
+
+  {% if trash_errors %}
+    <div class="form-errors" role="alert" tabindex="-1" data-form-error-summary>
+      <p><strong>Akci se nepodařilo provést.</strong></p>
+      <ul>{% for error in trash_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+
+  {% if trash_items %}
+    <div class="form-actions">
+      {% if trash_own_count %}
+        <a class="secondary-button" href="{% url 'trash:empty' %}">Vysypat můj koš ({{ trash_own_count }})</a>
+      {% endif %}
+    </div>
+    <section class="related-list" aria-label="Položky v koši">
+      {% for item in trash_items %}
+        <article class="related-card">
+          <small class="health-record-type">{{ item.kind_label }}{% if item.was_archived %} · byla v archivu{% endif %}</small>
+          <strong>{{ item.title }}</strong>
+          {% if item.people %}
+            <p>
+              {% for person in item.people %}<a href="{% url 'people:detail' person.pk %}">{{ person.first_name }} {{ person.last_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+            </p>
+          {% endif %}
+          <p class="health-record-date">{% include "people/partials/event_date.html" with event=item.object %}</p>
+          {% if item.deletion_reason %}<p>Důvod smazání: {{ item.deletion_reason }}</p>{% endif %}
+          <p class="muted-copy">Smazáno {{ item.deleted_at|date:"j. n. Y H:i" }}{% if trash_sees_all and item.owner %} · {{ item.owner.get_full_name|default:item.owner.get_username }}{% endif %}</p>
+          <div class="form-actions">
+            <form method="post" action="{% url 'trash:restore' item.kind_slug item.pk %}">
+              {% csrf_token %}
+              <button class="secondary-button" type="submit">Obnovit</button>
+            </form>
+            <a class="secondary-button" href="{% url 'trash:purge' item.kind_slug item.pk %}">Smazat trvale</a>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <p class="empty-state">Koš je prázdný.</p>
+  {% endif %}
+</main>
+{% endblock %}

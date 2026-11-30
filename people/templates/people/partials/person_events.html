@@ -43,6 +43,9 @@
             {% if event.life_archive_url %}
               <a class="secondary-button" data-person-browser-link href="{{ event.life_archive_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_archive_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
             {% endif %}
+            {% if event.life_trash_url %}
+              <a class="secondary-button" data-person-browser-link href="{{ event.life_trash_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_trash_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>
+            {% endif %}
           </article>
         {% endfor %}
       </div>
