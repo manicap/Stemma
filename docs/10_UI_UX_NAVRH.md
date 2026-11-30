@@ -1,9 +1,9 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.24
+**Verze:** 0.25
 **Stav:** schválený pracovní základ  
-**Datum revize:** 30. 11. 2026
+**Datum revize:** 1. 12. 2026
 
 ## 1. Účel dokumentu
 
@@ -773,6 +773,24 @@ Příklady:
 - zamčený obsah místo obsahu příslušné karty,
 - chyba načítání v prostoru, kde měl být obsah,
 - potvrzení odstranění nebo archivace v dialogu uprostřed obrazovky.
+
+**Povinná pole formulářů.** Všechny formuláře osoby, vztahů, životních
+událostí, zdravotních záznamů a příloh označují povinná pole hvězdičkou u
+popisku, skrytým textem „(povinné)“ pro čtečky obrazovky a atributem
+`aria-required="true"` na poli; nad formulářem je legenda „* povinné pole“.
+Značka vychází ze skutečného stavu pole (`field.field.required`), takže u
+typově závislých polí (např. název u opakovatelných životních událostí)
+odpovídá formuláři. Barva není jediným nositelem informace. Značení řeší
+sdílené šablony `common/form_field.html` a `common/form_legend.html`; formuláře
+zůstávají `novalidate` a validace ani texty chyb se nemění.
+
+**Stránka 404.** Neexistující i skrytý obsah má identický text „Obsah
+neexistuje nebo k němu nemáte přístup.“ Nepřihlášenému uživateli se navíc
+zobrazí věta s odkazem na přihlášení („Pokud máte účet, přihlaste se; po
+přihlášení můžete obsah vidět.“); přihlášenému ne. Věta nezávisí na existenci
+obsahu. Odkaz na přihlášení vrací na `/`, nikoli na původní adresu, protože
+adresa s identifikátorem by v odpovědi odlišila skrytý a neexistující obsah.
+Odkaz „Zpět na seznam osob“ zůstává; HTMX partial se chová stejně.
 
 Po úspěšném uložení se zobrazí:
 

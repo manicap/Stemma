@@ -1,5 +1,15 @@
 # Historie změn dokumentace
 
+## Verze 1.18 – 1. 12. 2026
+
+- `10_UI_UX_NAVRH.md` 0.25: označení povinných polí ve formulářích (hvězdička,
+  skrytý text „povinné“, `aria-required`, legenda) podle skutečného stavu pole
+  přes sdílené šablony,
+- stránka 404: nepřihlášený uživatel vidí větu s odkazem na přihlášení, text
+  404 je stejný pro neexistující i skrytý obsah; návrat po přihlášení zůstává
+  na `/`,
+- čistě UI změna, bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.17 – 30. 11. 2026
 
 - `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 0.99 a `07_ROADMAPA.md` 0.74:

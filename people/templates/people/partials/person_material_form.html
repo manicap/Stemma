@@ -30,13 +30,9 @@
       </div>
     {% endif %}
     {% if attachment_upload_configured %}
-      {% for field in attachment_form %}
-        <div class="form-field{% if field.errors %} has-error{% endif %}">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}<p id="{{ field.id_for_label }}_helptext" class="muted-copy">{{ field.help_text }}</p>{% endif %}
-          {% if field.errors %}<div id="{{ field.id_for_label }}-errors" class="field-errors">{{ field.errors }}</div>{% endif %}
-        </div>
+      {% include "common/form_legend.html" with form=attachment_form %}
+    {% for field in attachment_form %}
+        {% include "common/form_field.html" with field=field show_help=True %}
       {% endfor %}
     {% endif %}
     <div class="form-actions">

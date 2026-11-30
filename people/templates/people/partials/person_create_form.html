@@ -31,12 +31,9 @@
         </ul>
       </div>
     {% endif %}
+    {% include "common/form_legend.html" with form=person_create_form %}
     {% for field in person_create_form %}
-      <div class="form-field{% if field.errors %} has-error{% endif %}">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.errors %}<div id="{{ field.id_for_label }}-errors" class="field-errors">{{ field.errors }}</div>{% endif %}
-      </div>
+      {% include "common/form_field.html" with field=field %}
     {% endfor %}
     <div class="form-actions">
       <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit osobu" data-loading-label="Ukládám…">Uložit osobu</button>

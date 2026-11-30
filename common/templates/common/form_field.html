@@ -1,0 +1,6 @@
+{% load form_extras %}<div class="form-field{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span><span class="visually-hidden">(povinné)</span>{% endif %}</label>
+  {{ field|aria_required }}
+  {% if show_help and field.help_text %}<p id="{{ field.id_for_label }}_helptext" class="muted-copy">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}<div id="{{ field.id_for_label }}-errors" class="field-errors">{{ field.errors }}</div>{% endif %}
+</div>

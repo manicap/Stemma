@@ -2,4 +2,7 @@
   <p class="eyebrow">Nenalezeno</p>
   <h2>Požadovaný obsah se nepodařilo najít.</h2>
   <p>Obsah neexistuje nebo k němu nemáte přístup.</p>
+  {% if not request.user.is_authenticated %}
+    <p>Pokud máte účet, <a href="{% url 'accounts:login' %}?next={{ login_return_path|default:'/'|urlencode }}">přihlaste se</a>; po přihlášení můžete obsah vidět.</p>
+  {% endif %}
 </div>
