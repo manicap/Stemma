@@ -7,8 +7,8 @@
     data-person-browser-form
     data-dirty="{% if form_submitted %}true{% else %}false{% endif %}"
     method="post"
-    action="{% if life_event_mode == 'edit' %}{% if life_event_type_code == 'birth' %}{% url 'people:birth-edit' selected_person.pk selected_life_event.pk %}{% else %}{% url 'people:death-edit' selected_person.pk selected_life_event.pk %}{% endif %}{% else %}{% if life_event_type_code == 'birth' %}{% url 'people:birth-create' selected_person.pk %}{% else %}{% url 'people:death-create' selected_person.pk %}{% endif %}{% endif %}{{ person_browser_query_suffix }}"
-    hx-post="{% if life_event_mode == 'edit' %}{% if life_event_type_code == 'birth' %}{% url 'people:birth-edit' selected_person.pk selected_life_event.pk %}{% else %}{% url 'people:death-edit' selected_person.pk selected_life_event.pk %}{% endif %}{% else %}{% if life_event_type_code == 'birth' %}{% url 'people:birth-create' selected_person.pk %}{% else %}{% url 'people:death-create' selected_person.pk %}{% endif %}{% endif %}{{ person_browser_query_suffix }}"
+    action="{{ life_event_action_url }}{{ person_browser_query_suffix }}"
+    hx-post="{{ life_event_action_url }}{{ person_browser_query_suffix }}"
     hx-target="#person-detail"
     hx-indicator="#detail-loading"
     hx-disabled-elt="find [data-person-submit]"

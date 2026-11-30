@@ -16,10 +16,8 @@
         <p class="eyebrow">{{ selected_event.event_type.name }}</p>
         <h3 id="event-detail-heading">{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</h3>
       </div>
-      {% if selected_event.pk == birth_event.pk and can_edit_birth %}
-        <a class="secondary-button" data-person-browser-link href="{% url 'people:birth-edit' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:birth-edit' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
-      {% elif selected_event.pk == death_event.pk and can_edit_death %}
-        <a class="secondary-button" data-person-browser-link href="{% url 'people:death-edit' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:death-edit' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
+      {% if selected_event.life_edit_url %}
+        <a class="secondary-button" data-person-browser-link href="{{ selected_event.life_edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ selected_event.life_edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
       {% endif %}
     </div>
 

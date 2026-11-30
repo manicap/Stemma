@@ -1,4 +1,4 @@
-"""Actor-aware birth and death event write boundary."""
+"""Actor-aware life event write boundary (birth, death, ...)."""
 
 from dataclasses import replace
 from typing import NoReturn
@@ -15,6 +15,11 @@ from common.permissions import (
 from people.models import Person
 from places.models import Place
 
+from .life_events import (
+    LifeEventKind,
+    get_life_event_kind,
+    once_per_person_role_codes,
+)
 from .models import Event, EventParticipant, EventType, ParticipantRole
 from .services import (
     EventInput,
@@ -29,10 +34,6 @@ __all__ = (
     "update_person_life_event",
 )
 
-_LIFE_EVENT_ROLES = {
-    "birth": "born_person",
-    "death": "deceased_person",
-}
 
 
 def _raise_life_event_error(
@@ -80,13 +81,19 @@ def _authorize_person(*, person: Person, actor: AbstractBaseUser) -> None:
         raise Person.DoesNotExist
 
 
-def _load_life_event_type(event_type_code: str) -> EventType:
-    if event_type_code not in _LIFE_EVENT_ROLES:
+def _kind_or_error(event_type_code: str) -> LifeEventKind:
+    kind = get_life_event_kind(event_type_code)
+    if kind is None:
         _raise_life_event_error(
             "event_type",
-            "Toto rozhraní podporuje pouze narození a úmrtí.",
+            "Toto rozhraní tento typ životní události nepodporuje.",
             "life_event_type_unsupported",
         )
+    return kind
+
+
+def _load_life_event_type(event_type_code: str) -> EventType:
+    _kind_or_error(event_type_code)
     try:
         return EventType.objects.select_for_update().get(
             code=event_type_code,
@@ -101,7 +108,7 @@ def _load_life_event_type(event_type_code: str) -> EventType:
 
 
 def _load_life_event_role(event_type_code: str) -> ParticipantRole:
-    role_code = _LIFE_EVENT_ROLES[event_type_code]
+    role_code = _kind_or_error(event_type_code).role_code
     try:
         return ParticipantRole.objects.select_for_update().get(
             code=role_code,
@@ -166,7 +173,7 @@ def _authorize_event(
     event_type_code: str,
     participants: list[EventParticipant],
 ) -> None:
-    expected_role_code = _LIFE_EVENT_ROLES[event_type_code]
+    expected_role_code = _kind_or_error(event_type_code).role_code
     has_target = any(
         participant.person_id == person.pk
         and participant.role.code == expected_role_code
@@ -258,7 +265,7 @@ def _duplicate_life_event_exists(
 ) -> bool:
     return EventParticipant.objects.select_for_update().filter(
         person=person,
-        role__code=_LIFE_EVENT_ROLES[event_type_code],
+        role__code=_kind_or_error(event_type_code).role_code,
         event__event_type__code=event_type_code,
         event__deleted_at__isnull=True,
     ).exists()
@@ -272,7 +279,7 @@ def create_person_life_event(
     data: EventInput,
     actor: AbstractBaseUser | AnonymousUser,
 ) -> Event:
-    """Create one authorized birth or death aggregate for a person."""
+    """Create one authorized life event aggregate for a person."""
 
     current_actor = _require_actor(actor=actor, updating=False)
     current_person = _load_person(person)
@@ -285,9 +292,11 @@ def create_person_life_event(
             "Neaktivní typ nelze použít pro novou událost.",
             "life_event_type_inactive",
         )
-    if _duplicate_life_event_exists(
-        person=current_person,
-        event_type_code=event_type_code,
+    if event_type_code in once_per_person_role_codes() and (
+        _duplicate_life_event_exists(
+            person=current_person,
+            event_type_code=event_type_code,
+        )
     ):
         raise PermissionDenied("Událost nelze vytvořit.")
     place = _load_place(data.place)

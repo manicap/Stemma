@@ -1,8 +1,26 @@
 from django.urls import path
 
+from events.life_events import LIFE_EVENT_KINDS
+
 from . import views
 
 app_name = "people"
+
+
+def _life_event_paths():
+    for kind in LIFE_EVENT_KINDS:
+        yield path(
+            f"<int:person_id>/udalosti/{kind.slug}/pridat/",
+            views.person_life_event_create,
+            {"event_type_code": kind.code},
+            name=f"{kind.url_name}-create",
+        )
+        yield path(
+            f"<int:person_id>/udalosti/{kind.slug}/<int:event_id>/upravit/",
+            views.person_life_event_edit,
+            {"event_type_code": kind.code},
+            name=f"{kind.url_name}-edit",
+        )
 
 urlpatterns = [
     path("", views.person_index, name="index"),
@@ -52,30 +70,7 @@ urlpatterns = [
         views.person_event_detail,
         name="event-detail",
     ),
-    path(
-        "<int:person_id>/udalosti/narozeni/pridat/",
-        views.person_life_event_create,
-        {"event_type_code": "birth"},
-        name="birth-create",
-    ),
-    path(
-        "<int:person_id>/udalosti/umrti/pridat/",
-        views.person_life_event_create,
-        {"event_type_code": "death"},
-        name="death-create",
-    ),
-    path(
-        "<int:person_id>/udalosti/narozeni/<int:event_id>/upravit/",
-        views.person_life_event_edit,
-        {"event_type_code": "birth"},
-        name="birth-edit",
-    ),
-    path(
-        "<int:person_id>/udalosti/umrti/<int:event_id>/upravit/",
-        views.person_life_event_edit,
-        {"event_type_code": "death"},
-        name="death-edit",
-    ),
+    *_life_event_paths(),
     path(
         "<int:person_id>/bydliste/",
         views.person_residences,

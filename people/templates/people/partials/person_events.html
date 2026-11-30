@@ -8,11 +8,15 @@
         <p class="eyebrow">Životní a rodinné dění</p>
         <h3 id="events-heading">Události</h3>
       </div>
-      {% if can_add_birth or can_add_death %}
-        <div class="form-actions">
-          {% if can_add_birth %}<a class="primary-button" data-person-browser-link href="{% url 'people:birth-create' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:birth-create' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Přidat narození</a>{% endif %}
-          {% if can_add_death %}<a class="primary-button" data-person-browser-link href="{% url 'people:death-create' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:death-create' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Přidat úmrtí</a>{% endif %}
-        </div>
+      {% if life_event_add_actions %}
+        <details class="add-menu">
+          <summary class="primary-button">Přidat událost</summary>
+          <div class="form-actions">
+            {% for action in life_event_add_actions %}
+              <a class="secondary-button" data-person-browser-link href="{{ action.url }}{{ person_browser_query_suffix }}" hx-get="{{ action.url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ action.label }}</a>
+            {% endfor %}
+          </div>
+        </details>
       {% endif %}
     </div>
 
@@ -30,10 +34,8 @@
             {% if event.presentation_place_name %}<p>{{ event.presentation_place_name }}</p>{% endif %}
             {% if event.location_detail %}<p>{{ event.location_detail }}</p>{% endif %}
             {% if event.description %}<p>{{ event.description }}</p>{% endif %}
-            {% if event.pk == birth_event.pk and can_edit_birth %}
-              <a class="secondary-button" data-person-browser-link href="{% url 'people:birth-edit' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:birth-edit' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit narození</a>
-            {% elif event.pk == death_event.pk and can_edit_death %}
-              <a class="secondary-button" data-person-browser-link href="{% url 'people:death-edit' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:death-edit' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit úmrtí</a>
+            {% if event.life_edit_url %}
+              <a class="secondary-button" data-person-browser-link href="{{ event.life_edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ event.life_edit_label }}</a>
             {% endif %}
           </article>
         {% endfor %}

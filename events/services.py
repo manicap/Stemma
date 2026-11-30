@@ -17,6 +17,7 @@ from common.choices import (
 from people.models import Person
 from places.models import Place
 
+from .life_events import once_per_person_role_codes
 from .models import (
     AllowedEventRole,
     DeathDetail,
@@ -81,10 +82,7 @@ class EventParticipantInput:
 
 
 _ErrorMap = dict[str, list[ValidationError]]
-_LIFE_EVENT_ROLE_CODES = {
-    "birth": "born_person",
-    "death": "deceased_person",
-}
+_LIFE_EVENT_ROLE_CODES = once_per_person_role_codes()
 
 
 def _available_params(**values: object) -> dict[str, object]:

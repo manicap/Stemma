@@ -4,11 +4,12 @@ from common.choices import AccessLevel, DatePrecision
 from common.permissions import can_view_access_level
 from places.models import Place
 
+from .life_events import LifeEventKind
 from .models import Event
 
 
 class PersonLifeEventForm(forms.ModelForm):
-    """HTTP validation for the editable birth/death event snapshot."""
+    """HTTP validation for the editable life event snapshot."""
 
     class Meta:
         model = Event
@@ -18,6 +19,9 @@ class PersonLifeEventForm(forms.ModelForm):
             "start_year",
             "start_month",
             "start_day",
+            "end_year",
+            "end_month",
+            "end_day",
             "original_date_text",
             "date_note",
             "place",
@@ -33,6 +37,9 @@ class PersonLifeEventForm(forms.ModelForm):
             "start_year": "Rok",
             "start_month": "Měsíc",
             "start_day": "Den",
+            "end_year": "Konec – rok",
+            "end_month": "Konec – měsíc",
+            "end_day": "Konec – den",
             "original_date_text": "Původní zápis data",
             "date_note": "Poznámka k datu",
             "place": "Strukturované místo",
@@ -48,10 +55,20 @@ class PersonLifeEventForm(forms.ModelForm):
             "start_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
             "start_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
             "start_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
+            "end_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
+            "end_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
+            "end_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
         }
 
-    def __init__(self, *args, actor, **kwargs) -> None:
+    _END_FIELDS = ("end_year", "end_month", "end_day")
+
+    def __init__(self, *args, actor, kind: LifeEventKind, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        self.supports_date_range = bool(
+            self.instance.event_type.supports_date_range
+        )
+        self.fields["title"].required = kind.title_required
+        self.fields["title"].label = kind.title_label
         visible_levels = tuple(
             value
             for value in AccessLevel.values
@@ -65,11 +82,24 @@ class PersonLifeEventForm(forms.ModelForm):
         self.fields["date_precision"].choices = tuple(
             (value, label)
             for value, label in DatePrecision.choices
-            if value != DatePrecision.RANGE
+            if value != DatePrecision.RANGE or self.supports_date_range
         )
+        if not self.supports_date_range:
+            for name in self._END_FIELDS:
+                del self.fields[name]
         self.fields["place"].queryset = Place.objects.filter(
             access_level__in=visible_levels,
             archived_at__isnull=True,
             deleted_at__isnull=True,
         )
         self.fields["place"].empty_label = "Bez strukturovaného místa"
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            self.supports_date_range
+            and cleaned.get("date_precision") != DatePrecision.RANGE
+        ):
+            for name in self._END_FIELDS:
+                cleaned[name] = None
+        return cleaned

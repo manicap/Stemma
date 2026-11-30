@@ -10,20 +10,16 @@ from common.permissions import can_view_access_level
 from people.models import Person
 from people.selectors import get_visible_people, get_visible_person
 
+from .life_events import get_life_event_kind
 from .models import Event, EventParticipant
 
 __all__ = (
     "get_visible_event_participants",
     "get_visible_person_event",
+    "get_visible_person_life_events",
     "get_visible_person_events",
     "get_visible_person_life_event",
 )
-
-_LIFE_EVENT_ROLES = {
-    "birth": "born_person",
-    "death": "deceased_person",
-}
-
 
 def _load_visible_person(
     *,
@@ -90,27 +86,52 @@ def get_visible_person_life_event(
     actor: AbstractBaseUser | AnonymousUser,
     event_type_code: str,
 ) -> Event | None:
-    """Return the visible birth/death event owned by the person's life role."""
+    """Return the visible once-per-person life event of the person.
 
-    role_code = _LIFE_EVENT_ROLES.get(event_type_code)
-    if role_code is None:
+    Repeatable types may have several events and are rejected here; use
+    ``get_visible_person_life_events`` for them.
+    """
+
+    kind = get_life_event_kind(event_type_code)
+    if kind is None or kind.repeatable:
         raise ValidationError(
             {
                 "event_type": ValidationError(
-                    "Podporováno je pouze narození nebo úmrtí.",
+                    "Pro tento typ události nelze určit jedinou událost.",
                     code="life_event_type_unsupported",
                 )
             }
         )
-    return (
-        get_visible_person_events(person=person, actor=actor)
-        .filter(
-            event_type__code=event_type_code,
-            event_type__is_system=True,
-            participants__person_id=person.pk,
-            participants__role__code=role_code,
+    return get_visible_person_life_events(
+        person=person,
+        actor=actor,
+        event_type_code=event_type_code,
+    ).first()
+
+
+def get_visible_person_life_events(
+    *,
+    person: Person,
+    actor: AbstractBaseUser | AnonymousUser,
+    event_type_code: str,
+) -> QuerySet[Event]:
+    """Return visible life events of one supported type owned by the person."""
+
+    kind = get_life_event_kind(event_type_code)
+    if kind is None:
+        raise ValidationError(
+            {
+                "event_type": ValidationError(
+                    "Tento typ životní události není podporován.",
+                    code="life_event_type_unsupported",
+                )
+            }
         )
-        .first()
+    return get_visible_person_events(person=person, actor=actor).filter(
+        event_type__code=event_type_code,
+        event_type__is_system=True,
+        participants__person_id=person.pk,
+        participants__role__code=kind.role_code,
     )
 
 

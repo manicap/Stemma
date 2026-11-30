@@ -1,5 +1,20 @@
 # Historie změn dokumentace
 
+## Verze 1.16 – 30. 11. 2026
+
+- `02_FUNKCNI_SPECIFIKACE.md` 0.69, `10_UI_UX_NAVRH.md` 0.24,
+  `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 0.98 (bod 208), `07_ROADMAPA.md` 0.73 a
+  `00_README.md` 0.74: zápis křtu, pohřbu, vzdělání, absolvování, vojenské
+  služby a zaměstnání v person-centric shellu,
+- jednou na osobu birth, death, baptism, funeral; opakovatelné education,
+  graduation, military_service, employment s povinným názvem; datum od–do jen
+  u typů s `supports_date_range`,
+- jediná konfigurace typů `events/life_events.py`; karta Události s jednou
+  nabídkou „Přidat událost“; odkaz Upravit na detailu pro všechny typy,
+- nezahrnuto: správa účastníků, ochrana proti dvojímu odeslání, chronologické
+  řazení, typy marriage, divorce, relocation a other; bez modelu, migrace,
+  oprávnění a ACP.
+
 ## Verze 1.15 – 29. 11. 2026
 
 - `02_FUNKCNI_SPECIFIKACE.md` 0.68, `10_UI_UX_NAVRH.md` 0.23,

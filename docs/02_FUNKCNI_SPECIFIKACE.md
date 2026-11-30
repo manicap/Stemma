@@ -1,9 +1,9 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.68
+**Verze:** 0.69
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
-**Datum revize:** 29. 11. 2026
+**Datum revize:** 30. 11. 2026
 
 ## 0. Jak číst stav funkcí
 
@@ -250,9 +250,30 @@ lišit a nesmí mezerou prozradit skrytého jmenovce.
 
 **Stav:** Datový model, agregátní zápisové služby, bezpečné odvození narození
 a úmrtí i actor-aware person-centric seznam jsou implementované. Karta navíc
-umožňuje oprávněné vytvoření a úpravu právě narození a úmrtí. Read-only detail
-jedné události pod osobou je implementovaný (viz níže). Zápis ostatních typů,
-správa účastníků a lifecycle UI zůstávají plánované.
+umožňuje oprávněné vytvoření a úpravu životních událostí narození, úmrtí,
+křest, pohřeb, vzdělání, absolvování, vojenská služba a zaměstnání. Read-only
+detail jedné události pod osobou je implementovaný (viz níže). Zápis typů
+marriage, divorce, relocation a other, správa účastníků a lifecycle UI
+zůstávají plánované.
+
+**Zápis životních událostí osoby.** Jediná konfigurace typů je v
+`events/life_events.py` (kód typu, role, český název, URL slug, opakovatelnost,
+povinný název); používají ji selectory, služby, use-cases, formulář, views i
+URL. Role: birth→born_person, death→deceased_person, baptism→baptized_person,
+funeral→deceased_person, ostatní→subject. Jednou na osobu jsou birth, death,
+baptism a funeral (duplicita se odmítá jednotně jako u narození);
+opakovatelné jsou education, graduation, military_service a employment, u
+nichž je povinný název. Datum od–do (`DatePrecision.RANGE`, pole konec
+rok/měsíc/den) nabízí a server přijímá jen u typů s
+`EventType.supports_date_range` (education, military_service, employment);
+při změně přesnosti z rozmezí pryč se konec vyčistí, validaci provádí
+`common/partial_dates.py`. URL mají tvar
+`/osoby/<id>/udalosti/<slug>/pridat/` a
+`/osoby/<id>/udalosti/<slug>/<event_id>/upravit/` (slugy narozeni, umrti,
+krest, pohreb, vzdelani, absolvovani, vojenska-sluzba, zamestnani); událost
+otevřená přes slug jiného typu dává 404. Oprávnění zůstávají `events.add_event`
+a `events.change_event`. Věk a životní stav se odvozují jen z birth a death;
+křest ani pohřeb je neovlivní. Nezahrnuto: správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
 
 Čtecí část karty používá `get_visible_person_events(*, person, actor)` a
 zobrazuje jen aktivní viditelné události propojené účastí vybrané osoby. Typ,

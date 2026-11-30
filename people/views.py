@@ -18,7 +18,11 @@ from django.views.decorators.http import require_GET, require_http_methods
 from common.choices import AccessLevel
 from common.permissions import can_view_access_level
 from events.forms import PersonLifeEventForm
-from events.models import Event, EventType
+from events.models import Event, EventParticipant, EventType
+from events.life_events import (
+    LIFE_EVENT_KINDS,
+    get_life_event_kind,
+)
 from events.selectors import (
     get_visible_event_participants,
     get_visible_person_event,
@@ -697,6 +701,7 @@ def person_event_detail(
         context=_life_event_context(
             request,
             person=presentation.person,
+            events=[event],
         )
         | {
             "selected_event": event,
@@ -708,23 +713,7 @@ def person_event_detail(
     )
 
 
-_LIFE_EVENT_NAMES = {
-    "birth": "narození",
-    "death": "úmrtí",
-}
-
-
-def _can_write_life_event(
-    request: HttpRequest,
-    *,
-    permission: str,
-    event: Event | None = None,
-) -> bool:
-    actor = _current_actor_with_permission(request, permission)
-    if actor is None:
-        return False
-    if event is None:
-        return True
+def _actor_can_write_event(actor: AbstractBaseUser, event: Event) -> bool:
     if not can_view_access_level(
         actor=actor,
         access_level=event.access_level,
@@ -746,62 +735,101 @@ def _can_write_life_event(
     )
 
 
+def _can_write_life_event(
+    request: HttpRequest,
+    *,
+    permission: str,
+    event: Event | None = None,
+) -> bool:
+    actor = _current_actor_with_permission(request, permission)
+    if actor is None:
+        return False
+    if event is None:
+        return True
+    return _actor_can_write_event(actor, event)
+
+
+def _owned_life_event_kind_codes(
+    *,
+    person: Person,
+    events: list[Event],
+) -> dict[int, str]:
+    """Map event id to its life event type code when the person owns it."""
+
+    roles_by_event: dict[int, set[str]] = {}
+    for event_id, role_code in EventParticipant.objects.filter(
+        person=person,
+        event_id__in=[event.pk for event in events],
+    ).values_list("event_id", "role__code"):
+        roles_by_event.setdefault(event_id, set()).add(role_code)
+    owned: dict[int, str] = {}
+    for event in events:
+        kind = get_life_event_kind(event.event_type.code)
+        if (
+            kind is not None
+            and event.event_type.is_system
+            and kind.role_code in roles_by_event.get(event.pk, ())
+        ):
+            owned[event.pk] = kind.code
+    return owned
+
+
 def _life_event_context(
     request: HttpRequest,
     *,
     person: Person,
+    events: list[Event] | None = None,
 ) -> dict[str, object]:
-    events = get_visible_person_events(person=person, actor=request.user)
-    birth_event = get_visible_person_life_event(
-        person=person,
-        actor=request.user,
-        event_type_code="birth",
+    if events is None:
+        events = list(
+            get_visible_person_events(
+                person=person,
+                actor=request.user,
+            ).select_related("place")
+        )
+    owned = _owned_life_event_kind_codes(person=person, events=events)
+    change_actor = _current_actor_with_permission(
+        request,
+        "events.change_event",
     )
-    death_event = get_visible_person_life_event(
-        person=person,
-        actor=request.user,
-        event_type_code="death",
-    )
+    for event in events:
+        event.life_edit_url = None
+        event.life_edit_label = ""
+        kind = get_life_event_kind(owned.get(event.pk, ""))
+        if (
+            kind is not None
+            and change_actor is not None
+            and _actor_can_write_event(change_actor, event)
+        ):
+            event.life_edit_url = reverse(
+                f"people:{kind.url_name}-edit",
+                args=(person.pk, event.pk),
+            )
+            event.life_edit_label = f"Upravit {kind.action_name}"
     active_person = (
         person.archived_at is None and person.deleted_at is None
     )
+    add_actions = []
+    if active_person and _can_write_life_event(
+        request,
+        permission="events.add_event",
+    ):
+        existing = set(owned.values())
+        add_actions = [
+            {
+                "label": f"Přidat {kind.action_name}",
+                "url": reverse(
+                    f"people:{kind.url_name}-create",
+                    args=(person.pk,),
+                ),
+            }
+            for kind in LIFE_EVENT_KINDS
+            if kind.repeatable or kind.code not in existing
+        ]
     return {
         "active_person_tab": "events",
         "events": events,
-        "birth_event": birth_event,
-        "death_event": death_event,
-        "can_add_birth": (
-            active_person
-            and birth_event is None
-            and _can_write_life_event(
-                request,
-                permission="events.add_event",
-            )
-        ),
-        "can_add_death": (
-            active_person
-            and death_event is None
-            and _can_write_life_event(
-                request,
-                permission="events.add_event",
-            )
-        ),
-        "can_edit_birth": (
-            birth_event is not None
-            and _can_write_life_event(
-                request,
-                permission="events.change_event",
-                event=birth_event,
-            )
-        ),
-        "can_edit_death": (
-            death_event is not None
-            and _can_write_life_event(
-                request,
-                permission="events.change_event",
-                event=death_event,
-            )
-        ),
+        "life_event_add_actions": add_actions,
     }
 
 
@@ -849,13 +877,16 @@ def _life_event_input_from_form(
         start_year=values["start_year"],
         start_month=values["start_month"],
         start_day=values["start_day"],
+        end_year=values.get("end_year"),
+        end_month=values.get("end_month"),
+        end_day=values.get("end_day"),
         original_date_text=values["original_date_text"],
         date_note=values["date_note"],
     )
 
 
 def _life_event_type_or_404(event_type_code: str) -> EventType:
-    if event_type_code not in _LIFE_EVENT_NAMES:
+    if get_life_event_kind(event_type_code) is None:
         raise Http404("Typ události nebyl nalezen.")
     try:
         return EventType.objects.get(
@@ -886,7 +917,18 @@ def _render_life_event_form(
             "active_person_tab": "events",
             "life_event_form": form,
             "life_event_type_code": event_type_code,
-            "life_event_name": _LIFE_EVENT_NAMES[event_type_code],
+            "life_event_name": (
+                get_life_event_kind(event_type_code).action_name
+            ),
+            "life_event_action_url": reverse(
+                f"people:{get_life_event_kind(event_type_code).url_name}"
+                f"-{'edit' if mode == 'edit' else 'create'}",
+                args=(
+                    (presentation.person.pk, event.pk)
+                    if mode == "edit"
+                    else (presentation.person.pk,)
+                ),
+            ),
             "life_event_mode": mode,
             "selected_life_event": event,
             "form_submitted": request.method == "POST",
@@ -925,11 +967,16 @@ def person_life_event_create(
             "K vytvoření této události nemáte oprávnění."
         )
     event_type = _life_event_type_or_404(event_type_code)
-    if get_visible_person_life_event(
-        person=presentation.person,
-        actor=request.user,
-        event_type_code=event_type_code,
-    ) is not None:
+    kind = get_life_event_kind(event_type_code)
+    if (
+        not kind.repeatable
+        and get_visible_person_life_event(
+            person=presentation.person,
+            actor=request.user,
+            event_type_code=event_type_code,
+        )
+        is not None
+    ):
         raise Http404("Událost nebyla nalezena.")
     candidate = Event(
         event_type=event_type,
@@ -940,6 +987,7 @@ def person_life_event_create(
         request.POST or None,
         instance=candidate,
         actor=request.user,
+        kind=kind,
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -978,7 +1026,7 @@ def person_life_event_create(
                 return response
             messages.success(
                 request,
-                f"Událost {_LIFE_EVENT_NAMES[event_type_code]} byla uložena.",
+                f"Událost {get_life_event_kind(event_type_code).name} byla uložena.",
             )
             return redirect(
                 reverse("people:events", args=(person_id,))
@@ -1022,6 +1070,7 @@ def person_life_event_edit(
         request.POST or None,
         instance=event,
         actor=request.user,
+        kind=get_life_event_kind(event_type_code),
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -1061,7 +1110,7 @@ def person_life_event_edit(
                 return response
             messages.success(
                 request,
-                f"Událost {_LIFE_EVENT_NAMES[event_type_code]} byla uložena.",
+                f"Událost {get_life_event_kind(event_type_code).name} byla uložena.",
             )
             return redirect(
                 reverse("people:events", args=(person_id,))

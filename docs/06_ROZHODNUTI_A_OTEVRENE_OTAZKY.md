@@ -1,9 +1,9 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 0.97
+**Verze:** 0.98
 **Stav:** průběžně doplňovaný dokument  
-**Datum revize:** 29. 11. 2026
+**Datum revize:** 30. 11. 2026
 
 ## 1. Přijatá rozhodnutí
 
@@ -323,6 +323,16 @@ počtu a stopy v HTML; poznámka účastníka se nezobrazuje. Událost, která
 neexistuje, je skrytá nebo jejíž účastník osoba není, končí jednotným 404.
 Rozhodnutí uživatele z 29. 11. 2026 (zadání řezu); nevzniká nový model,
 migrace, permission ani ACP.
+208. Zápis dalších životních událostí osoby (křest, pohřeb, vzdělání,
+absolvování, vojenská služba, zaměstnání) používá stejné use-cases a
+permissions jako narození a úmrtí. Rozhodnutí uživatele z 29. 11. 2026:
+(1) jednou na osobu jsou birth, death, baptism a funeral, opakovatelné jsou
+education, graduation, military_service a employment; (2) datum od–do jen u
+typů s `EventType.supports_date_range` (education, military_service,
+employment), jinde ho server odmítá; (3) název je povinný u opakovatelných
+typů, u birth, death, baptism a funeral zůstává nepovinný. Konfigurace typů je
+na jednom místě (`events/life_events.py`). Bez nového modelu, migrace,
+permission a ACP.
 
 ## 2. Otevřené otázky
 

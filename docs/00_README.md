@@ -1,8 +1,8 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.73
+**Verze dokumentace:** 0.74
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
-**Datum revize:** 29. 11. 2026
+**Datum revize:** 30. 11. 2026
 
 ## Účel balíčku
 
@@ -60,6 +60,22 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.74
+
+Verze 0.74 rozšiřuje úzký zápis životních událostí osoby o křest, pohřeb,
+vzdělání, absolvování, vojenskou službu a zaměstnání:
+
+- jednou na osobu jsou narození, úmrtí, křest a pohřeb; vzdělání, absolvování,
+  vojenská služba a zaměstnání jsou opakovatelné a vyžadují název,
+- datum od–do nabízejí jen typy s `supports_date_range` (vzdělání, vojenská
+  služba, zaměstnání),
+- konfigurace typů je v `events/life_events.py`; karta Události má jednu
+  nabídku „Přidat událost“, věk a životní stav dál odvozují jen narození a
+  úmrtí; rozhodnutí 208 v dokumentu 06,
+- nezahrnuje správu účastníků, ochranu proti dvojímu odeslání, nové řazení ani
+  typy marriage, divorce, relocation a other; bez nového modelu, migrace,
+  oprávnění či ACP.
 
 ## Stav verze 0.73
 

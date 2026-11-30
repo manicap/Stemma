@@ -1,9 +1,9 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.23
+**Verze:** 0.24
 **Stav:** schválený pracovní základ  
-**Datum revize:** 29. 11. 2026
+**Datum revize:** 30. 11. 2026
 
 ## 1. Účel dokumentu
 
@@ -512,9 +512,16 @@ světlý i tmavý motiv. Prázdný stav nerozlišuje chybějící a skryté udá
 Archivované a soft-deleted události ani skryté, archivované či soft-deleted
 Place se v běžném přehledu nevydávají.
 
-Aktivní uživatel s `events.add_event` vidí podle aktuálního stavu samostatné
-akce **Přidat narození** a **Přidat úmrtí**. U již dostupného narození nebo
-úmrtí vidí uživatel s `events.change_event` akci **Upravit**. Formulář v nadpisu
+Aktivní uživatel s `events.add_event` vidí podle aktuálního stavu jedinou
+nabídku **Přidat událost** (rozbalovací blok) s akcemi Přidat narození, úmrtí,
+křest, pohřeb, vzdělání, absolvování, vojenskou službu a zaměstnání. Typy
+„jednou na osobu“ (narození, úmrtí, křest, pohřeb) se v nabídce skryjí, jakmile
+událost existuje; opakovatelné typy zůstávají. U každé dostupné životní
+události vidí uživatel s `events.change_event` akci **Upravit** (stejně na
+detailu události). Formulář u vzdělání, vojenské služby a zaměstnání nabízí
+datum od–do (konec rok/měsíc/den); u ostatních typů se rozmezí nenabízí. Název
+je povinný u opakovatelných typů a jeho popisek odpovídá typu (např. „Škola nebo
+obor“, „Zaměstnavatel nebo pozice“). Formulář v nadpisu
 zobrazuje pevný typ a vysvětluje, že hlavní role osoby je daná akcí; klient
 typ ani roli nemůže změnit. Umožňuje zadat
 neúplné datum, jeho kvalifikátor, původní text a poznámku, strukturované místo,
@@ -528,8 +535,8 @@ pořadí. Chyby zůstávají ve formuláři a přímé URL jsou znovu autorizova
 serveru; neexistující, skrytý nebo jinak nesprávný kontext nesmí prozradit
 událost.
 
-**Plánovaný cílový stav:** svislá časová osa, zápis ostatních typů událostí, participant management, lifecycle a Materials.
-Úzké formuláře narození a úmrtí tyto obecné funkce nepředstavují.
+**Plánovaný cílový stav:** svislá časová osa, zápis typů marriage, divorce, relocation a other, participant management, lifecycle a Materials.
+Úzké formuláře životních událostí tyto obecné funkce nepředstavují. Nezahrnuto: správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
 
 ## 13. Karta Bydliště
 
