@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.17 – 30. 11. 2026
+
+- `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 0.99 a `07_ROADMAPA.md` 0.74:
+  zaznamenána otevřená otázka propojení pohřbu s hrobovým místem; řeší se až
+  v řezu zápisu hrobových míst, formulář pohřbu zatím pole hrobu nemá,
+- pouze dokumentace; kód, model, migrace, oprávnění ani ACP se nemění.
+
 ## Verze 1.16 – 30. 11. 2026
 
 - `02_FUNKCNI_SPECIFIKACE.md` 0.69, `10_UI_UX_NAVRH.md` 0.24,

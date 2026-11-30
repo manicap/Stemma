@@ -1,7 +1,7 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.73
+**Verze:** 0.74
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 30. 11. 2026
 
@@ -773,7 +773,9 @@ přestože její UI základ je skutečně používán.
   archivovaných osob,
 - write/lifecycle a Materials UI vazeb,
 - write/lifecycle a Materials UI bydlišť a Place management,
-- write/lifecycle a Materials UI hrobových míst a jejich vazeb,
+- write/lifecycle a Materials UI hrobových míst a jejich vazeb; součástí
+  řezu je rozhodnutí o propojení pohřbu (`funeral`) s hrobovým místem (viz
+  `06`, Rozpracované řezy),
 - auditní historie změn.
 
 ## Fáze 6 – První použitelná verze — dílčí doménové vertikály

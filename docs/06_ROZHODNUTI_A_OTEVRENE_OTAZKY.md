@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 0.98
+**Verze:** 0.99
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 30. 11. 2026
 
@@ -335,6 +335,16 @@ na jednom místě (`events/life_events.py`). Bez nového modelu, migrace,
 permission a ACP.
 
 ## 2. Otevřené otázky
+
+### Rozpracované řezy
+
+- Jak se pohřeb (`funeral`) propojí s hrobovým místem? Formulář pohřbu
+  záměrně nemá pole „hrobové místo“: hrob je samostatná doména
+  (`GraveSite`, `PersonGraveSite`) a pole přímo na události by uložilo týž fakt
+  podruhé (porušení pravidla „fakt jednou“). Do té doby se hřbitov zapisuje
+  jako strukturované místo nebo lokalizační detail pohřbu. Rozhodnutí
+  (vazba pohřeb ↔ hrobové místo, případně předvyplnění místa) padne v řezu
+  zápisu hrobových míst. Zaznamenáno 30. 11. 2026 na žádost uživatele.
 
 ### Implementace a provoz
 
