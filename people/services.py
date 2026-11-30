@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from common.choices import (
     AccessLevel,
@@ -23,8 +24,10 @@ __all__ = (
     "BasicPersonInput",
     "PersonInput",
     "RelationshipInput",
+    "archive_relationship",
     "create_person",
     "create_relationship",
+    "restore_archived_relationship",
     "update_person",
     "update_person_basic",
     "update_relationship",
@@ -503,6 +506,7 @@ def _has_duplicate_relationship(
     relationship: Relationship,
     *,
     exclude_pk: int | None,
+    archived: bool | None = None,
 ) -> bool:
     filters: dict[str, object] = {
         "relationship_type_id": relationship.relationship_type_id,
@@ -517,6 +521,8 @@ def _has_duplicate_relationship(
             sort_date_end=relationship.sort_date_end,
         )
 
+    if archived is not None:
+        filters["archived_at__isnull"] = not archived
     queryset = Relationship.objects.filter(**filters)
     if exclude_pk is not None:
         queryset = queryset.exclude(pk=exclude_pk)
@@ -529,6 +535,49 @@ def _raise_duplicate_relationship() -> NoReturn:
         "Stejná vazba se stejným časovým vymezením již existuje.",
         "duplicate_relationship",
     )
+
+
+def _raise_duplicate_for(
+    candidate: Relationship,
+    *,
+    exclude_pk: int | None,
+) -> None:
+    """Rozliš aktivní duplicitu od vazby, která existuje jen v archivu."""
+
+    if _has_duplicate_relationship(
+        candidate,
+        exclude_pk=exclude_pk,
+        archived=False,
+    ):
+        _raise_duplicate_relationship()
+    if _has_duplicate_relationship(
+        candidate,
+        exclude_pk=exclude_pk,
+        archived=True,
+    ):
+        _raise_service_error(
+            NON_FIELD_ERRORS,
+            "Taková vazba existuje v archivu; obnovte ji.",
+            "duplicate_archived_relationship",
+        )
+
+
+def _full_clean_relationship(
+    candidate: Relationship,
+    *,
+    exclude_pk: int | None,
+) -> None:
+    try:
+        candidate.full_clean()
+    except ValidationError as error:
+        items = [
+            item
+            for group in getattr(error, "error_dict", {}).values()
+            for item in group
+        ] + list(getattr(error, "error_list", []))
+        if any(item.code == "duplicate_relationship" for item in items):
+            _raise_duplicate_for(candidate, exclude_pk=exclude_pk)
+        raise
 
 
 def create_relationship(
@@ -576,15 +625,12 @@ def create_relationship(
                 person_a=person_a,
                 person_b=person_b,
             )
-            candidate.full_clean()
+            _full_clean_relationship(candidate, exclude_pk=None)
             candidate.save()
             return _reload_relationship(candidate.pk)
     except IntegrityError:
-        if candidate is not None and _has_duplicate_relationship(
-            candidate,
-            exclude_pk=None,
-        ):
-            _raise_duplicate_relationship()
+        if candidate is not None:
+            _raise_duplicate_for(candidate, exclude_pk=None)
         raise
 
 
@@ -662,13 +708,114 @@ def update_relationship(
                 person_a=person_a,
                 person_b=person_b,
             )
-            candidate.full_clean()
+            _full_clean_relationship(candidate, exclude_pk=relationship_id)
             candidate.save()
             return _reload_relationship(candidate.pk)
     except IntegrityError:
-        if candidate is not None and _has_duplicate_relationship(
-            candidate,
-            exclude_pk=relationship_id,
-        ):
-            _raise_duplicate_relationship()
+        if candidate is not None:
+            _raise_duplicate_for(candidate, exclude_pk=relationship_id)
         raise
+
+
+def _lock_lifecycle_relationship(relationship: Relationship) -> Relationship:
+    if not isinstance(relationship, Relationship) or relationship.pk is None:
+        _raise_service_error(
+            "relationship",
+            "Vazba musí být uložená v databázi.",
+            "relationship_unsaved",
+        )
+    _lock_relationship_mutations()
+    try:
+        locked = (
+            Relationship.objects.select_for_update()
+            .select_related("relationship_type")
+            .get(pk=relationship.pk)
+        )
+    except Relationship.DoesNotExist:
+        _raise_service_error(
+            "relationship",
+            "Vazba musí být uložená v databázi.",
+            "relationship_unsaved",
+        )
+    if locked.deleted_at is not None:
+        _raise_service_error(
+            "relationship",
+            "Měkce odstraněnou vazbu nelze archivovat ani obnovit.",
+            "relationship_deleted",
+        )
+    return locked
+
+
+@transaction.atomic
+def archive_relationship(
+    *,
+    relationship: Relationship,
+    archived_by: AbstractBaseUser | None,
+    reason: str = "",
+) -> Relationship:
+    """Archivuj aktivní vazbu jako celek (skryje ji u obou osob)."""
+
+    locked = _lock_lifecycle_relationship(relationship)
+    _load_relationship_people(
+        Person(pk=locked.person_a_id),
+        Person(pk=locked.person_b_id),
+    )
+    if locked.archived_at is not None:
+        _raise_service_error(
+            "relationship",
+            "Archivovat lze pouze aktivní vazbu.",
+            "relationship_not_active",
+        )
+    locked.archived_at = timezone.now()
+    locked.archived_by = archived_by
+    locked.archive_reason = (reason or "").strip()
+    locked.save(
+        update_fields=(
+            "archived_at",
+            "archived_by",
+            "archive_reason",
+            "updated_at",
+        )
+    )
+    return _reload_relationship(locked.pk)
+
+
+@transaction.atomic
+def restore_archived_relationship(*, relationship: Relationship) -> Relationship:
+    """Obnov archivovanou vazbu, pokud nevznikne duplicita ani cyklus."""
+
+    locked = _lock_lifecycle_relationship(relationship)
+    _load_relationship_people(
+        Person(pk=locked.person_a_id),
+        Person(pk=locked.person_b_id),
+    )
+    if locked.archived_at is None:
+        _raise_service_error(
+            "relationship",
+            "Obnovit lze pouze archivovanou vazbu.",
+            "relationship_not_archived",
+        )
+    if _has_duplicate_relationship(
+        locked,
+        exclude_pk=locked.pk,
+        archived=False,
+    ):
+        _raise_service_error(
+            "relationship",
+            "Vazbu nelze obnovit, protože stejná aktivní vazba už existuje.",
+            "relationship_restore_duplicate",
+        )
+    # Archivované vazby se do kontroly cyklu počítají i při vzniku nových vazeb,
+    # proto obnova nemůže cyklus vytvořit.
+    locked.archived_at = None
+    locked.archived_by = None
+    locked.archive_reason = ""
+    locked.save(
+        update_fields=(
+            "archived_at",
+            "archived_by",
+            "archive_reason",
+            "updated_at",
+        )
+    )
+    return _reload_relationship(locked.pk)

@@ -111,11 +111,13 @@ def get_biological_siblings(
 
     biological_parent_ids = Relationship.objects.filter(
         deleted_at__isnull=True,
+        archived_at__isnull=True,
         relationship_type__code="biological_parent",
         person_b_id=person.pk,
     ).values("person_a_id")
     biological_sibling_ids = Relationship.objects.filter(
         deleted_at__isnull=True,
+        archived_at__isnull=True,
         relationship_type__code="biological_parent",
         person_a_id__in=Subquery(biological_parent_ids),
     ).values("person_b_id")
@@ -148,6 +150,7 @@ def get_sibling_overview(
     explicit_relationships = Relationship.objects.filter(
         Q(person_a=person) | Q(person_b=person),
         deleted_at__isnull=True,
+        archived_at__isnull=True,
         relationship_type__code__in=_EXPLICIT_SIBLING_CODES,
     ).select_related(
         "relationship_type",
@@ -311,6 +314,7 @@ def get_relationship_overview(
     sibling_relationships = Relationship.objects.filter(
         Q(person_a=person) | Q(person_b=person),
         deleted_at__isnull=True,
+        archived_at__isnull=True,
         relationship_type__code__in=_EXPLICIT_SIBLING_CODES,
     ).select_related(
         "relationship_type",
@@ -320,6 +324,7 @@ def get_relationship_overview(
     other_relationships = Relationship.objects.filter(
         Q(person_a=person) | Q(person_b=person),
         deleted_at__isnull=True,
+        archived_at__isnull=True,
     ).exclude(
         relationship_type__code__in=_EXPLICIT_SIBLING_CODES,
     ).select_related(
@@ -498,6 +503,7 @@ def _visible_biological_sibling_ids(
     visible_parent_ids_by_child: dict[int, set[int]] = {}
     parent_relationships = Relationship.objects.filter(
         deleted_at__isnull=True,
+        archived_at__isnull=True,
         relationship_type__code="biological_parent",
         person_b_id__in=child_ids,
     ).select_related(
@@ -576,6 +582,7 @@ def get_visible_relationship_overview(
         Relationship.objects.filter(
             pk__in=relationship_ids,
             deleted_at__isnull=True,
+            archived_at__isnull=True,
             access_level__in=(
                 access_level
                 for access_level, is_visible

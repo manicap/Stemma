@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.26
+**Verze:** 0.27
 **Stav:** schválený pracovní základ  
 **Datum revize:** 1. 12. 2026
 
@@ -488,6 +488,14 @@ aktuálního actora, takže skrytý rok narození ani pořadí v textu nikdy
 nevznikne; nic se neukládá. Vyhledávání hledá i v tomto textu.
 
 Karta nenahrazuje samostatný rodokmen.
+
+**Archiv vztahů.** Uživatel s `people.change_relationship` vidí u upravitelných
+vazeb na kartě akci **Archivovat** (potvrzovací stránka s nepovinným důvodem;
+u rodičovské vazby s upozorněním, že se přestanou odvozovat sourozenci z této
+vazby u obou osob) a odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
+protistranu (jméno jako odkaz), typ vazby, datum, důvod a datum archivace a
+akci **Obnovit** (z karty kterékoli osoby). Odvozené sourozence nelze
+archivovat samostatně. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů, samostatná souhrnná stránka Archiv a hromadné operace.
 
 ## 12. Karta Události
 

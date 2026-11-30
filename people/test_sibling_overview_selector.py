@@ -268,10 +268,8 @@ class SiblingOverviewSelectorTests(TestCase):
         Relationship.objects.filter(pk=archived.pk).update(
             archived_at=timezone.now(),
         )
-        self.assertEqual(
-            get_sibling_overview(person=archived_person)[0].person,
-            archived_sibling,
-        )
+        # Řez 2b: archivovaná explicitní vazba se nezapočítává.
+        self.assertEqual(get_sibling_overview(person=archived_person), ())
 
         deleted_person = self.create_person("Odstraněná vazba A")
         deleted_sibling = self.create_person("Odstraněná vazba B")

@@ -1,7 +1,7 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.75
+**Verze:** 0.76
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 1. 12. 2026
 
@@ -720,7 +720,8 @@ událostí nejsou součástí řezu.
 - karta Události ve full-page i HTMX režimu s úzkým vytvořením a úpravou
   narození a úmrtí, dalších životních událostí, read-only detail události
   s viditelnými účastníky a archivace s obnovou událostí osoby (samostatný
-  Archiv; archivace vztahů, soft-delete a Koš zůstávají plánované),
+  Archiv), karta Vztahy s archivací a obnovou vazeb rodič, dítě a partner
+  (soft-delete a Koš pro vztahy a události zůstávají plánované),
 - karta Materiály osoby s prohlížením, otevřením, stažením a oprávněným uploadem
   nové přílohy přímo k osobě,
 - testy použitelnosti a browser smoke pro implementované průchody.

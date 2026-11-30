@@ -644,8 +644,24 @@ class VisibleRelationshipOverviewSelectorTests(TestCase):
         self.assertIsNone(
             self.item_for(self.visible(person, AnonymousUser()), archived_sibling)
         )
-        self.assertIsNotNone(
+        # Řez 2b: archivované hrany rodičovské cesty se nezapočítávají.
+        self.assertIsNone(
             self.item_for(self.visible(person, actor), archived_sibling)
+        )
+        active_sibling = self.create_person("Sourozenec archivovaného rodiče")
+        active_archived_parent = self.create_person(
+            "Archivovaný rodič s aktivní hranou", archived=True
+        )
+        self.make_biological_path(
+            person=person,
+            sibling=active_sibling,
+            parent=active_archived_parent,
+        )
+        self.assertIsNone(
+            self.item_for(self.visible(person, AnonymousUser()), active_sibling)
+        )
+        self.assertIsNotNone(
+            self.item_for(self.visible(person, actor), active_sibling)
         )
         for current_actor in (actor, superuser):
             self.assertIsNone(

@@ -1,5 +1,17 @@
 # Historie změn dokumentace
 
+## Verze 1.20 – 1. 12. 2026
+
+- `02_FUNKCNI_SPECIFIKACE.md` 0.71, `10_UI_UX_NAVRH.md` 0.27,
+  `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.01 (bod 210), `07_ROADMAPA.md` 0.76 a
+  `00_README.md` 0.76: archivace a obnova vztahů osoby (rodič, dítě, partner)
+  se samostatným seznamem Archiv pod kartou Vztahy,
+- dotazy „současného pohledu“ na vazby (přehled, sourozenci, PDF) vylučují
+  archivované vazby; vytvoření stejné vazby jako archivované vrací hlášku o
+  archivu; čtení v Materials beze změny,
+- nezahrnuto: soft-delete a Koš, ostatní typy vztahů, souhrnná stránka Archiv,
+  hromadné operace; bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.19 – 1. 12. 2026
 
 - `02_FUNKCNI_SPECIFIKACE.md` 0.70, `10_UI_UX_NAVRH.md` 0.26,

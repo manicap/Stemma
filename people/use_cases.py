@@ -24,12 +24,17 @@ from .models import Person, Relationship, RelationshipType
 from .services import (
     RelationshipInput,
     _lock_relationship_mutations,
+    archive_relationship,
     create_relationship,
+    restore_archived_relationship,
     update_relationship,
 )
 
 __all__ = (
     "PERSON_RELATIONSHIP_KINDS",
+    "archive_person_relationship",
+    "get_person_relationship_for_restore",
+    "restore_person_relationship",
     "RelationshipDetailsInput",
     "PERSON_RELATIONSHIP_TYPE_CODES",
     "create_person_relationship",
@@ -93,6 +98,9 @@ _DUPLICATE_RELATIONSHIP_MESSAGE = (
 )
 
 
+_ARCHIVED_DUPLICATE_MESSAGE = "Taková vazba existuje v archivu; obnovte ji."
+
+
 def _with_readable_duplicate_error(error: ValidationError) -> ValidationError:
     """Nahraď obecnou hlášku porušeného omezení srozumitelnou zprávou."""
 
@@ -105,6 +113,11 @@ def _with_readable_duplicate_error(error: ValidationError) -> ValidationError:
                 code="duplicate_relationship",
             )
             if item.code == "duplicate_relationship"
+            else ValidationError(
+                _ARCHIVED_DUPLICATE_MESSAGE,
+                code="duplicate_archived_relationship",
+            )
+            if item.code == "duplicate_archived_relationship"
             else item
             for item in items
         ]
@@ -229,6 +242,7 @@ def _load_relationship_context(
     relationship: Relationship,
     person: Person,
     actor: AbstractBaseUser,
+    require_archived: bool = False,
 ) -> Relationship:
     """Vrať upravitelnou vazbu, jinak jednotně selži bez prozrazení stavu."""
 
@@ -244,7 +258,7 @@ def _load_relationship_context(
         raise Relationship.DoesNotExist from None
     if (
         candidate.deleted_at is not None
-        or candidate.archived_at is not None
+        or (candidate.archived_at is not None) != require_archived
         or person.pk not in (candidate.person_a_id, candidate.person_b_id)
         or candidate.relationship_type.code
         not in PERSON_RELATIONSHIP_TYPE_CODES
@@ -373,3 +387,70 @@ def update_person_relationship(
         )
     except ValidationError as error:
         raise _with_readable_duplicate_error(error) from None
+
+
+@transaction.atomic
+def get_person_relationship_for_restore(
+    *,
+    person: Person,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Relationship:
+    """Vrať archivovanou vazbu osoby, kterou actor smí obnovit."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    current_person = _load_person(person, current_actor)
+    return _load_relationship_context(
+        relationship=relationship,
+        person=current_person,
+        actor=current_actor,
+        require_archived=True,
+    )
+
+
+@transaction.atomic
+def archive_person_relationship(
+    *,
+    person: Person,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+    reason: str = "",
+) -> Relationship:
+    """Archivuj aktivní vazbu osoby; skryje se u obou osob."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    _lock_relationship_mutations()
+    current_person = _load_person(person, current_actor)
+    candidate = _load_relationship_context(
+        relationship=relationship,
+        person=current_person,
+        actor=current_actor,
+    )
+    current_actor = _require_actor(actor=actor, updating=True)
+    return archive_relationship(
+        relationship=candidate,
+        archived_by=current_actor,
+        reason=reason,
+    )
+
+
+@transaction.atomic
+def restore_person_relationship(
+    *,
+    person: Person,
+    relationship: Relationship,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Relationship:
+    """Obnov archivovanou vazbu; obě osoby musí být aktivní a viditelné."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    _lock_relationship_mutations()
+    current_person = _load_person(person, current_actor)
+    candidate = _load_relationship_context(
+        relationship=relationship,
+        person=current_person,
+        actor=current_actor,
+        require_archived=True,
+    )
+    current_actor = _require_actor(actor=actor, updating=True)
+    return restore_archived_relationship(relationship=candidate)

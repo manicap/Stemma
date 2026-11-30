@@ -36,8 +36,10 @@ class RelationshipServiceApiTests(SimpleTestCase):
                 "BasicPersonInput",
                 "PersonInput",
                 "RelationshipInput",
+                "archive_relationship",
                 "create_person",
                 "create_relationship",
+                "restore_archived_relationship",
                 "update_person",
                 "update_person_basic",
                 "update_relationship",
@@ -1059,7 +1061,7 @@ class RelationshipServiceTests(TestCase):
         self.assert_error(
             context,
             key=NON_FIELD_ERRORS,
-            code="duplicate_relationship",
+            code="duplicate_archived_relationship"  # řez 2b: srozumitelná chyba o archivu,
         )
 
     def test_soft_deleted_relationship_does_not_block_replacement(self) -> None:

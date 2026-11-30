@@ -15,9 +15,12 @@
           {% endfor %}
         </div>
       {% endif %}
+      {% if archived_relationship_count is not None %}
+        <a class="secondary-button" data-person-browser-link href="{% url 'people:relationship-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:relationship-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv ({{ archived_relationship_count }})</a>
+      {% endif %}
     </div>
 
-    {% if relationship_saved %}<p class="success-message" role="status">Vztah byl uložen.</p>{% endif %}
+    {% if relationship_message %}<p class="success-message" role="status">{{ relationship_message }}</p>{% elif relationship_saved %}<p class="success-message" role="status">Vztah byl uložen.</p>{% endif %}
 
     {% if relationship_overview %}
       <div class="related-list">
@@ -38,6 +41,9 @@
               <small>{{ reason.label }}</small>
               {% for edit_url in reason.edit_urls %}
                 <a class="secondary-button" data-person-browser-link href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#person-detail" hx-push-url="true">Upravit vztah</a>
+              {% endfor %}
+              {% for archive_url in reason.archive_urls %}
+                <a class="secondary-button" data-person-browser-link href="{{ archive_url }}" hx-get="{{ archive_url }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
               {% endfor %}
             {% endfor %}
           </div>

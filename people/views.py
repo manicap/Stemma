@@ -87,6 +87,10 @@ from .derived_selectors import (
 from .forms import PersonCreateForm, PersonForm, PersonRelationshipForm
 from .models import Person, Relationship, RelationshipType
 from .pdf_exports import build_person_pdf, get_person_pdf_export
+from .archive_selectors import (
+    get_archived_person_relationship,
+    get_archived_person_relationships,
+)
 from .selectors import get_visible_person, get_visible_relationship_overview
 from .search_selectors import (
     DEFAULT_PERSON_SORT,
@@ -104,8 +108,11 @@ from .use_cases import (
     PERSON_RELATIONSHIP_KINDS,
     PERSON_RELATIONSHIP_TYPE_CODES,
     RelationshipDetailsInput,
+    archive_person_relationship,
     create_person_relationship,
+    get_person_relationship_for_restore,
     get_person_relationship_for_update,
+    restore_person_relationship,
     update_person_relationship,
 )
 
@@ -390,9 +397,24 @@ def _relationship_context(
             and item.person.archived_at is None
             and item.person.deleted_at is None
         )
+        manageable = lambda reason: (  # noqa: E731
+            editable
+            and not reason.is_derived
+            and reason.relationship_code in PERSON_RELATIONSHIP_TYPE_CODES
+        )
         reasons = tuple(
             {
                 "label": reason.label,
+                "archive_urls": tuple(
+                    reverse(
+                        "people:relationship-archive",
+                        args=(person.pk, relationship_id),
+                    )
+                    + query_suffix
+                    for relationship_id in reason.relationship_ids
+                )
+                if manageable(reason)
+                else (),
                 "edit_urls": tuple(
                     reverse(
                         "people:relationship-edit",
@@ -423,8 +445,17 @@ def _relationship_context(
                 ),
             }
         )
+    archived_relationship_count = None
+    if can_change:
+        archived_relationship_count = len(
+            get_archived_person_relationships(
+                person=person,
+                actor=request.user,
+            )
+        )
     return {
         "active_person_tab": "relationships",
+        "archived_relationship_count": archived_relationship_count,
         "relationship_overview": tuple(relationship_presentations),
         "relationship_add_actions": tuple(
             {
@@ -448,6 +479,7 @@ def _render_person_relationships(
     presentations: tuple[PersonPresentation, ...],
     presentation: PersonPresentation,
     saved: bool = False,
+    message: str | None = None,
 ) -> HttpResponse:
     return _render_person_content(
         request,
@@ -455,7 +487,7 @@ def _render_person_relationships(
         presentation=presentation,
         template_name="people/partials/person_relationships.html",
         context=_relationship_context(request, person=presentation.person)
-        | {"relationship_saved": saved},
+        | {"relationship_saved": saved, "relationship_message": message},
     )
 
 
@@ -606,6 +638,276 @@ def person_relationship_create(
             f"people:relationship-create-{kind}",
             args=(person_id,),
         ),
+    )
+
+
+def _counterpart_of(relationship: Relationship, person_id: int) -> Person:
+    return (
+        relationship.person_b
+        if relationship.person_a_id == person_id
+        else relationship.person_a
+    )
+
+
+def _relationship_kind_label(relationship: Relationship, person_id: int) -> str:
+    if relationship.relationship_type.code == "partner":
+        return "Partner"
+    return "Dítě" if relationship.person_a_id == person_id else "Rodič"
+
+
+def _render_relationship_archive(
+    request: HttpRequest,
+    *,
+    presentations: tuple[PersonPresentation, ...],
+    presentation: PersonPresentation,
+    message: str | None = None,
+) -> HttpResponse:
+    query_suffix = _person_browser_query_suffix(_person_browser(request))
+    detail_person_ids = {
+        item.person.pk
+        for item in _person_browser(request).visible_presentations
+    }
+    items = [
+        {
+            "item": item,
+            "restore_url": reverse(
+                "people:relationship-restore",
+                args=(presentation.person.pk, item.relationship.pk),
+            )
+            + query_suffix,
+            "detail_url": (
+                reverse("people:detail", args=(item.counterpart.pk,))
+                + query_suffix
+                if item.counterpart.pk in detail_person_ids
+                else None
+            ),
+        }
+        for item in get_archived_person_relationships(
+            person=presentation.person,
+            actor=request.user,
+        )
+    ]
+    return _render_person_content(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        template_name="people/partials/person_relationship_archive.html",
+        context={
+            "active_person_tab": "relationships",
+            "archived_relationships": items,
+            "relationship_archive_message": message,
+        },
+    )
+
+
+@require_GET
+def person_relationship_archive_list(
+    request: HttpRequest,
+    person_id: int,
+) -> HttpResponse:
+    """Zobraz archiv vztahů osoby jen pro oprávněného správce."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    try:
+        return _render_relationship_archive(
+            request,
+            presentations=presentations,
+            presentation=presentation,
+        )
+    except (PermissionDenied, Person.DoesNotExist) as exc:
+        raise Http404("Archiv nebyl nalezen.") from exc
+
+
+def _relationship_lifecycle_done(
+    request: HttpRequest,
+    *,
+    person_id: int,
+    message: str,
+    to_archive: bool,
+) -> HttpResponse:
+    presentations, presentation = _refreshed_person_page(
+        request,
+        person_id=person_id,
+    )
+    target = reverse(
+        "people:relationship-archive-list"
+        if to_archive
+        else "people:relationships",
+        args=(person_id,),
+    ) + _person_browser_query_suffix(_person_browser(request))
+    if request.headers.get("HX-Request") == "true":
+        if to_archive:
+            response = _render_relationship_archive(
+                request,
+                presentations=presentations,
+                presentation=presentation,
+                message=message,
+            )
+        else:
+            response = _render_person_relationships(
+                request,
+                presentations=presentations,
+                presentation=presentation,
+                message=message,
+            )
+        response["HX-Push-Url"] = target
+        return response
+    messages.success(request, message)
+    return redirect(target)
+
+
+def _render_relationship_lifecycle_confirmation(
+    request: HttpRequest,
+    *,
+    presentations: tuple[PersonPresentation, ...],
+    presentation: PersonPresentation,
+    relationship: Relationship,
+    form: EventArchiveForm | EventRestoreForm,
+    mode: str,
+) -> HttpResponse:
+    _prepare_accessible_form_errors(form)
+    person_id = presentation.person.pk
+    return _render_person_content(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        template_name=(
+            "people/partials/person_relationship_archive_confirm.html"
+            if mode == "archive"
+            else "people/partials/person_relationship_restore_confirm.html"
+        ),
+        context={
+            "active_person_tab": "relationships",
+            "selected_relationship": relationship,
+            "relationship_counterpart": _counterpart_of(
+                relationship,
+                person_id,
+            ),
+            "relationship_kind_label": _relationship_kind_label(
+                relationship,
+                person_id,
+            ),
+            "relationship_is_parent": (
+                relationship.relationship_type.code == "biological_parent"
+            ),
+            "relationship_lifecycle_form": form,
+        },
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def person_relationship_archive(
+    request: HttpRequest,
+    person_id: int,
+    relationship_id: int,
+) -> HttpResponse:
+    """Potvrď a proveď archivaci aktivní vazby (u obou osob)."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    if (
+        _current_actor_with_permission(request, "people.change_relationship")
+        is None
+    ):
+        raise PermissionDenied("K archivaci vztahu nemáte oprávnění.")
+    try:
+        relationship = get_person_relationship_for_update(
+            person=presentation.person,
+            relationship=Relationship(pk=relationship_id),
+            actor=request.user,
+        )
+    except (Person.DoesNotExist, Relationship.DoesNotExist) as exc:
+        raise Http404("Vztah nebyl nalezen.") from exc
+    form = EventArchiveForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            archive_person_relationship(
+                person=presentation.person,
+                relationship=relationship,
+                actor=request.user,
+                reason=form.cleaned_data["reason"],
+            )
+        except (Person.DoesNotExist, Relationship.DoesNotExist) as exc:
+            raise Http404("Vztah nebyl nalezen.") from exc
+        except PermissionDenied:
+            raise
+        except ValidationError as error:
+            _add_service_errors(form, error)
+        else:
+            return _relationship_lifecycle_done(
+                request,
+                person_id=person_id,
+                message="Vztah byl archivován.",
+                to_archive=False,
+            )
+    return _render_relationship_lifecycle_confirmation(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        relationship=relationship,
+        form=form,
+        mode="archive",
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def person_relationship_restore(
+    request: HttpRequest,
+    person_id: int,
+    relationship_id: int,
+) -> HttpResponse:
+    """Potvrď a proveď obnovu archivované vazby."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    if (
+        _current_actor_with_permission(request, "people.change_relationship")
+        is None
+    ):
+        raise Http404("Vztah nebyl nalezen.")
+    try:
+        relationship = get_person_relationship_for_restore(
+            person=presentation.person,
+            relationship=Relationship(pk=relationship_id),
+            actor=request.user,
+        )
+        get_archived_person_relationship(
+            person=presentation.person,
+            actor=request.user,
+            relationship_id=relationship_id,
+        )
+    except (
+        Person.DoesNotExist,
+        Relationship.DoesNotExist,
+        PermissionDenied,
+    ) as exc:
+        raise Http404("Vztah nebyl nalezen.") from exc
+    form = EventRestoreForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            restore_person_relationship(
+                person=presentation.person,
+                relationship=relationship,
+                actor=request.user,
+            )
+        except (Person.DoesNotExist, Relationship.DoesNotExist) as exc:
+            raise Http404("Vztah nebyl nalezen.") from exc
+        except PermissionDenied:
+            raise
+        except ValidationError as error:
+            _add_service_errors(form, error)
+        else:
+            return _relationship_lifecycle_done(
+                request,
+                person_id=person_id,
+                message="Vztah byl obnoven.",
+                to_archive=True,
+            )
+    return _render_relationship_lifecycle_confirmation(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        relationship=relationship,
+        form=form,
+        mode="restore",
     )
 
 

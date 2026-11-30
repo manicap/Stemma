@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.00
+**Verze:** 1.01
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 1. 12. 2026
 
@@ -350,6 +350,21 @@ událost téhož typu; (5) archivace, obnova i čtení archivu vyžadují
 `events.change_event`, Čtenář a anonym archiv nevidí (jednotné 404);
 (6) archivace má nepovinný důvod, archiv jej zobrazuje s datem archivace a
 jméno archivujícího nezobrazuje. Bez nového modelu, migrace, permission a ACP.
+210. Archivace a obnova vztahů osoby (stejný význam archivu jako v bodě 209,
+nezaměňuje se s Košem). Rozhodnutí uživatele z 30. 11. 2026: (1) archivace se
+týká vazby jako celku a skryje ji u obou osob, obnovit lze z karty kterékoli z
+nich; (2) archivovat lze jen biological_parent a partner (dítě je opačný
+pohled), odvozené sourozence ne; (3) samostatný seznam „Archiv“ pod kartou
+Vztahy; (4) oprávnění `people.change_relationship`, Čtenář a anonym archiv
+nevidí (404); (5) nepovinný důvod, archiv zobrazuje důvod a datum archivace bez
+jména archivujícího; (6) archivovaná vazba nadále obsazuje databázovou
+unikátnost (podmínka modelu se nemění), pokus o vytvoření stejné vazby vrací
+„Taková vazba existuje v archivu; obnovte ji.“; (7) čtení příloh a zdrojů
+vztahu v Materials se nemění. Důsledek: všechny dotazy „současného pohledu“
+na vazby (přehled, odvození sourozenců, PDF) nově vylučují archivované vazby,
+což mění dřívější chování, kdy archivovaná vazba zůstávala v přehledu. Kontrola
+cyklu rodičů archivované hrany nadále počítá (dřívější pravidlo zůstává), takže
+obnova nemůže vytvořit cyklus. Bez nového modelu, migrace, permission a ACP.
 
 ## 2. Otevřené otázky
 

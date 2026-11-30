@@ -255,7 +255,8 @@ class BiologicalSiblingSelectorTests(TestCase):
         Relationship.objects.filter(
             person_b__in=(archived_person, archived_sibling),
         ).update(archived_at=timezone.now())
-        self.assert_sibling_ids(archived_person, [archived_sibling])
+        # Řez 2b: archivované vazby se do odvozených sourozenců nezapočítávají.
+        self.assert_sibling_ids(archived_person, [])
 
         _, deleted_person, deleted_sibling = (
             self.create_biological_siblings(prefix="Odstraněná vazba")

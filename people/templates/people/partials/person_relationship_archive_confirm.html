@@ -1,0 +1,27 @@
+<article class="person-detail person-edit" aria-labelledby="relationship-lifecycle-heading">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <form class="person-form person-overview" method="post" action="{% url 'people:relationship-archive' selected_person.pk selected_relationship.pk %}{{ person_browser_query_suffix }}" hx-post="{% url 'people:relationship-archive' selected_person.pk selected_relationship.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
+    {% csrf_token %}
+    <p class="eyebrow">Vztahy</p>
+    <h3 id="relationship-lifecycle-heading">Archivovat vztah</h3>
+    <p>Vazba s osobou <strong>{{ relationship_counterpart.first_name }} {{ relationship_counterpart.last_name }}</strong> ({{ relationship_kind_label }}) zmizí z běžného přehledu vztahů u obou osob. Později ji lze z archivu obnovit z karty kterékoli z nich.</p>
+    {% if relationship_is_parent %}
+      <p class="muted-copy" role="note">Upozornění: sourozenci odvozovaní z této rodičovské vazby se přestanou zobrazovat u obou osob, dokud vazbu neobnovíte.</p>
+    {% endif %}
+    {% if relationship_lifecycle_form.errors %}
+      <div class="form-errors" role="alert" tabindex="-1" data-form-error-summary>
+        <p><strong>Archivaci se nepodařilo provést.</strong></p>
+        <ul>{% for error in relationship_lifecycle_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}{% for error in relationship_lifecycle_form.reason.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <div class="form-field{% if relationship_lifecycle_form.reason.errors %} has-error{% endif %}">
+      <label for="{{ relationship_lifecycle_form.reason.id_for_label }}">{{ relationship_lifecycle_form.reason.label }}</label>
+      {{ relationship_lifecycle_form.reason }}
+    </div>
+    <div class="form-actions">
+      <button class="primary-button" type="submit">Archivovat</button>
+      <a class="secondary-button" data-person-browser-link href="{% url 'people:relationships' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:relationships' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+    </div>
+  </form>
+</article>

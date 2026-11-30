@@ -56,6 +56,21 @@ urlpatterns = [
         name="relationship-create-partner",
     ),
     path(
+        "<int:person_id>/vztahy/archiv/",
+        views.person_relationship_archive_list,
+        name="relationship-archive-list",
+    ),
+    path(
+        "<int:person_id>/vztahy/<int:relationship_id>/archivovat/",
+        views.person_relationship_archive,
+        name="relationship-archive",
+    ),
+    path(
+        "<int:person_id>/vztahy/archiv/<int:relationship_id>/obnovit/",
+        views.person_relationship_restore,
+        name="relationship-restore",
+    ),
+    path(
         "<int:person_id>/vztahy/<int:relationship_id>/upravit/",
         views.person_relationship_edit,
         name="relationship-edit",

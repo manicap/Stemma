@@ -465,14 +465,8 @@ class RelationshipOverviewSelectorTests(TestCase):
 
         result = get_relationship_overview(person=person)
 
-        self.assertEqual(
-            tuple(item.person.pk for item in result),
-            (archived_person.pk,),
-        )
-        self.assertEqual(
-            result[0].reasons[0].relationship_ids,
-            (archived_relationship.pk,),
-        )
+        # Řez 2b: archivovaná vazba (i s archivovanou osobou) v přehledu není.
+        self.assertEqual(tuple(item.person.pk for item in result), ())
 
     def test_historical_relationship_is_included(self) -> None:
         person = self.create_person("Vstup")

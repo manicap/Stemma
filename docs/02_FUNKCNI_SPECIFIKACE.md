@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.70
+**Verze:** 0.71
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 1. 12. 2026
 
@@ -558,6 +558,27 @@ kombinovat. Měkce odstraněný rodič cestu nikdy neautorizuje; archivovaný
 rodič vyžaduje lifecycle oprávnění. Pořadí osob, důvodů i ID zůstává podle
 permissionless přehledu. Dávkové dotazy zajišťují konstantní profil bez
 N+1 a selector nic nezapisuje ani nevytváří migraci.
+
+**Archivace a obnova vztahů osoby.** Archiv uchovává vazbu, která už nepatří
+k aktuálnímu pohledu na osobu, ale má se zachovat; není to smazání (soft-delete
+a Koš jsou samostatný pozdější řez). Archivuje se vazba jako celek – skryje se
+u obou osob a obnovit ji lze z karty kterékoli z nich (`archive_relationship`,
+`restore_archived_relationship`, use-cases `archive_person_relationship`,
+`restore_person_relationship`, oprávnění `people.change_relationship`).
+Archivovat lze jen typy, které UI umí upravovat (biological_parent, partner;
+dítě je opačný pohled); odvozené sourozence nelze archivovat samostatně, mizí s
+archivací rodičovské vazby. Archivované vazby se nevydávají v přehledu vztahů,
+odvození sourozenců (`get_biological_siblings`, `get_sibling_overview`,
+viditelnostní ověření sourozenců), PDF exportu ani kartě; čtení příloh a zdrojů
+vazby v Materials zůstává historicky čitelné. Archivovaná vazba nadále
+obsazuje databázovou unikátnost i kontrolu cyklu rodičů, proto pokus o vytvoření
+stejné vazby vrátí hlášku „Taková vazba existuje v archivu; obnovte ji.“ a
+obnova nemůže vytvořit duplicitu ani cyklus. Archiv osoby je na
+`/osoby/<id>/vztahy/archiv/` jen s `people.change_relationship` (jinak 404);
+protistrana musí být viditelná, řazení podle času archivace sestupně, zobrazuje
+důvod a datum archivace bez jména archivujícího. Potvrzení:
+`/osoby/<id>/vztahy/<relationship_id>/archivovat/` a
+`/osoby/<id>/vztahy/archiv/<relationship_id>/obnovit/`. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů, samostatná souhrnná stránka Archiv a hromadné operace.
 
 ## 9. Bydliště
 
