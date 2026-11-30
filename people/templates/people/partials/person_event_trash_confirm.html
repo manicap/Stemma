@@ -5,7 +5,7 @@
     {% csrf_token %}
     <p class="eyebrow">Události</p>
     <h3 id="event-lifecycle-heading">Smazat událost</h3>
-    <p>Událost <strong>{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</strong> ({{ selected_event.event_type.name }}) se přesune do vašeho osobního koše{% if selected_event.archived_at %} a zmizí i z archivu{% else %} a zmizí z běžného přehledu událostí{% endif %}. Nikdo jiný ji neuvidí. Z koše ji lze obnovit do stavu před smazáním, nebo trvale smazat.</p>
+    <p>Událost <strong>{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</strong> ({{ selected_event.event_type.name }}) se přesune do vašeho osobního koše{% if selected_event.archived_at %} a zmizí i z archivu{% else %} a zmizí z běžného přehledu událostí{% endif %}. Kromě správce ji nikdo jiný neuvidí. Z koše ji lze obnovit do stavu před smazáním, nebo trvale smazat.</p>
     {% if life_event_kind.derives_person_facts and not selected_event.archived_at %}
       <p class="muted-copy" role="note">Upozornění: věk a životní stav osoby se z této události přestanou odvozovat, dokud ji neobnovíte.</p>
     {% endif %}

@@ -476,7 +476,7 @@ class TrashWebTests(TestCase):
         trash_event(event=theirs, deleted_by=self.other)
         confirm = self.client.get(reverse("trash:empty"))
         self.assertEqual(confirm.status_code, 200)
-        self.assertIn("<strong>2</strong>", confirm.content.decode())
+        self.assertIn("<strong>2 položky</strong>", confirm.content.decode())
         response = self.client.post(reverse("trash:empty"))
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Event.objects.filter(pk=mine_event.pk).exists())
@@ -801,3 +801,55 @@ class TrashWebTests(TestCase):
             self.trash_event_http(event, person=namesake)
             self.trash_rel_http(self.rel("partner", self.anna, namesake))
         self.assertEqual(query_count(), baseline)
+
+    # --- texty potvrzení -------------------------------------------------
+
+    def test_empty_confirm_declines_item_count(self) -> None:
+        cases = {1: "1 položku", 2: "2 položky", 5: "5 položek"}
+        created = 0
+        for count, label in cases.items():
+            while created < count:
+                created += 1
+                person = self.person(f"Osoba{created}", "Test")
+                event = self.make_event(title=f"Skl-{created}", person=person)
+                self.trash_event_http(event, person=person)
+            with self.subTest(count=count):
+                html = self.client.get(reverse("trash:empty")).content.decode()
+                self.assertIn(f"<strong>{label}</strong>", html)
+
+    def test_purge_confirm_text_differs_for_relationship_and_event(self) -> None:
+        older = self.person("Josef", "Dvořák")
+        younger = self.person("Josef", "Dvořák")
+        self.make_event("birth", title="N1", person=older)
+        relationship = self.rel("biological_parent", older, younger)
+        self.trash_rel_http(relationship, person=older)
+        html = self.client.get(
+            self.trash_url("purge", "vazba", relationship)
+        ).content.decode()
+        self.assertIn("Vazba <strong>Rodič a dítě</strong> mezi", html)
+        self.assertIn("Josef Dvořák", html)
+        self.assertIn("(nar. 1950)", html)
+        self.assertIn("bude nenávratně smazána.", html)
+        self.assertNotIn("účastníci události", html)
+        self.assertNotIn("detail úmrtí", html)
+        event = self.make_event(title="Zkouška-P")
+        self.trash_event_http(event)
+        html = self.client.get(
+            self.trash_url("purge", "udalost", event)
+        ).content.decode()
+        self.assertIn("Zkouška-P", html)
+        self.assertIn("účastníci události, detail úmrtí", html)
+
+    def test_trash_confirmations_do_not_claim_nobody_else_sees_it(self) -> None:
+        event = self.make_event(title="Zkouška-V")
+        relationship = self.rel("partner", self.anna, self.bob)
+        for url in (
+            reverse("people:event-trash", args=(self.anna.pk, event.pk)),
+            reverse(
+                "people:relationship-trash",
+                args=(self.anna.pk, relationship.pk),
+            ),
+        ):
+            html = self.client.get(url).content.decode()
+            self.assertIn("Kromě správce ji nikdo jiný neuvidí.", html)
+            self.assertNotIn("Nikdo jiný ji neuvidí", html)

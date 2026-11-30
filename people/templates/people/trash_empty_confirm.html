@@ -9,7 +9,7 @@
     <p class="eyebrow">Koš</p>
     <h1>Vysypat můj koš</h1>
     {% if trash_own_count %}
-      <p>V koši máte <strong>{{ trash_own_count }}</strong> položek, které jste sami smazali. Trvale se smažou všechny, které to dovolí; tuto akci nelze vrátit. Položky s přílohami nebo zdroji zůstanou v koši{% if trash_own_blocked_count %} (nyní jich je <strong>{{ trash_own_blocked_count }}</strong>){% endif %}. Koše ostatních uživatelů se to netýká.</p>
+      <p>V koši máte <strong>{{ trash_own_count_label }}</strong>, {{ trash_own_relative }} jste sami smazali. Trvale se smažou všechny, které to dovolí; tuto akci nelze vrátit. Položky s přílohami nebo zdroji zůstanou v koši{% if trash_own_blocked_count %} (nyní jich je <strong>{{ trash_own_blocked_count }}</strong>){% endif %}. Koše ostatních uživatelů se to netýká.</p>
       <div class="form-actions">
         <button class="primary-button" type="submit">Vysypat koš</button>
         <a class="secondary-button" href="{% url 'trash:list' %}">Zrušit</a>

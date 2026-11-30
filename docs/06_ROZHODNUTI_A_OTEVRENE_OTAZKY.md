@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.04
+**Verze:** 1.05
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 1. 12. 2026
 

@@ -1,5 +1,16 @@
 # Historie změn dokumentace
 
+## Verze 1.25 – 1. 12. 2026
+
+- `00_README.md` 0.80, `10_UI_UX_NAVRH.md` 0.30 a
+  `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.05: texty Koše (skloňování počtu
+  položek, rozlišené potvrzení trvalého smazání vazby a události, „Kromě
+  správce ji nikdo jiný neuvidí.“),
+- demo data: události s autorem demo Editor (jedna záměrně bez autora),
+  čitelné názvy a popisy, identifikační klíč mimo viditelné texty,
+  idempotentní oprava starších ukázek,
+- bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.24 – 1. 12. 2026
 
 - `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.04 (bod 213, deploy checklist,

@@ -40,92 +40,121 @@ from people.services import PersonInput, create_person
 
 @dataclass(frozen=True, slots=True)
 class _DemoPerson:
+    """Demo osoba s neviditelným identifikačním klíčem.
+
+    Klíč (``identity_key``) je uložený v ``Person.biography``, které se v UI
+    nezobrazuje (jen v PDF exportu). ``legacy_marker`` slouží jen k dohledání
+    záznamů z dřívější verze seedu (značka v poznámce); seed je při opakovaném
+    spuštění převede na klíč a čitelný popis.
+    """
+
+    key: str
     first_name: str
     last_name: str
     gender: str
     access_level: str
-    marker: str
     description: str
+
+    @property
+    def identity_key(self) -> str:
+        return f"stemma-demo:{self.key}"
+
+    @property
+    def legacy_marker(self) -> str:
+        return f"[stemma-demo:{self.key}]"
 
 
 @dataclass(frozen=True, slots=True)
 class _DemoLifeEvent:
-    person_marker: str
+    """Demo životní událost; dohledává se přes demo osobu, typ a roli."""
+
+    person_key: str
     event_type_code: str
     role_code: str
-    marker: str
     year: int
     month: int = 1
     day: int = 1
+    # Událost jedné demo osoby je záměrně bez autora (smí ji smazat jen admin).
+    authorless: bool = False
 
 
+_DEMO_EDITOR_USERNAME = "stemma-demo-editor"
 _DEMO_PEOPLE = (
     _DemoPerson(
+        key="public",
         first_name="Anna",
         last_name="Nováková",
         gender=Gender.FEMALE,
         access_level=AccessLevel.PUBLIC,
-        marker="[stemma-demo:public]",
         description="Ukázkový veřejný profil.",
     ),
     _DemoPerson(
+        key="authenticated",
         first_name="Jan",
         last_name="Novák",
         gender=Gender.MALE,
         access_level=AccessLevel.AUTHENTICATED,
-        marker="[stemma-demo:authenticated]",
         description="Ukázkový profil pro přihlášené.",
     ),
     _DemoPerson(
+        key="restricted",
         first_name="Klára",
         last_name="Svobodová",
         gender=Gender.FEMALE,
         access_level=AccessLevel.RESTRICTED,
-        marker="[stemma-demo:restricted]",
         description="Ukázkový omezený profil.",
     ),
     _DemoPerson(
+        key="derived:older",
         first_name="Josef",
         last_name="Dvořák",
         gender=Gender.MALE,
         access_level=AccessLevel.PUBLIC,
-        marker="[stemma-demo:derived:older]",
-        description="Starší ukázka odvozených životních údajů.",
+        description="Ukázková osoba pro test jmenovců (starší).",
     ),
     _DemoPerson(
+        key="derived:younger",
         first_name="Josef",
         last_name="Dvořák",
         gender=Gender.MALE,
         access_level=AccessLevel.PUBLIC,
-        marker="[stemma-demo:derived:younger]",
-        description="Mladší ukázka odvozených životních údajů.",
+        description="Ukázková osoba pro test jmenovců (mladší).",
     ),
 )
 _DEMO_LIFE_EVENTS = (
     _DemoLifeEvent(
-        person_marker="[stemma-demo:derived:older]",
+        person_key="derived:older",
         event_type_code="birth",
         role_code="born_person",
-        marker="[stemma-demo-event:derived:older:birth]",
         year=1900,
     ),
     _DemoLifeEvent(
-        person_marker="[stemma-demo:derived:older]",
+        person_key="derived:older",
         event_type_code="death",
         role_code="deceased_person",
-        marker="[stemma-demo-event:derived:older:death]",
         year=1980,
     ),
     _DemoLifeEvent(
-        person_marker="[stemma-demo:derived:younger]",
+        person_key="derived:younger",
         event_type_code="birth",
         role_code="born_person",
-        marker="[stemma-demo-event:derived:younger:birth]",
         year=1950,
+        authorless=True,
     ),
 )
-_DEMO_HEALTH_PERSON_MARKER = "[stemma-demo:restricted]"
-_DEMO_HEALTH_RECORD_MARKER = "[stemma-demo-health:checkup]"
+_LEGACY_DESCRIPTIONS = frozenset(
+    {
+        "Ukázkový veřejný profil.",
+        "Ukázkový profil pro přihlášené.",
+        "Ukázkový omezený profil.",
+        "Starší ukázka odvozených životních údajů.",
+        "Mladší ukázka odvozených životních údajů.",
+    }
+)
+_DEMO_HEALTH_PERSON_KEY = "restricted"
+_DEMO_HEALTH_RECORD_TYPE_CODE = "stemma_demo_checkup"
+_DEMO_HEALTH_RECORD_NOTE = "Syntetická ukázka."
+_LEGACY_HEALTH_RECORD_MARKER = "[stemma-demo-health:checkup]"
 _DEMO_HEALTH_ACTOR_USERNAME = "stemma-demo-health-writer"
 _DEMO_HEALTH_ACTOR_PERMISSIONS = (
     ("accounts", "user", "view_restricted_content"),
@@ -135,14 +164,47 @@ _DEMO_HEALTH_ACTOR_PERMISSIONS = (
 )
 
 
+def _find_demo_person(demo: _DemoPerson) -> Person | None:
+    return (
+        Person.objects.filter(biography=demo.identity_key).first()
+        or Person.objects.filter(notes__contains=demo.legacy_marker).first()
+    )
+
+
+def _migrated_person_values(demo: _DemoPerson, person: Person) -> dict:
+    """Změny, které převedou starší ukázku na klíč a čitelný popis."""
+
+    values: dict[str, str] = {}
+    if person.biography != demo.identity_key:
+        values["biography"] = demo.identity_key
+    if demo.legacy_marker in person.notes:
+        remainder = person.notes.replace(demo.legacy_marker, "").strip()
+        values["notes"] = (
+            demo.description
+            if remainder in _LEGACY_DESCRIPTIONS or not remainder
+            else remainder
+        )
+    return values
+
+
+def _find_demo_health_record(person: Person) -> HealthRecord | None:
+    return (
+        HealthRecord.objects.filter(
+            person=person,
+            record_type__code=_DEMO_HEALTH_RECORD_TYPE_CODE,
+        ).first()
+        or HealthRecord.objects.filter(
+            note__contains=_LEGACY_HEALTH_RECORD_MARKER
+        ).first()
+    )
+
+
 def _seed_demo_health_data(*, person: Person) -> None:
     record_type, _ = HealthRecordType.objects.get_or_create(
-        code="stemma_demo_checkup",
+        code=_DEMO_HEALTH_RECORD_TYPE_CODE,
         defaults={"name": "Preventivní péče"},
     )
-    health_record = HealthRecord.objects.filter(
-        note__contains=_DEMO_HEALTH_RECORD_MARKER
-    ).first()
+    health_record = _find_demo_health_record(person)
     required_permissions = tuple(
         Permission.objects.get(
             content_type__app_label=app_label,
@@ -190,13 +252,18 @@ def _seed_demo_health_data(*, person: Person) -> None:
                     "Syntetická ukázka read-only zdravotního detailu."
                 ),
                 provider_name="Ukázková rodinná ordinace",
-                note=_DEMO_HEALTH_RECORD_MARKER,
+                note=_DEMO_HEALTH_RECORD_NOTE,
                 date_precision=DatePrecision.YEAR,
                 start_year=2025,
                 access_level=AccessLevel.RESTRICTED,
                 verification_status=VerificationStatus.UNCONFIRMED,
             ),
             actor=seed_actor,
+        )
+    elif health_record.note != _DEMO_HEALTH_RECORD_NOTE:
+        # Jen oprava čitelného textu starší ukázky (bez změny autora).
+        HealthRecord.objects.filter(pk=health_record.pk).update(
+            note=_DEMO_HEALTH_RECORD_NOTE
         )
 
     category, _ = AttachmentCategory.objects.get_or_create(
@@ -304,11 +371,27 @@ class Command(BaseCommand):
         existing_event_count = 0
         created_health_count = 0
         existing_health_count = 0
+        updated_count = 0
+
+        editor = get_user_model().objects.filter(
+            username=_DEMO_EDITOR_USERNAME
+        ).first()
+        if editor is None and not dry_run:
+            raise CommandError(
+                "Chybí demo účet Editora. Nejdříve spusťte "
+                "bootstrap_demo_accounts."
+            )
 
         with transaction.atomic():
             for demo in _DEMO_PEOPLE:
-                if Person.objects.filter(notes__contains=demo.marker).exists():
+                person = _find_demo_person(demo)
+                if person is not None:
                     existing_count += 1
+                    values = _migrated_person_values(demo, person)
+                    if not dry_run and values:
+                        # Dev-only převod starší ukázky na klíč a čitelný text.
+                        Person.objects.filter(pk=person.pk).update(**values)
+                        updated_count += 1
                     continue
                 if dry_run:
                     created_count += 1
@@ -318,18 +401,18 @@ class Command(BaseCommand):
                         first_name=demo.first_name,
                         last_name=demo.last_name,
                         gender=demo.gender,
-                        notes=f"{demo.description} {demo.marker}",
+                        notes=demo.description,
+                        biography=demo.identity_key,
                         access_level=demo.access_level,
                         verification_status=VerificationStatus.UNCONFIRMED,
                     )
                 )
                 created_count += 1
 
-            people_by_marker = {
-                demo.marker: Person.objects.get(notes__contains=demo.marker)
+            people_by_key = {
+                demo.key: _find_demo_person(demo)
                 for demo in _DEMO_PEOPLE
-                if demo.marker.startswith("[stemma-demo:derived:")
-                and not dry_run
+                if not dry_run
             }
             event_types = {
                 event_type.code: event_type
@@ -352,10 +435,29 @@ class Command(BaseCommand):
                 )
 
             for demo_event in _DEMO_LIFE_EVENTS:
-                if Event.objects.filter(
-                    title__contains=demo_event.marker
-                ).exists():
+                demo_person = people_by_key.get(demo_event.person_key)
+                existing = (
+                    Event.objects.filter(
+                        event_type=event_types[demo_event.event_type_code],
+                        participants__person=demo_person,
+                        participants__role=roles[demo_event.role_code],
+                    ).first()
+                    if demo_person is not None
+                    else None
+                )
+                author = None if demo_event.authorless else editor
+                if existing is not None:
                     existing_event_count += 1
+                    if not dry_run and (
+                        existing.title
+                        or existing.created_by_id
+                        != (author.pk if author else None)
+                    ):
+                        # Dev-only oprava názvu a autora starší ukázky.
+                        Event.objects.filter(pk=existing.pk).update(
+                            title="", created_by=author
+                        )
+                        updated_count += 1
                     continue
                 if dry_run:
                     created_event_count += 1
@@ -365,7 +467,6 @@ class Command(BaseCommand):
                         event_type=event_types[
                             demo_event.event_type_code
                         ],
-                        title=demo_event.marker,
                         date_precision=DatePrecision.EXACT,
                         start_year=demo_event.year,
                         start_month=demo_event.month,
@@ -377,28 +478,24 @@ class Command(BaseCommand):
                     ),
                     participants=(
                         EventParticipantInput(
-                            person=people_by_marker[
-                                demo_event.person_marker
-                            ],
+                            person=demo_person,
                             role=roles[demo_event.role_code],
                         ),
                     ),
                     require_complete=True,
+                    created_by=author,
                 )
                 created_event_count += 1
 
-            health_exists = HealthRecord.objects.filter(
-                note__contains=_DEMO_HEALTH_RECORD_MARKER
-            ).exists()
-            if health_exists:
-                existing_health_count += 1
+            if not dry_run:
+                health_person = people_by_key[_DEMO_HEALTH_PERSON_KEY]
+                if _find_demo_health_record(health_person) is not None:
+                    existing_health_count += 1
+                else:
+                    created_health_count += 1
+                _seed_demo_health_data(person=health_person)
             else:
                 created_health_count += 1
-            if not dry_run:
-                health_person = Person.objects.get(
-                    notes__contains=_DEMO_HEALTH_PERSON_MARKER
-                )
-                _seed_demo_health_data(person=health_person)
 
             if dry_run:
                 transaction.set_rollback(True)
@@ -411,6 +508,7 @@ class Command(BaseCommand):
                 f"události nové {created_event_count}, "
                 f"události existující {existing_event_count}; "
                 f"health ukázky nové {created_health_count}, "
-                f"health ukázky existující {existing_health_count}."
+                f"health ukázky existující {existing_health_count}; "
+                f"opraveno {updated_count}."
             )
         )

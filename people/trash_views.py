@@ -10,6 +10,7 @@ from django.views.decorators.http import (
     require_POST,
 )
 
+from common.text import czech_plural
 from events.models import Event
 from events.use_cases import (
     purge_trashed_life_event,
@@ -118,14 +119,6 @@ def trash_restore(
 BLOCKED_PURGE_MESSAGE = "Nelze trvale smazat – má připojené přílohy nebo zdroje."
 
 
-def _plural(count: int, one: str, few: str, many: str) -> str:
-    if count == 1:
-        return one
-    if 2 <= count <= 4:
-        return few
-    return many
-
-
 def empty_trash_message(purged: int, kept: int) -> str:
     """Česká hláška o výsledku vysypání koše (správné skloňování)."""
 
@@ -133,12 +126,12 @@ def empty_trash_message(purged: int, kept: int) -> str:
         return "V koši nebylo nic ke smazání."
     if not kept:
         return (
-            _plural(purged, "Trvale smazána", "Trvale smazány", "Trvale smazáno")
+            czech_plural(purged, "Trvale smazána", "Trvale smazány", "Trvale smazáno")
             + f" {purged} "
-            + _plural(purged, "položka", "položky", "položek")
+            + czech_plural(purged, "položka", "položky", "položek")
             + "."
         )
-    reasons = _plural(
+    reasons = czech_plural(
         kept,
         "má připojené přílohy nebo zdroje",
         "mají připojené přílohy nebo zdroje",
@@ -147,15 +140,15 @@ def empty_trash_message(purged: int, kept: int) -> str:
     if not purged:
         return (
             f"Nic se nesmazalo: {kept} "
-            + _plural(kept, "položka zůstala", "položky zůstaly", "položek zůstalo")
+            + czech_plural(kept, "položka zůstala", "položky zůstaly", "položek zůstalo")
             + f" v koši ({reasons})."
         )
     return (
-        _plural(purged, "Trvale smazána", "Trvale smazány", "Trvale smazáno")
+        czech_plural(purged, "Trvale smazána", "Trvale smazány", "Trvale smazáno")
         + f" {purged} "
-        + _plural(purged, "položka", "položky", "položek")
+        + czech_plural(purged, "položka", "položky", "položek")
         + f", {kept} "
-        + _plural(kept, "ponechána", "ponechány", "ponecháno")
+        + czech_plural(kept, "ponechána", "ponechány", "ponecháno")
         + f" ({reasons})."
     )
 
@@ -221,6 +214,15 @@ def trash_empty(request: HttpRequest) -> HttpResponse:
         "people/trash_empty_confirm.html",
         {
             "trash_own_count": len(own_items),
+            "trash_own_count_label": (
+                f"{len(own_items)} "
+                + czech_plural(
+                    len(own_items), "položku", "položky", "položek"
+                )
+            ),
+            "trash_own_relative": (
+                "kterou" if len(own_items) == 1 else "které"
+            ),
             "trash_own_blocked_count": sum(
                 1 for item in own_items if item.purge_blocked
             ),

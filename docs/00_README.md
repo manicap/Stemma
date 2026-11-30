@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.79
+**Verze dokumentace:** 0.80
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 1. 12. 2026
 
@@ -60,6 +60,24 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.80
+
+Verze 0.80 opravuje texty Koše a demo data:
+
+- potvrzení vysypání a hláška používají sdílené české skloňování
+  (`common/text.py`); potvrzení trvalého smazání rozlišuje vazbu (typ a obě
+  osoby s identifikací) a událost; potvrzení smazání říká „Kromě správce ji
+  nikdo jiný neuvidí.“,
+- `seed_demo_data` vyžaduje demo účet Editora (nejdřív `bootstrap_demo_accounts`),
+  události mají autora `stemma-demo-editor`; **událost narození mladšího
+  Josefa Dvořáka je záměrně bez autora** (smí ji smazat jen admin),
+- demo záznamy mají čitelné texty; identifikační klíč osoby je v
+  `Person.biography` (`stemma-demo:<klíč>`, v UI se nezobrazuje, jen v PDF),
+  události se dohledávají přes demo osobu, typ a roli a zdravotní záznam přes
+  osobu a typ; opakované spuštění starší ukázku opraví (autor, názvy, popisy)
+  bez duplicit,
+- bez modelu, migrace, oprávnění a ACP.
 
 ## Stav verze 0.79
 
@@ -1145,8 +1163,11 @@ bezpečnými metadaty přílohy a zdroje. Základní seed záměrně nevytvář�
 soubor; samostatný lokální delivery bootstrap je popsán níže.
 Příkaz funguje pouze s lokálním
 `DEBUG=True`; mimo tento režim selže bez zápisu. Opakované spuštění při
-zachování vložených markerů nevytváří duplicity, existující ukázkové záznamy
-nepřepisuje a nic nemaže. Plán lze bez zápisu zkontrolovat příkazem
+zachování klíčů nevytváří duplicity; starší ukázkové záznamy s viditelnými
+značkami opraví na čitelné texty a autora, uživatelské úpravy nepřepisuje a nic
+nemaže. Vyžaduje existující účet `stemma-demo-editor` (spusťte nejdřív
+`bootstrap_demo_accounts`); událost narození mladšího Josefa Dvořáka je
+záměrně bez autora. Plán lze bez zápisu zkontrolovat příkazem
 `python manage.py seed_demo_data --dry-run`.
 
 `bootstrap_demo_accounts` následně interaktivně vyžádá jedno nové lokální

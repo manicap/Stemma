@@ -5,7 +5,7 @@
     {% csrf_token %}
     <p class="eyebrow">Vztahy</p>
     <h3 id="relationship-lifecycle-heading">Smazat vztah</h3>
-    <p>Vazba s osobou <strong>{{ relationship_counterpart.first_name }} {{ relationship_counterpart.last_name }}{{ relationship_counterpart_suffix }}</strong> ({{ relationship_kind_label }}) se přesune do vašeho osobního koše{% if selected_relationship.archived_at %} a zmizí i z archivu{% else %} a zmizí z běžného přehledu vztahů{% endif %} u obou osob. Nikdo jiný ji neuvidí. Z koše ji lze obnovit do stavu před smazáním, nebo trvale smazat.</p>
+    <p>Vazba s osobou <strong>{{ relationship_counterpart.first_name }} {{ relationship_counterpart.last_name }}{{ relationship_counterpart_suffix }}</strong> ({{ relationship_kind_label }}) se přesune do vašeho osobního koše{% if selected_relationship.archived_at %} a zmizí i z archivu{% else %} a zmizí z běžného přehledu vztahů{% endif %} u obou osob. Kromě správce ji nikdo jiný neuvidí. Z koše ji lze obnovit do stavu před smazáním, nebo trvale smazat.</p>
     {% if relationship_is_parent and not selected_relationship.archived_at %}
       <p class="muted-copy" role="note">Upozornění: sourozenci odvozovaní z této rodičovské vazby se přestanou zobrazovat u obou osob, dokud vazbu neobnovíte.</p>
     {% endif %}

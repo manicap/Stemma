@@ -303,7 +303,7 @@ def get_trash_item(
 ) -> TrashItem:
     """Vrať jednu položku koše, nebo selži jednotně (``LookupError``)."""
 
-    for item in get_trash_items(actor=actor, identities=False):
+    for item in get_trash_items(actor=actor):
         if item.kind == kind and item.pk == pk:
             return item
     raise LookupError

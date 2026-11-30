@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.29
+**Verze:** 0.30
 **Stav:** schválený pracovní základ  
 **Datum revize:** 1. 12. 2026
 
@@ -509,7 +509,7 @@ archivovat samostatně. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ost
 
 **Smazat a Koš.** U aktivních vazeb a událostí (a v seznamech Archiv) je akce
 **Smazat** s potvrzovací stránkou a nepovinným důvodem; položka se přesune do
-osobního Koše a nikdo jiný ji neuvidí. V hlavní navigaci je odkaz **Koš** (jen
+osobního Koše a kromě správce ji nikdo jiný neuvidí. V hlavní navigaci je odkaz **Koš** (jen
 pro uživatele s právem upravovat události nebo vztahy). Stránka `/kos/` ukazuje
 smazané položky nejnověji smazané první: druh, název, osoby, datum, důvod, údaj
 „byla v archivu“ a u admina i vlastníka. U každé položky je **Obnovit** (vrátí

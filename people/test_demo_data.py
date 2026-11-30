@@ -121,6 +121,11 @@ class PersonServiceTests(TestCase):
 
 @override_settings(DEBUG=True)
 class SeedDemoDataCommandTests(TestCase):
+    def setUp(self) -> None:
+        self.editor = get_user_model().objects.create_user(
+            username="stemma-demo-editor"
+        )
+
     def run_command(self, *args: str) -> str:
         output = StringIO()
         call_command("seed_demo_data", *args, stdout=output)
@@ -148,7 +153,9 @@ class SeedDemoDataCommandTests(TestCase):
         self.assertEqual(Source.objects.count(), 1)
         self.assertEqual(HealthRecordAttachment.objects.count(), 1)
         self.assertEqual(HealthRecordSource.objects.count(), 1)
-        self.assertEqual(Vault.objects.count(), 1)
+        self.assertEqual(
+            Vault.objects.exclude(owner=self.editor).count(), 1
+        )
         seed_actor = get_user_model().objects.get(
             username="stemma-demo-health-writer"
         )
@@ -187,7 +194,7 @@ class SeedDemoDataCommandTests(TestCase):
 
     def test_command_is_idempotent_and_does_not_overwrite_demo_record(self) -> None:
         self.run_command()
-        person = Person.objects.get(notes__contains="stemma-demo:public")
+        person = Person.objects.get(biography="stemma-demo:public")
         person.first_name = "Uživatelská změna"
         person.notes = f"{person.notes} Uživatelský dodatek."
         person.save(update_fields=("first_name", "notes"))
@@ -205,7 +212,9 @@ class SeedDemoDataCommandTests(TestCase):
         self.assertEqual(HealthRecord.objects.count(), 1)
         self.assertEqual(HealthRecordAttachment.objects.count(), 1)
         self.assertEqual(HealthRecordSource.objects.count(), 1)
-        self.assertEqual(Vault.objects.count(), 1)
+        self.assertEqual(
+            Vault.objects.exclude(owner=self.editor).count(), 1
+        )
         self.assertEqual(
             Attachment.objects.get().owner.username,
             "stemma-demo-health-writer",
@@ -219,6 +228,76 @@ class SeedDemoDataCommandTests(TestCase):
         person.refresh_from_db()
         self.assertEqual(person.first_name, "Uživatelská změna")
         self.assertTrue(person.notes.endswith("Uživatelský dodatek."))
+
+    def test_demo_texts_are_readable_and_keys_are_hidden(self) -> None:
+        self.run_command()
+
+        for person in Person.objects.all():
+            self.assertNotIn("stemma-demo", person.notes)
+            self.assertTrue(person.biography.startswith("stemma-demo:"))
+        for event in Event.objects.all():
+            self.assertEqual(event.title, "")
+        self.assertNotIn("stemma-demo", HealthRecord.objects.get().note)
+        older = Person.objects.get(biography="stemma-demo:derived:older")
+        self.assertEqual(
+            older.notes, "Ukázková osoba pro test jmenovců (starší)."
+        )
+        page = self.client.get(f"/osoby/{older.pk}/").content.decode()
+        self.assertNotIn("stemma-demo", page)
+
+    def test_events_have_demo_editor_author_except_one_person(self) -> None:
+        self.run_command()
+
+        authorless = Event.objects.filter(created_by__isnull=True)
+        self.assertEqual(authorless.count(), 1)
+        self.assertEqual(
+            authorless.get().participants.get().person.biography,
+            "stemma-demo:derived:younger",
+        )
+        self.assertEqual(
+            Event.objects.filter(created_by=self.editor).count(), 2
+        )
+
+    def test_command_requires_demo_editor_account(self) -> None:
+        self.editor.username = "jiny-ucet"
+        self.editor.save()
+
+        with self.assertRaisesMessage(CommandError, "bootstrap_demo_accounts"):
+            self.run_command()
+
+    def test_rerun_upgrades_legacy_demo_records_without_duplicates(self) -> None:
+        self.run_command()
+        for person in Person.objects.all():
+            key = person.biography.removeprefix("stemma-demo:")
+            person.notes = f"Starý popis. [stemma-demo:{key}]"
+            person.biography = ""
+            person.save(update_fields=("notes", "biography"))
+        Event.objects.update(
+            title="[stemma-demo-event:x]", created_by=None
+        )
+        HealthRecord.objects.update(note="[stemma-demo-health:checkup]")
+
+        output = self.run_command()
+
+        self.assertIn("osoby nové 0", output)
+        self.assertIn("události nové 0", output)
+        self.assertIn("health ukázky nové 0", output)
+        self.assertEqual(Person.objects.count(), 5)
+        self.assertEqual(Event.objects.count(), 3)
+        self.assertEqual(HealthRecord.objects.count(), 1)
+        for person in Person.objects.all():
+            self.assertTrue(person.biography.startswith("stemma-demo:"))
+            self.assertNotIn("stemma-demo", person.notes)
+            self.assertEqual(person.notes, person.notes.strip())
+        self.assertEqual(
+            Person.objects.get(biography="stemma-demo:derived:older").notes,
+            "Starý popis.",
+        )
+        self.assertEqual(Event.objects.filter(title="").count(), 3)
+        self.assertEqual(
+            Event.objects.filter(created_by__isnull=True).count(), 1
+        )
+        self.assertEqual(HealthRecord.objects.get().note, "Syntetická ukázka.")
 
     def test_command_rejects_demo_attachment_with_changed_owner(self) -> None:
         self.run_command()
@@ -292,9 +371,7 @@ class SeedDemoDataCommandTests(TestCase):
 
     def test_seeded_life_facts_are_visible_in_real_detail_flow(self) -> None:
         self.run_command()
-        older = Person.objects.get(
-            notes__contains="stemma-demo:derived:older"
-        )
+        older = Person.objects.get(biography="stemma-demo:derived:older")
 
         response = self.client.get(f"/osoby/{older.pk}/")
 
@@ -305,7 +382,7 @@ class SeedDemoDataCommandTests(TestCase):
 
     def test_seeded_health_data_is_visible_in_real_read_only_flow(self) -> None:
         self.run_command()
-        person = Person.objects.get(notes__contains="stemma-demo:restricted")
+        person = Person.objects.get(biography="stemma-demo:restricted")
         actor = get_user_model().objects.create_user(username="health-reader")
         actor.user_permissions.add(
             Permission.objects.get(
