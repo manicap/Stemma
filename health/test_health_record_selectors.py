@@ -32,6 +32,7 @@ class HealthRecordSelectorApiTests(SimpleTestCase):
                 "get_visible_health_records",
                 "list_archived_health_records_for_management",
                 "list_soft_deleted_health_records_for_management",
+                "list_soft_deleted_health_records_for_trash",
             ),
         )
 

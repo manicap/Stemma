@@ -29,6 +29,7 @@ from .selectors import (
     get_visible_health_records,
     list_archived_health_records_for_management,
     list_soft_deleted_health_records_for_management,
+    list_soft_deleted_health_records_for_trash,
 )
 from .services import (
     HealthRecordInput,
@@ -53,6 +54,7 @@ __all__ = (
     "list_health_records",
     "list_health_record_sources",
     "list_soft_deleted_health_records",
+    "list_trashed_health_records",
     "restore_archived_health_record",
     "restore_soft_deleted_health_record",
     "soft_delete_health_record",
@@ -318,3 +320,12 @@ def get_health_record_detail(
         health_record_id=health_record_id,
         actor=actor,
     )
+
+
+def list_trashed_health_records(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> QuerySet[HealthRecord]:
+    """Vrať smazané záznamy, které actor smí vidět v osobním Koši."""
+
+    return list_soft_deleted_health_records_for_trash(actor=actor)

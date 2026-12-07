@@ -1,5 +1,16 @@
 # Historie změn dokumentace
 
+## Verze 1.31 – 7. 12. 2026
+
+- `12` 0.12 (doplněk A k ACP-011), `06` 1.08 (bod 216, uzavřen dluh dvou
+  košů), `02` 0.79, `04` 0.55, `00_README` 0.84: smazané zdravotní záznamy
+  v osobním Koši, bez trvalého smazání,
+- zrušeny `/osoby/<id>/zdravi/kos/` a
+  `/osoby/<id>/zdravi/<id>/obnovit-odstraneny/`,
+- bez modelu, migrace a oprávnění.
+
+
+
 ## Verze 1.30 – 7. 12. 2026
 
 - `02` 0.78, `06` 1.07 (bod 215), `10` 0.33, `04` 0.54, `00_README` 0.83:

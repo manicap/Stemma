@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.78
+**Verze:** 0.79
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 7. 12. 2026
 
@@ -609,6 +609,15 @@ odpojovaných příloh a zdrojů. Vede-li na položku napojení, které uživate
 nesmí vidět, položka zůstane v Koši s hláškou „Položku nelze trvale smazat,
 protože je napojena na materiály, ke kterým nemáte přístup.“ bez počtu a
 druhu; platí to i pro admina Koše a pro vysypání.
+**Zdravotní záznamy v Koši.** Koš ukazuje i smazané zdravotní záznamy (typ,
+osoba, datum, důvod a čas smazání, u admina „Smazal“). Vidí je jen ten, kdo je
+smazal, a admin Koše, oba s `health.delete_healthrecord` a Health content
+policy; záznam bez `deleted_by` jen admin. Jediná akce je **Obnovit**; trvalé
+smazání neexistuje („Zdravotní záznam nelze trvale smazat.“). Vysypání je
+přeskočí a hláška je uvede zvlášť; „Vysypat můj koš (N)“ počítá jen položky,
+které lze smazat. Odkaz Koš v navigaci vidí i uživatel jen s
+`health.delete_healthrecord`.
+
 Nezahrnuto: Koš osob, příloh a zdrojů, automatický úklid po lhůtě a hromadný
 výběr položek.
 
@@ -1064,9 +1073,10 @@ zatím implementována není.
 Archivní URL jsou `/osoby/<person_id>/zdravi/archiv/`,
 `/osoby/<person_id>/zdravi/<health_record_id>/archivovat/` a
 `/osoby/<person_id>/zdravi/<health_record_id>/obnovit/`. Deletion-management
-URL jsou `/osoby/<person_id>/zdravi/kos/`,
-`/osoby/<person_id>/zdravi/<health_record_id>/odstranit/` a
-`/osoby/<person_id>/zdravi/<health_record_id>/obnovit-odstraneny/`.
+URL je `/osoby/<person_id>/zdravi/<health_record_id>/odstranit/`. Smazané
+záznamy se spravují v osobním Koši `/kos/` (doplněk A k ACP-011); karta Zdraví
+na něj odkazuje textem „Smazané zdravotní záznamy najdete v Koši“. Samostatný
+seznam u osoby a URL obnovy u osoby byly zrušeny.
 
 ## 13. Hrobová místa
 

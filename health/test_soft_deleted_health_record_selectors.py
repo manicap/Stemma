@@ -55,6 +55,10 @@ class SoftDeletedHealthRecordManagementSelectorTests(TestCase):
             ("health", "delete_healthrecord"),
             ("accounts", "view_restricted_content"),
         )
+        # Doplněk A k ACP-011: smazané záznamy vidí ten, kdo je smazal.
+        HealthRecord.objects.filter(deleted_at__isnull=False).update(
+            deleted_by=self.actor
+        )
 
     def record(self, title: str, **values: object) -> HealthRecord:
         return HealthRecord.objects.create(

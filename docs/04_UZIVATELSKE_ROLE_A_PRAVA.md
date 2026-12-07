@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.54
+**Verze:** 0.55
 **Stav:** pracovní návrh  
 **Datum revize:** 7. 12. 2026
 
@@ -621,7 +621,7 @@ Do Koše smí položku přesunout jen její autor (`created_by`) a admin Koše; 
 
 Pojistka: `manage.py check --deploy` vrací chybu `common.E001`, pokud je `DEBUG` vypnuté a dočasný seznam admina Koše není prázdný.
 
-Známý dluh: Koš zdravotních záznamů má vlastní logiku odlišnou od tohoto Koše; sjednocení je samostatný budoucí návrh ke schválení (zasahuje do policy zdravotních záznamů).
+Zdravotní záznamy (doplněk A k ACP-011): smazaný záznam vidí a obnoví v Koši jen ten, kdo ho smazal, a admin Koše; oba musí mít `health.delete_healthrecord` a projít Health content policy. Záznam bez `deleted_by` jen admin. Trvalé smazání zdravotního záznamu neexistuje. Odkaz Koš vidí i uživatel jen s `health.delete_healthrecord`; Čtenář a anonym dostanou 404.
 
 **DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.**
 

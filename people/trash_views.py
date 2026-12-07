@@ -12,6 +12,8 @@ from django.views.decorators.http import (
 
 from common.text import czech_plural
 from events.models import Event
+from health.models import HealthRecord
+from health.use_cases import restore_soft_deleted_health_record
 from events.use_cases import (
     purge_trashed_life_event,
     restore_trashed_life_event,
@@ -19,9 +21,10 @@ from events.use_cases import (
 
 from materials.selectors import PURGE_BLOCKED_MESSAGE
 
-from .models import Relationship
+from .models import Person, Relationship
 from .trash import (
     TRASH_KIND_EVENT,
+    TRASH_KIND_HEALTH,
     TRASH_KIND_RELATIONSHIP,
     TrashItem,
     empty_own_trash,
@@ -37,6 +40,13 @@ from .use_cases import (
 _KIND_SLUGS = {
     "udalost": TRASH_KIND_EVENT,
     "vazba": TRASH_KIND_RELATIONSHIP,
+    "zdravotni-zaznam": TRASH_KIND_HEALTH,
+}
+# Zdravotní záznam trvalé smazání nemá (ACP-011, doplněk A).
+_PURGE_KIND_SLUGS = {
+    slug: kind
+    for slug, kind in _KIND_SLUGS.items()
+    if kind != TRASH_KIND_HEALTH
 }
 
 
@@ -51,8 +61,14 @@ def _access_or_404(request: HttpRequest):
     return access
 
 
-def _item_or_404(request: HttpRequest, kind_slug: str, pk: int) -> TrashItem:
-    kind = _KIND_SLUGS.get(kind_slug)
+def _item_or_404(
+    request: HttpRequest,
+    kind_slug: str,
+    pk: int,
+    *,
+    kinds: dict[str, str] = _KIND_SLUGS,
+) -> TrashItem:
+    kind = kinds.get(kind_slug)
     if kind is None:
         raise Http404("Položka nebyla nalezena.")
     _access_or_404(request)
@@ -69,7 +85,12 @@ def _render_list(
 ) -> HttpResponse:
     access = _access_or_404(request)
     items = get_trash_items(actor=request.user)
-    own_count = sum(1 for item in items if item.is_own)
+    # Tlačítko vysypání počítá jen položky, které lze opravdu smazat.
+    own_count = sum(
+        1
+        for item in items
+        if item.is_own and item.kind != TRASH_KIND_HEALTH
+    )
     return render(
         request,
         "people/trash.html",
@@ -101,12 +122,24 @@ def trash_restore(
     try:
         if item.kind == TRASH_KIND_EVENT:
             restore_trashed_life_event(event=item.object, actor=request.user)
+        elif item.kind == TRASH_KIND_HEALTH:
+            restore_soft_deleted_health_record(
+                health_record=item.object,
+                person=item.object.person,
+                actor=request.user,
+            )
         else:
             restore_trashed_person_relationship(
                 relationship=item.object,
                 actor=request.user,
             )
-    except (Event.DoesNotExist, Relationship.DoesNotExist, PermissionDenied) as exc:
+    except (
+        Event.DoesNotExist,
+        Relationship.DoesNotExist,
+        HealthRecord.DoesNotExist,
+        Person.DoesNotExist,
+        PermissionDenied,
+    ) as exc:
         raise Http404("Položka nebyla nalezena.") from exc
     except ValidationError as error:
         return _render_list(request, errors=_error_messages(error))
@@ -136,9 +169,19 @@ def disconnect_message(attachments: int, sources: int) -> str:
     )
 
 
-def empty_trash_message(purged: int, kept: int) -> str:
+def empty_trash_message(purged: int, kept: int, health: int = 0) -> str:
     """Česká hláška o výsledku vysypání koše (správné skloňování)."""
 
+    message = _empty_trash_result(purged, kept)
+    if health:
+        message += (
+            f" Zdravotní záznamy ({health}) v koši zůstávají, nelze je "
+            "trvale smazat."
+        )
+    return message
+
+
+def _empty_trash_result(purged: int, kept: int) -> str:
     if not purged and not kept:
         return "V koši nebylo nic ke smazání."
     if not kept:
@@ -176,7 +219,7 @@ def trash_purge(
 ) -> HttpResponse:
     """Potvrď a proveď trvalé smazání jedné položky z koše."""
 
-    item = _item_or_404(request, kind, pk)
+    item = _item_or_404(request, kind, pk, kinds=_PURGE_KIND_SLUGS)
     errors: list[str] = []
     if item.purge_blocked:
         # Server odmítne smazání i při přímém POST; stav se nemění.
@@ -224,12 +267,16 @@ def trash_empty(request: HttpRequest) -> HttpResponse:
     """Potvrď a proveď vysypání vlastního koše (i pro admina jen vlastní)."""
 
     _access_or_404(request)
-    own_items = get_trash_items(
-        actor=request.user, own_only=True, identities=False
-    )
+    own_items = [
+        item
+        for item in get_trash_items(
+            actor=request.user, own_only=True, identities=False
+        )
+        if item.kind != TRASH_KIND_HEALTH
+    ]
     if request.method == "POST":
-        purged, kept = empty_own_trash(actor=request.user)
-        messages.success(request, empty_trash_message(purged, kept))
+        purged, kept, health = empty_own_trash(actor=request.user)
+        messages.success(request, empty_trash_message(purged, kept, health))
         return redirect("trash:list")
     return render(
         request,

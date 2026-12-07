@@ -25,6 +25,7 @@ __all__ = (
     "get_visible_health_records",
     "list_archived_health_records_for_management",
     "list_soft_deleted_health_records_for_management",
+    "list_soft_deleted_health_records_for_trash",
 )
 
 
@@ -230,3 +231,30 @@ def get_soft_deleted_health_record_for_management(
         ).get(pk=health_record_id)
     except (OverflowError, TypeError, ValueError) as error:
         raise HealthRecord.DoesNotExist from error
+
+
+def list_soft_deleted_health_records_for_trash(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> QuerySet[HealthRecord]:
+    """Vrať smazané záznamy pro osobní Koš přes tutéž management hranici.
+
+    Podmínky osoby (aktivní, přístupná) i typu jsou součástí content filtru.
+    """
+
+    current_actor = require_active_actor_permission(
+        actor=actor,
+        permission="health.delete_healthrecord",
+        denial_message=(
+            "Ke správě odstraněných zdravotních záznamů nemáte oprávnění."
+        ),
+    )
+    return (
+        HealthRecord.objects.filter(
+            get_soft_deleted_health_record_management_filter(
+                actor=current_actor,
+            ),
+        )
+        .select_related("person", "record_type", "deleted_by")
+        .order_by("-deleted_at", "-pk")
+    )

@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 
 from common.choices import AccessLevel
-from common.permissions import can_view_access_level
+from common.permissions import can_view_access_level, can_view_all_trash
 
 __all__ = (
     "can_view_health_record_access",
@@ -95,9 +95,26 @@ def get_soft_deleted_health_record_management_filter(
     *,
     actor: AbstractBaseUser | AnonymousUser,
 ) -> Q:
-    """Sestav access filtr pouze pro odstraněné, nearchivované záznamy."""
+    """Sestav access filtr pouze pro odstraněné, nearchivované záznamy.
 
-    return _get_health_record_content_filter(actor=actor) & Q(
-        archived_at__isnull=True,
-        deleted_at__isnull=False,
+    Doplněk A k ACP-011: smazaný záznam vidí jen ten, kdo ho smazal
+    (``deleted_by``), a admin Koše; záznam bez ``deleted_by`` jen admin.
+    """
+
+    return (
+        _get_health_record_content_filter(actor=actor)
+        & _trash_owner_filter(actor=actor)
+        & Q(archived_at__isnull=True, deleted_at__isnull=False)
     )
+
+
+def _trash_owner_filter(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Q:
+    if can_view_all_trash(actor=actor):
+        return Q()
+    actor_id = getattr(actor, "pk", None)
+    if not getattr(actor, "is_authenticated", False) or actor_id is None:
+        return Q(pk__in=())
+    return Q(deleted_by_id=actor_id)

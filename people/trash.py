@@ -19,6 +19,8 @@ from common.permissions import can_view_access_level, can_view_all_trash
 from events.models import Event
 from events.selectors import get_trashed_life_events
 from events.use_cases import purge_trashed_life_event
+from health.models import HealthRecord
+from health.use_cases import list_trashed_health_records
 from materials.selectors import (
     get_event_purge_links,
     get_relationship_purge_links,
@@ -34,6 +36,7 @@ from .use_cases import (
 
 __all__ = (
     "TRASH_KIND_EVENT",
+    "TRASH_KIND_HEALTH",
     "TRASH_KIND_RELATIONSHIP",
     "TrashItem",
     "TrashPerson",
@@ -48,6 +51,14 @@ RELATIONSHIP_PERMISSION = "people.change_relationship"
 
 TRASH_KIND_EVENT = "event"
 TRASH_KIND_RELATIONSHIP = "relationship"
+TRASH_KIND_HEALTH = "health"
+HEALTH_PERMISSION = "health.delete_healthrecord"
+
+_KIND_SLUGS = {
+    TRASH_KIND_EVENT: "udalost",
+    TRASH_KIND_RELATIONSHIP: "vazba",
+    TRASH_KIND_HEALTH: "zdravotni-zaznam",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,11 +66,12 @@ class TrashAccess:
     actor: AbstractBaseUser
     events: bool
     relationships: bool
+    health: bool
     sees_all: bool
 
     @property
     def any(self) -> bool:
-        return self.events or self.relationships
+        return self.events or self.relationships or self.health
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +86,7 @@ class TrashPerson:
 class TrashItem:
     kind: str
     kind_label: str
-    object: Event | Relationship
+    object: Event | Relationship | HealthRecord
     title: str
     people: tuple[TrashPerson, ...]
     owner: AbstractBaseUser | None
@@ -89,7 +101,13 @@ class TrashItem:
 
     @property
     def kind_slug(self) -> str:
-        return "udalost" if self.kind == TRASH_KIND_EVENT else "vazba"
+        return _KIND_SLUGS[self.kind]
+
+    @property
+    def purgeable(self) -> bool:
+        """Zdravotní záznam nelze trvale smazat (ACP-011, doplněk A)."""
+
+        return self.kind != TRASH_KIND_HEALTH and not self.purge_blocked
 
     @property
     def deleted_at(self):
@@ -127,6 +145,7 @@ def trash_access(
         actor=current_actor,
         events=current_actor.has_perm(EVENT_PERMISSION),
         relationships=current_actor.has_perm(RELATIONSHIP_PERMISSION),
+        health=current_actor.has_perm(HEALTH_PERMISSION),
         sees_all=can_view_all_trash(actor=current_actor),
     )
     return access if access.any else None
@@ -251,6 +270,39 @@ def _relationship_items(
     return items
 
 
+def _health_items(
+    access: TrashAccess,
+    *,
+    own_only: bool,
+    suffixes: dict[int, str],
+) -> list[TrashItem]:
+    queryset = list_trashed_health_records(actor=access.actor)
+    if own_only:
+        queryset = queryset.filter(deleted_by=access.actor)
+    items = []
+    for record in queryset:
+        title = record.record_type.name
+        if record.title:
+            title = f"{title}: {record.title}"
+        items.append(
+            TrashItem(
+                kind=TRASH_KIND_HEALTH,
+                kind_label="Zdravotní záznam",
+                object=record,
+                title=title,
+                people=(
+                    TrashPerson(
+                        record.person,
+                        suffixes.get(record.person.pk, ""),
+                    ),
+                ),
+                owner=record.deleted_by,
+                is_own=record.deleted_by_id == access.actor.pk,
+            )
+        )
+    return items
+
+
 def get_trash_items(
     *,
     actor: AbstractBaseUser | AnonymousUser,
@@ -278,6 +330,10 @@ def get_trash_items(
         items.extend(
             _relationship_items(access, own_only=own_only, suffixes=suffixes)
         )
+    if access.health:
+        items.extend(
+            _health_items(access, own_only=own_only, suffixes=suffixes)
+        )
     items.sort(key=lambda item: (item.deleted_at, item.pk), reverse=True)
     return items
 
@@ -299,17 +355,23 @@ def get_trash_item(
 def empty_own_trash(
     *,
     actor: AbstractBaseUser | AnonymousUser,
-) -> tuple[int, int]:
-    """Trvale smaž vše, co actor sám smazal; vrať (smazáno, nelze smazat).
+) -> tuple[int, int, int]:
+    """Trvale smaž vše, co actor sám smazal.
 
-    Každá položka se maže ve vlastní transakci (use-case). Položky napojené
-    na materiály, ke kterým actor nemá přístup, i ty, které se smazat
-    nepodaří, zůstanou v koši a ostatní se smažou. Koše ostatních uživatelů se nedotkne ani admin.
+    Vrátí (smazáno, ponecháno, zdravotní záznamy). Každá položka se maže ve
+    vlastní transakci (use-case). Položky napojené na materiály, ke kterým
+    actor nemá přístup, i ty, které se smazat nepodaří, zůstanou v koši.
+    Zdravotní záznamy se nemažou nikdy a počítají se zvlášť. Koše ostatních
+    uživatelů se nedotkne ani admin.
     """
 
     purged = 0
     failed = 0
+    health = 0
     for item in get_trash_items(actor=actor, own_only=True, identities=False):
+        if item.kind == TRASH_KIND_HEALTH:
+            health += 1
+            continue
         if item.purge_blocked:
             failed += 1
             continue
@@ -325,4 +387,4 @@ def empty_own_trash(
             failed += 1
         else:
             purged += 1
-    return purged, failed
+    return purged, failed, health

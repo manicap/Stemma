@@ -32,10 +32,6 @@ class HealthRecordSoftDeleteForm(forms.Form):
     )
 
 
-class HealthRecordRestoreSoftDeletedForm(forms.Form):
-    """Prázdný potvrzovací formulář obnovy odstraněného záznamu."""
-
-
 class HealthRecordForm(forms.ModelForm):
     """HTTP validation for the user-editable HealthRecord snapshot."""
 

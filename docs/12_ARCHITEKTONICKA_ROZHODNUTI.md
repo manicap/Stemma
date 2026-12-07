@@ -1,7 +1,7 @@
 # Architektonická rozhodnutí
 
 **Dokument:** 12  
-**Verze:** 0.11
+**Verze:** 0.12
 **Stav:** platný registr rozhodnutí  
 **Datum vytvoření:** 15. 7. 2026  
 **Datum revize:** 7. 12. 2026
@@ -599,6 +599,16 @@ součástí tohoto řezu.
   zůstávají samostatným pozdějším transportním/UI rozhodnutím,
 - ACP-010 zůstává autoritou pro archive/restore archived; ACP-011 nahrazuje jen
   jeho odklad soft-delete a případné obnovy.
+
+### Doplněk A (2026-12): Zdravotní záznamy v osobním Koši.
+
+Měkce odstraněné zdravotní záznamy se spravují v osobním Koši (/kos/). Smazaný záznam smí v Koši
+vidět a obnovit jen actor, který ho smazal (deleted_by), a admin Koše (can_view_all_trash). Oba
+musí zároveň splnit všechny dosavadní podmínky ACP-011 (health.delete_healthrecord, centrální actor
+a Health content policy, aktivní a přístupná osoba, aktivní typ). Ostatní ustanovení ACP-011 platí
+beze změny: smazání jen z ACTIVE, povinný důvod, žádný hard delete. Koš proto u zdravotních záznamů
+nenabízí trvalé smazání a vysypání je přeskakuje. Záznam s deleted_by = NULL smí vidět a obnovit
+jen admin Koše.
 
 ---
 

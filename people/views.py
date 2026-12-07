@@ -53,7 +53,6 @@ from health.forms import (
     HealthRecordArchiveForm,
     HealthRecordForm,
     HealthRecordRestoreForm,
-    HealthRecordRestoreSoftDeletedForm,
     HealthRecordSoftDeleteForm,
 )
 from health.models import HealthRecord
@@ -63,15 +62,12 @@ from health.use_cases import (
     archive_health_record,
     create_health_record,
     get_archived_health_record_for_management,
-    get_soft_deleted_health_record_for_management,
     get_health_record_detail,
     list_archived_health_records,
     list_health_record_attachments,
     list_health_record_sources,
     list_health_records,
-    list_soft_deleted_health_records,
     restore_archived_health_record,
-    restore_soft_deleted_health_record,
     soft_delete_health_record,
     update_health_record,
 )
@@ -2343,33 +2339,6 @@ def person_health_archive(
 
 
 @require_GET
-def person_health_deleted(
-    request: HttpRequest,
-    person_id: int,
-) -> HttpResponse:
-    """Zobraz bezpečný management seznam odstraněných health záznamů."""
-
-    presentations, presentation = _visible_person_page(request, person_id)
-    try:
-        deleted_records = list_soft_deleted_health_records(
-            person=presentation.person,
-            actor=request.user,
-        )
-    except Person.DoesNotExist as exc:
-        raise Http404("Osoba nebyla nalezena.") from exc
-    return _render_person_content(
-        request,
-        presentations=presentations,
-        presentation=presentation,
-        template_name="people/partials/person_health_deleted.html",
-        context={
-            "active_person_tab": "health",
-            "deleted_health_records": deleted_records,
-        },
-    )
-
-
-@require_GET
 def person_health_record_detail(
     request: HttpRequest,
     person_id: int,
@@ -2466,22 +2435,6 @@ def _archived_health_record_or_404(
         raise Http404("Zdravotní záznam nebyl nalezen.") from exc
 
 
-def _soft_deleted_health_record_or_404(
-    request: HttpRequest,
-    *,
-    person: Person,
-    health_record_id: int,
-) -> HealthRecord:
-    try:
-        return get_soft_deleted_health_record_for_management(
-            health_record_id=health_record_id,
-            person=person,
-            actor=request.user,
-        )
-    except (Person.DoesNotExist, HealthRecord.DoesNotExist) as exc:
-        raise Http404("Zdravotní záznam nebyl nalezen.") from exc
-
-
 def _render_health_lifecycle_confirmation(
     request: HttpRequest,
     *,
@@ -2492,7 +2445,6 @@ def _render_health_lifecycle_confirmation(
         HealthRecordArchiveForm
         | HealthRecordRestoreForm
         | HealthRecordSoftDeleteForm
-        | HealthRecordRestoreSoftDeletedForm
     ),
     mode: str,
 ) -> HttpResponse:
@@ -2502,9 +2454,6 @@ def _render_health_lifecycle_confirmation(
         "restore": "people/partials/health_record_restore_confirm.html",
         "soft_delete": (
             "people/partials/health_record_soft_delete_confirm.html"
-        ),
-        "restore_soft_deleted": (
-            "people/partials/health_record_restore_soft_deleted_confirm.html"
         ),
     }
     return _render_person_content(
@@ -2709,63 +2658,6 @@ def person_health_record_soft_delete(
         health_record=health_record,
         form=form,
         mode="soft_delete",
-    )
-
-
-@require_http_methods(["GET", "POST"])
-def person_health_record_restore_soft_deleted(
-    request: HttpRequest,
-    person_id: int,
-    health_record_id: int,
-) -> HttpResponse:
-    """Potvrď a proveď obnovení odstraněného health záznamu."""
-
-    presentations, presentation = _visible_person_page(request, person_id)
-    health_record = _soft_deleted_health_record_or_404(
-        request,
-        person=presentation.person,
-        health_record_id=health_record_id,
-    )
-    form = HealthRecordRestoreSoftDeletedForm(
-        request.POST if request.method == "POST" else None
-    )
-    if request.method == "POST" and form.is_valid():
-        try:
-            restored_record = restore_soft_deleted_health_record(
-                health_record=health_record,
-                person=presentation.person,
-                actor=request.user,
-            )
-        except (Person.DoesNotExist, HealthRecord.DoesNotExist) as exc:
-            raise Http404("Zdravotní záznam nebyl nalezen.") from exc
-        except ValidationError as error:
-            _add_service_errors(form, error)
-        else:
-            if request.headers.get("HX-Request") == "true":
-                response = _render_health_record_detail(
-                    request,
-                    presentations=presentations,
-                    presentation=presentation,
-                    health_record=restored_record,
-                )
-                response["HX-Push-Url"] = reverse(
-                    "people:health-record-detail",
-                    args=(presentation.person.pk, restored_record.pk),
-                )
-                return response
-            messages.success(request, "Zdravotní záznam byl obnoven.")
-            return redirect(
-                "people:health-record-detail",
-                person_id=presentation.person.pk,
-                health_record_id=restored_record.pk,
-            )
-    return _render_health_lifecycle_confirmation(
-        request,
-        presentations=presentations,
-        presentation=presentation,
-        health_record=health_record,
-        form=form,
-        mode="restore_soft_deleted",
     )
 
 

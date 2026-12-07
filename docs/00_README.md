@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.83
+**Verze dokumentace:** 0.84
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 7. 12. 2026
 
@@ -62,6 +62,9 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   Materials událostí zůstávají mimo tento řez.
 
 ## Stav verze 0.82
+
+Verze 0.84 přesouvá smazané zdravotní záznamy do osobního Koše (bod 216
+v dokumentu 06, doplněk A k ACP-011); seznam smazaných u osoby je zrušen.
 
 Verze 0.83 mění trvalé smazání z Koše (bod 215 v dokumentu 06): události a
 vazby se odpojí od příloh a zdrojů; blokují jen napojení, ke kterým uživatel
@@ -126,8 +129,7 @@ Verze 0.79 upravuje osobní Koš (bod 213 v dokumentu 06):
 - vysypání maže položky po jedné; položky s přílohami nebo zdroji zůstanou
   v Koši s poznámkou, hláška uvede počty,
 - admin vidí, kdo položku smazal; osoby v Koši mají jednotnou identifikaci,
-- známý dluh: Koš zdravotních záznamů má vlastní logiku; sjednocení je
-  samostatný budoucí návrh ke schválení.
+- zdravotní záznamy jsou od verze 0.84 v témže Koši (bod 216).
 
 ## Stav verze 0.78
 

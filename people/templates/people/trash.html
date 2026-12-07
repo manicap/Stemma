@@ -40,16 +40,16 @@
               {% for entry in item.people %}<a href="{% url 'people:detail' entry.person.pk %}">{{ entry.person.first_name }} {{ entry.person.last_name }}{{ entry.suffix }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
             </p>
           {% endif %}
-          <p class="health-record-date">{% include "people/partials/event_date.html" with event=item.object %}</p>
+          <p class="health-record-date">{% if item.kind == "health" %}{% include "people/partials/health_record_date.html" with health_record=item.object %}{% else %}{% include "people/partials/event_date.html" with event=item.object %}{% endif %}</p>
           {% if item.deletion_reason %}<p>Důvod smazání: {{ item.deletion_reason }}</p>{% endif %}
           <p class="muted-copy">Smazáno {{ item.deleted_at|date:"j. n. Y H:i" }}{% if trash_sees_all and item.owner %} · Smazal: {{ item.owner.get_full_name|default:item.owner.get_username }}{% endif %}</p>
-          {% if item.purge_blocked %}<p class="muted-copy">Položku nelze trvale smazat, protože je napojena na materiály, ke kterým nemáte přístup.</p>{% endif %}
+          {% if item.kind == "health" %}<p class="muted-copy">Zdravotní záznam nelze trvale smazat.</p>{% elif item.purge_blocked %}<p class="muted-copy">Položku nelze trvale smazat, protože je napojena na materiály, ke kterým nemáte přístup.</p>{% endif %}
           <div class="form-actions">
             <form method="post" action="{% url 'trash:restore' item.kind_slug item.pk %}">
               {% csrf_token %}
               <button class="secondary-button" type="submit">Obnovit</button>
             </form>
-            {% if not item.purge_blocked %}<a class="secondary-button" href="{% url 'trash:purge' item.kind_slug item.pk %}">Smazat trvale</a>{% endif %}
+            {% if item.purgeable %}<a class="secondary-button" href="{% url 'trash:purge' item.kind_slug item.pk %}">Smazat trvale</a>{% endif %}
           </div>
         </article>
       {% endfor %}

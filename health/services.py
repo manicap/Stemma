@@ -26,6 +26,7 @@ from .models import HealthRecord, HealthRecordType
 from .permissions import (
     can_view_health_record_access,
     get_health_record_visibility_filter,
+    get_soft_deleted_health_record_management_filter,
 )
 
 __all__ = (
@@ -498,6 +499,14 @@ def restore_soft_deleted_health_record(
                 "Obnovit lze pouze měkce odstraněný zdravotní záznam.",
                 "health_record_not_soft_deleted",
             )
+        if not HealthRecord.objects.filter(
+            get_soft_deleted_health_record_management_filter(
+                actor=current_actor,
+            ),
+            pk=candidate.pk,
+        ).exists():
+            # Cizí smazaný záznam se chová jako neexistující (ACP-011).
+            raise HealthRecord.DoesNotExist
 
         candidate.deleted_at = None
         candidate.deleted_by = None

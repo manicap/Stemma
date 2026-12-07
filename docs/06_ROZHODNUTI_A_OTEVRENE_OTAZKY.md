@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.07
+**Verze:** 1.08
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 7. 12. 2026
 
@@ -428,6 +428,16 @@ vazby ani cíle viditelnost neovlivňuje; (3) rozhoduje stav po získání zámk
 (4) odpojení je součástí autorizovaného trvalého smazání, nové oprávnění
 nevzniká. Bez modelu a migrace.
 
+216. Zdravotní záznamy v osobním Koši. Rozhodnutí majitele projektu
+(prosinec 2026): schválen doplněk A k ACP-011 (dokument 12). Smazané
+zdravotní záznamy jsou v `/kos/`; vidí a obnoví je jen ten, kdo je smazal, a
+admin Koše, oba při splnění všech podmínek ACP-011; záznam bez `deleted_by`
+jen admin. Pravidlo je součástí jediné management hranice
+(`get_soft_deleted_health_record_management_filter`), kterou používá Koš i
+služba obnovy. Trvalé smazání neexistuje, vysypání záznamy přeskakuje.
+Seznam smazaných u osoby a jeho URL obnovy jsou zrušeny. Uzavírá známý dluh
+o dvou koších. Bez modelu, migrace a permission.
+
 ## 2. Otevřené otázky
 
 ### Rozpracované řezy
@@ -451,10 +461,7 @@ nevzniká. Bez modelu a migrace.
 
 ### Známý dluh
 
-- Koš zdravotních záznamů (vázaný na osobu) má vlastní logiku odlišnou od
-  osobního Koše událostí a vazeb (`/kos/`). Sjednocení je samostatný budoucí
-  návrh ke schválení, protože zasahuje do policy zdravotních záznamů; do
-  té doby zůstávají koše odlišné.
+- Uzavřeno bodem 216: zdravotní záznamy jsou v osobním Koši (`/kos/`).
 
 ### Implementace a provoz
 

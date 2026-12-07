@@ -44,6 +44,7 @@ class HealthRecordUseCaseApiTests(SimpleTestCase):
                 "list_health_records",
                 "list_health_record_sources",
                 "list_soft_deleted_health_records",
+                "list_trashed_health_records",
                 "restore_archived_health_record",
                 "restore_soft_deleted_health_record",
                 "soft_delete_health_record",
