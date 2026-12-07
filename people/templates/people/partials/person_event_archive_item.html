@@ -1,0 +1,10 @@
+          <article class="related-card">
+            {% if event.title %}<small class="health-record-type">{{ event.event_type.name }}</small>{% endif %}
+            <strong>{% if event.title %}{{ event.title }}{% else %}{{ event.event_type.name }}{% endif %}</strong>
+            <p class="health-record-date">{% include "people/partials/event_date.html" %}</p>
+            {% if event.presentation_place_name %}<p>{{ event.presentation_place_name }}</p>{% endif %}
+            {% if event.archive_reason %}<p>Důvod archivace: {{ event.archive_reason }}</p>{% endif %}
+            <p class="muted-copy">Archivováno {{ event.archived_at|date:"j. n. Y" }}</p>
+            <a class="secondary-button" data-person-browser-link href="{% url 'people:event-restore' selected_person.pk event.pk %}{{ item_query_suffix }}" hx-get="{% url 'people:event-restore' selected_person.pk event.pk %}{{ item_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Obnovit</a>
+            {% if event.can_trash %}<a class="secondary-button" data-person-browser-link href="{% url 'people:event-trash' selected_person.pk event.pk %}{{ item_query_suffix }}" hx-get="{% url 'people:event-trash' selected_person.pk event.pk %}{{ item_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>{% endif %}
+          </article>

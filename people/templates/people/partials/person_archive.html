@@ -1,0 +1,42 @@
+<article class="person-detail">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <section class="person-overview" aria-labelledby="person-archive-heading">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Osoba</p>
+        <h3 id="person-archive-heading">Archiv</h3>
+      </div>
+    </div>
+    <p class="muted-copy">Archiv uchovává události a vazby, které už nepatří k aktuálnímu pohledu na osobu.</p>
+    {% if person_archive_message %}<p class="success-message" role="status">{{ person_archive_message }}</p>{% endif %}
+    {% if show_archived_events %}
+      <section aria-labelledby="archive-events-heading">
+        <h4 id="archive-events-heading">Archivované události ({{ archived_events|length }})</h4>
+        {% if archived_events %}
+          <div class="related-list">
+            {% for event in archived_events %}
+              {% include "people/partials/person_event_archive_item.html" %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Žádné archivované události</p>
+        {% endif %}
+      </section>
+    {% endif %}
+    {% if show_archived_relationships %}
+      <section aria-labelledby="archive-relationships-heading">
+        <h4 id="archive-relationships-heading">Archivované vztahy ({{ archived_relationships|length }})</h4>
+        {% if archived_relationships %}
+          <div class="related-list">
+            {% for entry in archived_relationships %}
+              {% include "people/partials/person_relationship_archive_item.html" %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">Žádné archivované vztahy</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </section>
+</article>

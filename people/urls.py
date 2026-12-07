@@ -33,6 +33,11 @@ urlpatterns = [
         name="pdf-export",
     ),
     path(
+        "<int:person_id>/archiv/",
+        views.person_archive,
+        name="archive",
+    ),
+    path(
         "<int:person_id>/vztahy/",
         views.person_relationships,
         name="relationships",

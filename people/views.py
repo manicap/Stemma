@@ -169,6 +169,12 @@ def _shell_context(
         "person_browser_query": _person_browser_query(browser),
         "person_browser_query_suffix": _person_browser_query_suffix(browser),
         "selected_person": selected_person,
+        # Volá šablona jen tam, kde se vykresluje hlavička osoby.
+        "person_archive_count": (
+            (lambda: _person_archive_count(request, selected_person))
+            if selected_person is not None
+            else None
+        ),
         "can_add_person": (
             _current_actor_with_permission(request, "people.add_person")
             is not None
@@ -179,6 +185,61 @@ def _shell_context(
             else None
         ),
     }
+
+
+def _person_archive_count(
+    request: HttpRequest,
+    person: Person,
+) -> int | None:
+    """Počet viditelných archivovaných položek; ``None`` bez přístupu."""
+
+    counts = []
+    try:
+        counts.append(
+            get_archived_person_events(
+                person=person,
+                actor=request.user,
+            ).count()
+        )
+    except (PermissionDenied, Person.DoesNotExist):
+        pass
+    try:
+        counts.append(
+            len(
+                get_archived_person_relationships(
+                    person=person,
+                    actor=request.user,
+                )
+            )
+        )
+    except (PermissionDenied, Person.DoesNotExist):
+        pass
+    return sum(counts) if counts else None
+
+
+def _archive_return_url(request: HttpRequest, person_id: int) -> str | None:
+    """Souhrnný archiv, pokud odtud akce přišla.
+
+    Jediný povolený cíl návratu je souhrnný archiv téže osoby (přesná shoda),
+    takže parametr ``next`` nemůže přesměrovat jinam.
+    """
+
+    allowed = reverse("people:archive", args=(person_id,))
+    requested = request.POST.get("next") or request.GET.get("next")
+    return allowed if requested == allowed else None
+
+
+def _archive_item_query_suffix(
+    request: HttpRequest,
+    *,
+    return_url: str | None = None,
+) -> str:
+    query = _person_browser_query(_person_browser(request))
+    if return_url:
+        parts = [query] if query else []
+        parts.append(urlencode({"next": return_url}))
+        query = "&".join(parts)
+    return f"?{query}" if query else ""
 
 
 def _counterpart_option_label(item) -> str:
@@ -692,13 +753,12 @@ def _relationship_kind_label(relationship: Relationship, person_id: int) -> str:
     return "Dítě" if relationship.person_a_id == person_id else "Rodič"
 
 
-def _render_relationship_archive(
+def _archived_relationship_entries(
     request: HttpRequest,
     *,
-    presentations: tuple[PersonPresentation, ...],
-    presentation: PersonPresentation,
-    message: str | None = None,
-) -> HttpResponse:
+    person: Person,
+    item_query_suffix: str,
+) -> list[dict[str, object]]:
     query_suffix = _person_browser_query_suffix(_person_browser(request))
     detail_person_ids = {
         item.person.pk
@@ -706,7 +766,7 @@ def _render_relationship_archive(
     }
     identity_suffixes = _identity_suffixes(request)
     trash_admin = can_view_all_trash(actor=request.user)
-    items = [
+    return [
         {
             "item": item,
             "can_trash": can_trash_item(
@@ -717,9 +777,14 @@ def _render_relationship_archive(
             "identity_suffix": identity_suffixes.get(item.counterpart.pk, ""),
             "restore_url": reverse(
                 "people:relationship-restore",
-                args=(presentation.person.pk, item.relationship.pk),
+                args=(person.pk, item.relationship.pk),
             )
-            + query_suffix,
+            + item_query_suffix,
+            "trash_url": reverse(
+                "people:relationship-trash",
+                args=(person.pk, item.relationship.pk),
+            )
+            + item_query_suffix,
             "detail_url": (
                 reverse("people:detail", args=(item.counterpart.pk,))
                 + query_suffix
@@ -728,10 +793,19 @@ def _render_relationship_archive(
             ),
         }
         for item in get_archived_person_relationships(
-            person=presentation.person,
+            person=person,
             actor=request.user,
         )
     ]
+
+
+def _render_relationship_archive(
+    request: HttpRequest,
+    *,
+    presentations: tuple[PersonPresentation, ...],
+    presentation: PersonPresentation,
+    message: str | None = None,
+) -> HttpResponse:
     return _render_person_content(
         request,
         presentations=presentations,
@@ -739,7 +813,11 @@ def _render_relationship_archive(
         template_name="people/partials/person_relationship_archive.html",
         context={
             "active_person_tab": "relationships",
-            "archived_relationships": items,
+            "archived_relationships": _archived_relationship_entries(
+                request,
+                person=presentation.person,
+                item_query_suffix=_archive_item_query_suffix(request),
+            ),
             "relationship_archive_message": message,
         },
     )
@@ -770,6 +848,14 @@ def _relationship_lifecycle_done(
     message: str,
     to_archive: bool,
 ) -> HttpResponse:
+    return_url = _archive_return_url(request, person_id)
+    if return_url:
+        return _archive_action_done(
+            request,
+            person_id=person_id,
+            message=message,
+            return_url=return_url,
+        )
     presentations, presentation = _refreshed_person_page(
         request,
         person_id=person_id,
@@ -839,6 +925,7 @@ def _render_relationship_lifecycle_confirmation(
                 relationship.relationship_type.code == "biological_parent"
             ),
             "relationship_lifecycle_form": form,
+            "archive_return_url": _archive_return_url(request, person_id),
         },
     )
 
@@ -1407,6 +1494,7 @@ def _event_archive_context(
     *,
     person: Person,
     message: str | None = None,
+    return_url: str | None = None,
 ) -> dict[str, object]:
     archived_events = list(
         get_archived_person_events(person=person, actor=request.user)
@@ -1422,6 +1510,10 @@ def _event_archive_context(
         "active_person_tab": "events",
         "archived_events": archived_events,
         "event_archive_message": message,
+        "item_query_suffix": _archive_item_query_suffix(
+            request,
+            return_url=return_url,
+        ),
     }
 
 
@@ -1450,6 +1542,109 @@ def _render_event_archive(
     )
 
 
+def _render_person_archive(
+    request: HttpRequest,
+    *,
+    presentations: tuple[PersonPresentation, ...],
+    presentation: PersonPresentation,
+    message: str | None = None,
+    include_browser_oob: bool = False,
+) -> HttpResponse:
+    """Obě sekce z existujících selektorů; bez přístupu k oběma 404."""
+
+    person = presentation.person
+    return_url = reverse("people:archive", args=(person.pk,))
+    context: dict[str, object] = {
+        "active_person_tab": "archive",
+        "person_archive_message": message,
+        "show_archived_events": False,
+        "show_archived_relationships": False,
+    }
+    try:
+        events = _event_archive_context(
+            request,
+            person=person,
+            return_url=return_url,
+        )
+    except (PermissionDenied, Person.DoesNotExist):
+        pass
+    else:
+        context |= {
+            "show_archived_events": True,
+            "archived_events": events["archived_events"],
+            "item_query_suffix": events["item_query_suffix"],
+        }
+    try:
+        context["archived_relationships"] = _archived_relationship_entries(
+            request,
+            person=person,
+            item_query_suffix=_archive_item_query_suffix(
+                request,
+                return_url=return_url,
+            ),
+        )
+    except (PermissionDenied, Person.DoesNotExist):
+        pass
+    else:
+        context["show_archived_relationships"] = True
+    if not (
+        context["show_archived_events"]
+        or context["show_archived_relationships"]
+    ):
+        raise Http404("Archiv nebyl nalezen.")
+    return _render_person_content(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        template_name=(
+            "people/partials/person_archive_success.html"
+            if include_browser_oob
+            else "people/partials/person_archive.html"
+        ),
+        context=context,
+    )
+
+
+@require_GET
+def person_archive(request: HttpRequest, person_id: int) -> HttpResponse:
+    """Souhrnný archiv událostí a vztahů osoby."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    return _render_person_archive(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+    )
+
+
+def _archive_action_done(
+    request: HttpRequest,
+    *,
+    person_id: int,
+    message: str,
+    return_url: str,
+) -> HttpResponse:
+    presentations, presentation = _refreshed_person_page(
+        request,
+        person_id=person_id,
+    )
+    target = return_url + _person_browser_query_suffix(
+        _person_browser(request)
+    )
+    if request.headers.get("HX-Request") == "true":
+        response = _render_person_archive(
+            request,
+            presentations=presentations,
+            presentation=presentation,
+            message=message,
+            include_browser_oob=True,
+        )
+        response["HX-Push-Url"] = target
+        return response
+    messages.success(request, message)
+    return redirect(target)
+
+
 @require_GET
 def person_event_archive_list(
     request: HttpRequest,
@@ -1475,6 +1670,14 @@ def _event_lifecycle_done(
     message: str,
     to_archive: bool,
 ) -> HttpResponse:
+    return_url = _archive_return_url(request, person_id)
+    if return_url:
+        return _archive_action_done(
+            request,
+            person_id=person_id,
+            message=message,
+            return_url=return_url,
+        )
     presentations, presentation = _refreshed_person_page(
         request,
         person_id=person_id,
@@ -1531,6 +1734,10 @@ def _render_event_lifecycle_confirmation(
             "selected_event": event,
             "life_event_kind": kind,
             "event_lifecycle_form": form,
+            "archive_return_url": _archive_return_url(
+                request,
+                presentation.person.pk,
+            ),
         },
     )
 

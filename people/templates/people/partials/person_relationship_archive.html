@@ -8,25 +8,14 @@
         <p class="eyebrow">Vztahy</p>
         <h3 id="relationship-archive-heading">Archiv vztahů</h3>
       </div>
+      <a class="secondary-button" data-person-browser-link href="{% url 'people:archive' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:archive' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Celý archiv osoby</a>
     </div>
     <p class="muted-copy">Archiv uchovává vazby, které už nepatří k aktuálnímu pohledu. Archivovaná vazba je skrytá u obou osob a nevstupuje do odvozených sourozenců.</p>
     {% if relationship_archive_message %}<p class="success-message" role="status">{{ relationship_archive_message }}</p>{% endif %}
     {% if archived_relationships %}
       <div class="related-list">
         {% for entry in archived_relationships %}
-          <article class="related-card">
-            {% if entry.detail_url %}
-              <a data-person-browser-link href="{{ entry.detail_url }}" hx-get="{{ entry.detail_url }}" hx-target="#person-detail" hx-push-url="true"><strong>{{ entry.item.counterpart.first_name }} {{ entry.item.counterpart.last_name }}{{ entry.identity_suffix }}</strong></a>
-            {% else %}
-              <strong>{{ entry.item.counterpart.first_name }} {{ entry.item.counterpart.last_name }}{{ entry.identity_suffix }}</strong>
-            {% endif %}
-            <small>{{ entry.item.kind_label }}</small>
-            <p class="health-record-date">{% include "people/partials/event_date.html" with event=entry.item.relationship %}</p>
-            {% if entry.item.relationship.archive_reason %}<p>Důvod archivace: {{ entry.item.relationship.archive_reason }}</p>{% endif %}
-            <p class="muted-copy">Archivováno {{ entry.item.relationship.archived_at|date:"j. n. Y" }}</p>
-            <a class="secondary-button" data-person-browser-link href="{{ entry.restore_url }}" hx-get="{{ entry.restore_url }}" hx-target="#person-detail" hx-push-url="true">Obnovit</a>
-            {% if entry.can_trash %}<a class="secondary-button" data-person-browser-link href="{% url 'people:relationship-trash' selected_person.pk entry.item.relationship.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:relationship-trash' selected_person.pk entry.item.relationship.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>{% endif %}
-          </article>
+          {% include "people/partials/person_relationship_archive_item.html" %}
         {% endfor %}
       </div>
     {% else %}

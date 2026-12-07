@@ -18,6 +18,11 @@
       target="_blank"
       rel="noopener"
     >Export PDF</a>
+    {% with archive_count=person_archive_count %}
+      {% if archive_count is not None and archive_count != "" %}
+        <a class="secondary-button" data-person-browser-link href="{% url 'people:archive' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:archive' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv ({{ archive_count }})</a>
+      {% endif %}
+    {% endwith %}
     {% if perms.people.change_person %}
       <a
         class="secondary-button person-edit-action"

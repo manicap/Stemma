@@ -8,22 +8,14 @@
         <p class="eyebrow">Události</p>
         <h3 id="event-archive-heading">Archiv událostí</h3>
       </div>
+      <a class="secondary-button" data-person-browser-link href="{% url 'people:archive' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:archive' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Celý archiv osoby</a>
     </div>
     <p class="muted-copy">Archiv uchovává informace, které už nepatří k aktuálnímu pohledu na osobu. Archivované události se nezapočítávají do odvozených údajů.</p>
     {% if event_archive_message %}<p class="success-message" role="status">{{ event_archive_message }}</p>{% endif %}
     {% if archived_events %}
       <div class="related-list">
         {% for event in archived_events %}
-          <article class="related-card">
-            {% if event.title %}<small class="health-record-type">{{ event.event_type.name }}</small>{% endif %}
-            <strong>{% if event.title %}{{ event.title }}{% else %}{{ event.event_type.name }}{% endif %}</strong>
-            <p class="health-record-date">{% include "people/partials/event_date.html" %}</p>
-            {% if event.presentation_place_name %}<p>{{ event.presentation_place_name }}</p>{% endif %}
-            {% if event.archive_reason %}<p>Důvod archivace: {{ event.archive_reason }}</p>{% endif %}
-            <p class="muted-copy">Archivováno {{ event.archived_at|date:"j. n. Y" }}</p>
-            <a class="secondary-button" data-person-browser-link href="{% url 'people:event-restore' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-restore' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Obnovit</a>
-            {% if event.can_trash %}<a class="secondary-button" data-person-browser-link href="{% url 'people:event-trash' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-trash' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>{% endif %}
-          </article>
+          {% include "people/partials/person_event_archive_item.html" %}
         {% endfor %}
       </div>
     {% else %}

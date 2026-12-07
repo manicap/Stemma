@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.76
+**Verze:** 0.77
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 7. 12. 2026
 
@@ -610,6 +610,17 @@ Identifikace osoby ve vztazích (karta Vztahy, výběr protistrany, formulář
 pořadí a „(nar. rok)“ z actor-aware odvozených faktů; jmenovec bez viditelného
 roku narození má „(bez data narození)“. Pravidlo výpočtu římského pořadí
 (kohorty podle přesného jména a příjmení) se nemění.
+
+### Souhrnný archiv osoby
+
+**Implementováno.** Stránka `/osoby/<id>/archiv/` spojuje sekce
+**Archivované události** a **Archivované vztahy** s počtem položek, od
+posledního archivování. Používá selektory a pravidla viditelnosti dílčích
+archivů: sekci vidí jen ten, kdo smí příslušný dílčí archiv, bez přístupu
+k oběma stránka vrací 404. Položky mají stejné akce **Obnovit** a **Smazat**;
+po akci se uživatel vrací tam, odkud ji spustil. Karta osoby má odkaz
+**Archiv (N)** s počtem viditelných položek a oba dílčí archivy odkaz
+**Celý archiv osoby**. Zdravotní archiv do souhrnu nepatří.
 
 ## 9. Bydliště
 

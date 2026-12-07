@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.29 – 7. 12. 2026
+
+- `02_FUNKCNI_SPECIFIKACE.md` 0.77 a `10_UI_UX_NAVRH.md` 0.32: souhrnná
+  stránka Archiv osoby (`/osoby/<id>/archiv/`), odkaz **Archiv (N)** na
+  kartě a **Celý archiv osoby** v dílčích archivech,
+- bez modelu, migrace a oprávnění.
+
 ## Verze 1.28 – 7. 12. 2026
 
 - `00_README.md` 0.82: lokální spuštění (`start_stemma_test.cmd` /

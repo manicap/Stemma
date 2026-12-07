@@ -1,9 +1,9 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.31
+**Verze:** 0.32
 **Stav:** schválený pracovní základ  
-**Datum revize:** 1. 12. 2026
+**Datum revize:** 7. 12. 2026
 
 ## 1. Účel dokumentu
 
@@ -505,7 +505,15 @@ u rodičovské vazby s upozorněním, že se přestanou odvozovat sourozenci z t
 vazby u obou osob) a odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
 protistranu (jméno jako odkaz), typ vazby, datum, důvod a datum archivace a
 akci **Obnovit** (z karty kterékoli osoby). Odvozené sourozence nelze
-archivovat samostatně. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů, samostatná souhrnná stránka Archiv a hromadné operace.
+archivovat samostatně. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů a hromadné operace.
+
+**Souhrnný archiv osoby.** Odkaz **Archiv (N)** je mezi akcemi v hlavičce
+osoby (vedle Export PDF) a vidí ho jen uživatel s přístupem aspoň k jednomu
+dílčímu archivu. Stránka má sekce **Archivované události** a **Archivované
+vztahy** s počtem; prázdná sekce uvádí „Žádné archivované události“ nebo
+„Žádné archivované vztahy“. Karta položky je sdílená s dílčím archivem.
+Potvrzení akce spuštěné ze souhrnu se tam vrací i tlačítkem **Zrušit**.
+Z dílčích archivů vede odkaz **Celý archiv osoby**.
 
 **Smazat a Koš.** U aktivních vazeb a událostí (a v seznamech Archiv) je akce
 **Smazat** s potvrzovací stránkou a nepovinným důvodem; položka se přesune do
@@ -574,7 +582,7 @@ odvozovat) a na kartě odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
 typ, název, datum, místo, důvod a datum archivace a akci **Obnovit**
 (potvrzovací stránka; obnova se odmítne, pokud osoba už má aktivní událost
 téhož typu „jednou na osobu“). Archivovaná událost nemá detail ani úpravu.
-Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace vztahů, soft-delete a Koš, samostatná souhrnná stránka Archiv, hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
+Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace vztahů, soft-delete a Koš, hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
 
 ## 13. Karta Bydliště
 

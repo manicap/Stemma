@@ -3,6 +3,7 @@
   {% include "people/partials/person_tabs.html" %}
   <form class="person-form person-overview" method="post" action="{% url 'people:event-restore' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-post="{% url 'people:event-restore' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
     {% csrf_token %}
+    {% if archive_return_url %}<input type="hidden" name="next" value="{{ archive_return_url }}">{% endif %}
     <p class="eyebrow">Události</p>
     <h3 id="event-lifecycle-heading">Obnovit událost</h3>
     <p>Událost <strong>{% if selected_event.title %}{{ selected_event.title }}</strong> ({{ selected_event.event_type.name }}){% else %}{{ selected_event.event_type.name }}</strong>{% endif %} se vrátí do běžného přehledu událostí.</p>
@@ -17,7 +18,7 @@
     {% endif %}
     <div class="form-actions">
       <button class="primary-button" type="submit">Obnovit</button>
-      <a class="secondary-button" data-person-browser-link href="{% url 'people:event-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+      {% if archive_return_url %}<a class="secondary-button" data-person-browser-link href="{{ archive_return_url }}{{ person_browser_query_suffix }}" hx-get="{{ archive_return_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>{% else %}<a class="secondary-button" data-person-browser-link href="{% url 'people:event-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>{% endif %}
     </div>
   </form>
 </article>

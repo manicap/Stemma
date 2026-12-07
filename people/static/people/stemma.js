@@ -140,7 +140,10 @@
     const rawUrl = element.getAttribute(attribute);
     if (!rawUrl) return;
     const url = new URL(rawUrl, window.location.origin);
+    // Návratový cíl akce (next) nepatří k hledání a musí zůstat zachovaný.
+    const next = url.searchParams.get("next");
     url.search = query;
+    if (next) url.searchParams.set("next", next);
     element.setAttribute(attribute, `${url.pathname}${url.search}`);
   };
   const syncPersonBrowserContext = () => {
