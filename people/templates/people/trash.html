@@ -43,7 +43,7 @@
           <p class="health-record-date">{% include "people/partials/event_date.html" with event=item.object %}</p>
           {% if item.deletion_reason %}<p>Důvod smazání: {{ item.deletion_reason }}</p>{% endif %}
           <p class="muted-copy">Smazáno {{ item.deleted_at|date:"j. n. Y H:i" }}{% if trash_sees_all and item.owner %} · Smazal: {{ item.owner.get_full_name|default:item.owner.get_username }}{% endif %}</p>
-          {% if item.purge_blocked %}<p class="muted-copy">Nelze trvale smazat – má připojené přílohy nebo zdroje</p>{% endif %}
+          {% if item.purge_blocked %}<p class="muted-copy">Položku nelze trvale smazat, protože je napojena na materiály, ke kterým nemáte přístup.</p>{% endif %}
           <div class="form-actions">
             <form method="post" action="{% url 'trash:restore' item.kind_slug item.pk %}">
               {% csrf_token %}

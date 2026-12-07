@@ -12,18 +12,16 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Q
 
 from common.choices import AccessLevel
 from common.permissions import can_view_access_level, can_view_all_trash
 from events.models import Event
 from events.selectors import get_trashed_life_events
 from events.use_cases import purge_trashed_life_event
-from materials.models import (
-    EventAttachment,
-    EventSource,
-    RelationshipAttachment,
-    RelationshipSource,
+from materials.selectors import (
+    get_event_purge_links,
+    get_relationship_purge_links,
 )
 
 from .derived_selectors import get_visible_person_presentations
@@ -82,6 +80,8 @@ class TrashItem:
     owner: AbstractBaseUser | None
     is_own: bool
     purge_blocked: bool = False
+    attachment_count: int = 0
+    source_count: int = 0
 
     @property
     def pk(self) -> int:
@@ -165,15 +165,14 @@ def _event_items(
         get_trashed_life_events(actor=access.actor, own_only=own_only)
         .select_related("event_type", "deleted_by")
         .prefetch_related("participants__person", "participants__role")
-        .annotate(
-            purge_blocked=Exists(
-                EventAttachment.objects.filter(event=OuterRef("pk"))
-            )
-            | Exists(EventSource.objects.filter(event=OuterRef("pk")))
-        )
+    )
+    events = list(queryset.order_by("-deleted_at", "-pk"))
+    links = get_event_purge_links(
+        actor=access.actor,
+        event_ids=[event.pk for event in events],
     )
     items = []
-    for event in queryset.order_by("-deleted_at", "-pk"):
+    for event in events:
         title = event.event_type.name
         if event.title:
             title = f"{title}: {event.title}"
@@ -192,7 +191,9 @@ def _event_items(
                 ),
                 owner=event.deleted_by,
                 is_own=event.deleted_by_id == access.actor.pk,
-                purge_blocked=bool(event.purge_blocked),
+                purge_blocked=links[event.pk].blocked,
+                attachment_count=links[event.pk].attachments,
+                source_count=links[event.pk].sources,
             )
         )
     return items
@@ -214,20 +215,16 @@ def _relationship_items(
         person_b__access_level__in=levels,
     ).select_related(
         "relationship_type", "person_a", "person_b", "deleted_by"
-    ).annotate(
-        purge_blocked=Exists(
-            RelationshipAttachment.objects.filter(
-                relationship=OuterRef("pk")
-            )
-        )
-        | Exists(
-            RelationshipSource.objects.filter(relationship=OuterRef("pk"))
-        )
     )
     if own_only or not access.sees_all:
         queryset = queryset.filter(deleted_by=access.actor)
+    relationships = list(queryset.order_by("-deleted_at", "-pk"))
+    links = get_relationship_purge_links(
+        actor=access.actor,
+        relationship_ids=[item.pk for item in relationships],
+    )
     items = []
-    for relationship in queryset.order_by("-deleted_at", "-pk"):
+    for relationship in relationships:
         if relationship.relationship_type.code == "partner":
             title = "Partnerství"
         else:
@@ -246,7 +243,9 @@ def _relationship_items(
                 people=people,
                 owner=relationship.deleted_by,
                 is_own=relationship.deleted_by_id == access.actor.pk,
-                purge_blocked=bool(relationship.purge_blocked),
+                purge_blocked=links[relationship.pk].blocked,
+                attachment_count=links[relationship.pk].attachments,
+                source_count=links[relationship.pk].sources,
             )
         )
     return items
@@ -303,9 +302,9 @@ def empty_own_trash(
 ) -> tuple[int, int]:
     """Trvale smaž vše, co actor sám smazal; vrať (smazáno, nelze smazat).
 
-    Každá položka se maže ve vlastní transakci (use-case). Položky
-    s přílohami nebo zdroji i ty, které se smazat nepodaří, zůstanou v koši
-    a ostatní se smažou. Koše ostatních uživatelů se nedotkne ani admin.
+    Každá položka se maže ve vlastní transakci (use-case). Položky napojené
+    na materiály, ke kterým actor nemá přístup, i ty, které se smazat
+    nepodaří, zůstanou v koši a ostatní se smažou. Koše ostatních uživatelů se nedotkne ani admin.
     """
 
     purged = 0

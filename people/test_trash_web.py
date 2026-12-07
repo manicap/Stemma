@@ -335,7 +335,7 @@ class TrashWebTests(TestCase):
         ):
             response = self.client.post(self.trash_url("purge", "udalost", event))
         self.assertEqual(response.status_code, 200)
-        self.assertIn("přílohy nebo zdroje", response.content.decode())
+        self.assertIn("chráněný záznam", response.content.decode())
         event.refresh_from_db()
         self.assertIsNotNone(event.deleted_at)
         with self.assertRaises(ValidationError):
@@ -408,7 +408,7 @@ class TrashWebTests(TestCase):
                 self.trash_url("purge", "vazba", relationship)
             )
         self.assertEqual(response.status_code, 200)
-        self.assertIn("přílohy nebo zdroje", response.content.decode())
+        self.assertIn("chráněný záznam", response.content.decode())
         self.assertTrue(Relationship.objects.filter(pk=relationship.pk).exists())
         response = self.client.post(self.trash_url("purge", "vazba", relationship))
         self.assertEqual(response.status_code, 302)
@@ -652,7 +652,10 @@ class TrashWebTests(TestCase):
             code="trash-test", defaults={"name": "Test", "sort_order": 1}
         )
         source = Source.objects.create(
-            source_type=source_type, title="Zdroj", created_by=self.editor
+            source_type=source_type,
+            title="Zdroj",
+            created_by=self.editor,
+            access_level=AccessLevel.ADMIN_ONLY,
         )
         return source, role
 
@@ -693,7 +696,7 @@ class TrashWebTests(TestCase):
         self.trash_rel_http(free_rel)
         page = self.trash_page()
         self.assertEqual(
-            page.count("Nelze trvale smazat – má připojené přílohy nebo zdroje"),
+            page.count("ke kterým nemáte přístup."),
             2,
         )
         self.assertEqual(page.count(">Smazat trvale</a>"), 3)
@@ -701,7 +704,7 @@ class TrashWebTests(TestCase):
         self.assertContains(
             response,
             "Trvale smazány 3 položky, 2 ponechány "
-            "(mají připojené přílohy nebo zdroje).",
+            "(jsou napojeny na materiály, ke kterým nemáte přístup).",
         )
         self.assertTrue(Event.objects.filter(pk=blocked_event.pk).exists())
         self.assertTrue(
@@ -723,7 +726,7 @@ class TrashWebTests(TestCase):
         self.assertContains(
             response,
             "Nic se nesmazalo: 1 položka zůstala v koši "
-            "(má připojené přílohy nebo zdroje).",
+            "(je napojena na materiály, ke kterým nemáte přístup).",
         )
         self.assertTrue(Event.objects.filter(pk=event.pk).exists())
         self.assertNotContains(response, ">Smazat trvale</a>")
@@ -736,17 +739,17 @@ class TrashWebTests(TestCase):
             (
                 (5, 2),
                 "Trvale smazáno 5 položek, 2 ponechány "
-                "(mají připojené přílohy nebo zdroje).",
+                "(jsou napojeny na materiály, ke kterým nemáte přístup).",
             ),
             (
                 (1, 1),
                 "Trvale smazána 1 položka, 1 ponechána "
-                "(má připojené přílohy nebo zdroje).",
+                "(je napojena na materiály, ke kterým nemáte přístup).",
             ),
             (
                 (0, 5),
                 "Nic se nesmazalo: 5 položek zůstalo v koši "
-                "(mají připojené přílohy nebo zdroje).",
+                "(jsou napojeny na materiály, ke kterým nemáte přístup).",
             ),
             ((0, 0), "V koši nebylo nic ke smazání."),
         )
@@ -766,7 +769,7 @@ class TrashWebTests(TestCase):
             for response in (self.client.get(url), self.client.post(url)):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(
-                    response, "Nelze trvale smazat – má připojené přílohy"
+                    response, "ke kterým nemáte přístup."
                 )
             obj.refresh_from_db()
             self.assertIsNotNone(obj.deleted_at)
@@ -787,6 +790,8 @@ class TrashWebTests(TestCase):
         self.make_event("birth", title="Narození-N", person=self.anna)
         first = self.make_event(title="Zkouška-N1")
         self.trash_event_http(first)
+        # Oba druhy položek musí být v koši už při měření základu.
+        self.trash_rel_http(self.rel("partner", self.anna, self.bob))
         self.assertIn("Anna Nováková (nar. 1950)", self.trash_page())
 
         def query_count() -> int:

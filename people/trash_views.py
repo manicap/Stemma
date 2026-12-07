@@ -17,6 +17,8 @@ from events.use_cases import (
     restore_trashed_life_event,
 )
 
+from materials.selectors import PURGE_BLOCKED_MESSAGE
+
 from .models import Relationship
 from .trash import (
     TRASH_KIND_EVENT,
@@ -116,7 +118,22 @@ def trash_restore(
     return redirect("trash:list")
 
 
-BLOCKED_PURGE_MESSAGE = "Nelze trvale smazat – má připojené přílohy nebo zdroje."
+def disconnect_message(attachments: int, sources: int) -> str:
+    """Věta o odpojení materiálů v potvrzení; bez napojení prázdná."""
+
+    parts = []
+    if attachments:
+        word = czech_plural(attachments, "příloha", "přílohy", "příloh")
+        parts.append(f"{attachments} {word}")
+    if sources:
+        word = czech_plural(sources, "zdroj", "zdroje", "zdrojů")
+        parts.append(f"{sources} {word}")
+    if not parts:
+        return ""
+    return (
+        f"Odpojí se {' a '.join(parts)}. Samotné přílohy a zdroje zůstanou "
+        "zachovány v Materiálech."
+    )
 
 
 def empty_trash_message(purged: int, kept: int) -> str:
@@ -131,11 +148,9 @@ def empty_trash_message(purged: int, kept: int) -> str:
             + czech_plural(purged, "položka", "položky", "položek")
             + "."
         )
-    reasons = czech_plural(
-        kept,
-        "má připojené přílohy nebo zdroje",
-        "mají připojené přílohy nebo zdroje",
-        "mají připojené přílohy nebo zdroje",
+    reasons = (
+        czech_plural(kept, "je napojena", "jsou napojeny", "jsou napojeny")
+        + " na materiály, ke kterým nemáte přístup"
     )
     if not purged:
         return (
@@ -168,7 +183,7 @@ def trash_purge(
         return render(
             request,
             "people/trash_purge_confirm.html",
-            {"trash_item": item, "trash_errors": [BLOCKED_PURGE_MESSAGE]},
+            {"trash_item": item, "trash_errors": [PURGE_BLOCKED_MESSAGE]},
         )
     if request.method == "POST":
         try:
@@ -193,7 +208,14 @@ def trash_purge(
     return render(
         request,
         "people/trash_purge_confirm.html",
-        {"trash_item": item, "trash_errors": errors},
+        {
+            "trash_item": item,
+            "trash_errors": errors,
+            "trash_disconnect_message": disconnect_message(
+                item.attachment_count,
+                item.source_count,
+            ),
+        },
     )
 
 

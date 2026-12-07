@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.06
+**Verze:** 1.07
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 7. 12. 2026
 
@@ -414,6 +414,19 @@ Osoba bez viditelného aktivního narození se řadí podle jediného narození,
 actor vidí v archivu nebo v koši; slouží jen k řazení a nic se z něj
 nezobrazuje. Cizí koš pořadí ostatních neovlivňuje. Bez modelu, migrace a
 permission.
+
+215. Význam trvalého smazání z Koše a neprozrazování. Rozhodnutí majitele
+projektu (prosinec 2026), nahrazuje v bodech 212 a 213 zákaz trvalého smazání
+položky s přílohami nebo zdroji: (1) trvalé smazání události nebo vazby
+v jedné transakci odstraní všechny její spojovací záznamy na přílohy a zdroje
+v libovolném lifecycle stavu a pak položku; `Attachment`, `Source`, soubory
+ve Vaultu a napojení na jiné objekty se nemění; (2) vede-li na položku
+spojení, u něhož actor nevidí úroveň přístupu vazby nebo cíle, případně
+nesplní privacy policy přílohy, smazání se zablokuje obecnou hláškou, která
+neprozradí počet ani druh napojení; admin Koše nemá výjimku; lifecycle stav
+vazby ani cíle viditelnost neovlivňuje; (3) rozhoduje stav po získání zámků;
+(4) odpojení je součástí autorizovaného trvalého smazání, nové oprávnění
+nevzniká. Bez modelu a migrace.
 
 ## 2. Otevřené otázky
 

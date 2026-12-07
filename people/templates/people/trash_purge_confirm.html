@@ -13,6 +13,7 @@
     {% else %}
       <p>Událost <strong>{{ trash_item.title }}</strong>{% if trash_item.people %} – {% for entry in trash_item.people %}<strong>{{ entry.person.first_name }} {{ entry.person.last_name }}{{ entry.suffix }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %} bude nenávratně smazána včetně navázaných údajů (účastníci události, detail úmrtí). Tuto akci nelze vrátit.</p>
     {% endif %}
+    {% if trash_disconnect_message %}<p>{{ trash_disconnect_message }}</p>{% endif %}
     {% if trash_errors %}
       <div class="form-errors" role="alert" tabindex="-1" data-form-error-summary>
         <p><strong>Smazání se nepodařilo provést.</strong></p>

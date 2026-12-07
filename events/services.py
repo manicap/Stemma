@@ -16,6 +16,7 @@ from common.choices import (
     DateQualifier,
     VerificationStatus,
 )
+from materials.models import EventAttachment, EventSource
 from people.models import Person
 from places.models import Place
 
@@ -1043,18 +1044,21 @@ def restore_trashed_event(*, event: Event) -> Event:
 def purge_event(*, event: Event) -> None:
     """Trvale smaž událost z koše včetně účastníků a detailu úmrtí.
 
-    Událost s připojenými přílohami nebo zdroji smazat nelze (vazby jsou
-    chráněné); data se tím nikdy nepřijdou potichu.
+    Spolu s ní zmizí všechna její napojení na přílohy a zdroje; samotné
+    přílohy a zdroje zůstávají. Zda actor napojení smí odstranit, ověřuje
+    use-case.
     """
 
     locked = _lock_trash_event(event, in_trash=True)
     try:
         with transaction.atomic():
+            EventAttachment.objects.filter(event_id=locked.pk).delete()
+            EventSource.objects.filter(event_id=locked.pk).delete()
             locked.delete()
     except ProtectedError:
         _raise_service_error(
             "event",
-            "Událost nelze trvale smazat, protože má připojené přílohy "
-            "nebo zdroje.",
+            "Událost nelze trvale smazat, protože na ni vede jiný "
+            "chráněný záznam.",
             "event_purge_protected",
         )

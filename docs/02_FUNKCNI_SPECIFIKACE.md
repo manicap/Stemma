@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.77
+**Verze:** 0.78
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 7. 12. 2026
 
@@ -596,12 +596,19 @@ a `/osoby/<id>/vztahy/<id>/smazat/` s nepovinným důvodem). Smazaná položka
 (`deleted_at`, `deleted_by`) zmizí z karet, archivu, detailu, PDF i odvozených
 údajů a je jen v osobním Koši na `/kos/`, který vidí jen ten, kdo ji smazal
 (admin vidí všechny). Z Koše lze položku obnovit do stavu před smazáním (aktivní,
-nebo Archiv; s kontrolou duplicity a cyklu), trvale smazat (nevratné; položka s
-přílohami nebo zdroji se nesmaže) a vysypat vlastní Koš. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+nebo Archiv; s kontrolou duplicity a cyklu), trvale smazat (nevratné) a
+vysypat vlastní Koš. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
 Smazat smí jen autor položky a admin Koše (bez autora jen admin); Koš
 zobrazuje osoby s identifikací (římské pořadí, rok narození), admin vidí,
-kdo položku smazal, a položky s přílohami nebo zdroji nelze trvale smazat
-(zůstanou při vysypání v Koši, hláška uvede počty).
+kdo položku smazal.
+
+**Trvalé smazání a materiály.** Spolu s položkou se odstraní všechna její
+napojení na přílohy a zdroje (i archivovaná nebo smazaná); samotné přílohy,
+zdroje, soubory a napojení na jiné objekty zůstávají. Potvrzení uvede počet
+odpojovaných příloh a zdrojů. Vede-li na položku napojení, které uživatel
+nesmí vidět, položka zůstane v Koši s hláškou „Položku nelze trvale smazat,
+protože je napojena na materiály, ke kterým nemáte přístup.“ bez počtu a
+druhu; platí to i pro admina Koše a pro vysypání.
 Nezahrnuto: Koš osob, příloh a zdrojů, automatický úklid po lhůtě a hromadný
 výběr položek.
 

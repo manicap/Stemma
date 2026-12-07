@@ -18,6 +18,7 @@ from common.choices import (
     VerificationStatus,
 )
 from common.permissions import can_view_access_level
+from materials.models import RelationshipAttachment, RelationshipSource
 
 from .models import Person, PersonCategory, Relationship, RelationshipType
 
@@ -976,18 +977,23 @@ def restore_trashed_relationship(
 def purge_relationship(*, relationship: Relationship) -> None:
     """Trvale smaž vazbu z koše.
 
-    Vazbu s připojenými přílohami nebo zdroji smazat nelze (vazby jsou
-    chráněné); data se tím nikdy nezahodí potichu.
+    Spolu s ní zmizí všechna její napojení na přílohy a zdroje; samotné
+    přílohy a zdroje zůstávají. Zda actor napojení smí odstranit, ověřuje
+    use-case.
     """
 
     locked = _lock_trash_relationship(relationship, in_trash=True)
     try:
         with transaction.atomic():
+            RelationshipAttachment.objects.filter(
+                relationship_id=locked.pk
+            ).delete()
+            RelationshipSource.objects.filter(relationship_id=locked.pk).delete()
             locked.delete()
     except ProtectedError:
         _raise_service_error(
             "relationship",
-            "Vazbu nelze trvale smazat, protože má připojené přílohy "
-            "nebo zdroje.",
+            "Vazbu nelze trvale smazat, protože na ni vede jiný "
+            "chráněný záznam.",
             "relationship_purge_protected",
         )

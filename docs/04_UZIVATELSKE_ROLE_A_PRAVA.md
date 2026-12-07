@@ -1,9 +1,9 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.53
+**Verze:** 0.54
 **Stav:** pracovní návrh  
-**Datum revize:** 25. 11. 2026
+**Datum revize:** 7. 12. 2026
 
 ## 1. Nepřihlášený návštěvník
 
@@ -617,7 +617,7 @@ se nevydává. Koše všech uživatelů vidí a spravuje jen admin (superuser); 
 vysypání se týká vždy jen vlastního Koše. Cizí nebo skrytá položka selže
 jednotně jako 404.
 
-Do Koše smí položku přesunout jen její autor (`created_by`) a admin Koše; položku bez autora smí smazat jen admin. Archivovat smí cizí položku dál Editor. Odepřené smazání viditelné položky selže jako 403 (`PermissionDenied`) a UI akci „Smazat“ nezobrazí. Admin vidí v Koši u položky, kdo ji smazal; důvod smazání vidí vlastník i admin. Položka s přílohami nebo zdroji zůstane při vysypání v Koši a její trvalé smazání server odmítne i přímým POST.
+Do Koše smí položku přesunout jen její autor (`created_by`) a admin Koše; položku bez autora smí smazat jen admin. Archivovat smí cizí položku dál Editor. Odepřené smazání viditelné položky selže jako 403 (`PermissionDenied`) a UI akci „Smazat“ nezobrazí. Admin vidí v Koši u položky, kdo ji smazal; důvod smazání vidí vlastník i admin. Trvalé smazání zahrnuje odpojení příloh a zdrojů bez dalšího oprávnění. Vede-li na položku napojení, které actor nesmí vidět (úroveň přístupu vazby či cíle, privacy přílohy), server smazání odmítne i přímým POST a neprozradí počet ani druh; admin Koše nemá výjimku.
 
 Pojistka: `manage.py check --deploy` vrací chybu `common.E001`, pokud je `DEBUG` vypnuté a dočasný seznam admina Koše není prázdný.
 

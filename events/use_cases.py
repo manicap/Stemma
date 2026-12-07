@@ -14,6 +14,10 @@ from common.permissions import (
     can_view_all_trash,
     require_active_actor_permission,
 )
+from materials.selectors import (
+    PURGE_BLOCKED_MESSAGE,
+    get_event_purge_links,
+)
 from people.models import Person
 from places.models import Place
 
@@ -620,4 +624,12 @@ def purge_trashed_life_event(
 
     current_actor, candidate = _load_trashed_event(event=event, actor=actor)
     _require_actor(actor=current_actor, updating=True)
+    Event.objects.select_for_update().get(pk=candidate.pk)
+    links = get_event_purge_links(
+        actor=current_actor,
+        event_ids=[candidate.pk],
+        lock=True,
+    )[candidate.pk]
+    if links.blocked:
+        raise ValidationError(PURGE_BLOCKED_MESSAGE, code="purge_blocked")
     purge_event(event=candidate)

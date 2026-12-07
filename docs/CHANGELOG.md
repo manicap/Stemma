@@ -1,5 +1,14 @@
 # Historie změn dokumentace
 
+## Verze 1.30 – 7. 12. 2026
+
+- `02` 0.78, `06` 1.07 (bod 215), `10` 0.33, `04` 0.54, `00_README` 0.83:
+  trvalé smazání z Koše odpojí přílohy a zdroje; blokují jen napojení, která
+  actor nesmí vidět,
+- bez modelu, migrace a oprávnění.
+
+
+
 ## Verze 1.29 – 7. 12. 2026
 
 - `02_FUNKCNI_SPECIFIKACE.md` 0.77 a `10_UI_UX_NAVRH.md` 0.32: souhrnná

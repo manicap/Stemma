@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.32
+**Verze:** 0.33
 **Stav:** schválený pracovní základ  
 **Datum revize:** 7. 12. 2026
 
@@ -523,8 +523,9 @@ smazané položky nejnověji smazané první: druh, název, osoby, datum, důvod
 „byla v archivu“ a u admina i vlastníka. U každé položky je **Obnovit** (vrátí
 do stavu před smazáním) a **Smazat trvale** (potvrzovací stránka s varováním,
 že to nelze vrátit); nahoře **Vysypat můj koš (N)** s potvrzením. Chybu obnovy
-(duplicita, cyklus) nebo trvalého smazání (přílohy, zdroje) ukazuje chybový
-rámeček. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+(duplicita, cyklus) nebo trvalého smazání ukazuje chybový
+rámeček. Potvrzení trvalého smazání uvede počet odpojovaných příloh a zdrojů;
+položka napojená na materiály bez přístupu má místo tlačítka obecnou poznámku. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
 
 ## 12. Karta Události
 

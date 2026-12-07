@@ -20,6 +20,10 @@ from common.permissions import (
     can_view_all_trash,
     require_active_actor_permission,
 )
+from materials.selectors import (
+    PURGE_BLOCKED_MESSAGE,
+    get_relationship_purge_links,
+)
 
 from .models import Person, Relationship, RelationshipType
 # Sdílený zámek zápisů vztahů je interní detail stejné aplikace.
@@ -641,4 +645,12 @@ def purge_trashed_relationship(
         actor=actor,
     )
     _require_actor(actor=current_actor, updating=True)
+    Relationship.objects.select_for_update().get(pk=candidate.pk)
+    links = get_relationship_purge_links(
+        actor=current_actor,
+        relationship_ids=[candidate.pk],
+        lock=True,
+    )[candidate.pk]
+    if links.blocked:
+        raise ValidationError(PURGE_BLOCKED_MESSAGE, code="purge_blocked")
     purge_relationship(relationship=candidate)

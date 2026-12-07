@@ -1312,3 +1312,117 @@ def get_visible_grave_site_source_links(
         source__archived_at__isnull=True,
         source__deleted_at__isnull=True,
     )
+
+
+PURGE_BLOCKED_MESSAGE = (
+    "Položku nelze trvale smazat, protože je napojena na materiály, "
+    "ke kterým nemáte přístup."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class PurgeLinks:
+    """Napojení materiálů na položku, která se má trvale smazat.
+
+    Blokovaná položka nenese žádné počty, aby neprozradila skrytá napojení.
+    """
+
+    blocked: bool = False
+    attachments: int = 0
+    sources: int = 0
+
+
+def _purge_links(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+    owner_field: str,
+    owner_ids: list[int],
+    attachment_model,
+    source_model,
+    lock: bool,
+) -> dict[int, PurgeLinks]:
+    """Posuď všechna napojení bez ohledu na jejich lifecycle stav.
+
+    Napojení je viditelné, když actor smí vidět úroveň přístupu vazby i cíle
+    a u přílohy projde privacy filtrem (Vault, schválený přístup).
+    """
+
+    if not owner_ids:
+        return {}
+    levels = tuple(
+        level
+        for level in _ACCESS_LEVELS
+        if can_view_access_level(actor=actor, access_level=level)
+    )
+    blocked: set[int] = set()
+    targets: dict[str, dict[int, set[int]]] = {}
+    for model, target, privacy in (
+        (attachment_model, "attachment", _attachment_privacy_filter(actor)),
+        (source_model, "source", Q()),
+    ):
+        links = model.objects.filter(**{f"{owner_field}__in": owner_ids})
+        if lock:
+            # Zamkne vazby i jejich cíle do konce transakce.
+            list(links.select_related(target).select_for_update())
+        visible = set(
+            links.filter(
+                privacy,
+                access_level__in=levels,
+                **{f"{target}__access_level__in": levels},
+            ).values_list("pk", flat=True)
+        )
+        found = targets.setdefault(target, {})
+        for pk, owner_id, target_id in links.values_list(
+            "pk", owner_field, f"{target}_id"
+        ):
+            if pk in visible:
+                found.setdefault(owner_id, set()).add(target_id)
+            else:
+                blocked.add(owner_id)
+    return {
+        owner_id: (
+            PurgeLinks(blocked=True)
+            if owner_id in blocked
+            else PurgeLinks(
+                attachments=len(targets["attachment"].get(owner_id, ())),
+                sources=len(targets["source"].get(owner_id, ())),
+            )
+        )
+        for owner_id in owner_ids
+    }
+
+
+def get_event_purge_links(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+    event_ids: list[int],
+    lock: bool = False,
+) -> dict[int, PurgeLinks]:
+    """Napojení událostí na přílohy a zdroje z pohledu actora."""
+
+    return _purge_links(
+        actor=actor,
+        owner_field="event_id",
+        owner_ids=event_ids,
+        attachment_model=EventAttachment,
+        source_model=EventSource,
+        lock=lock,
+    )
+
+
+def get_relationship_purge_links(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+    relationship_ids: list[int],
+    lock: bool = False,
+) -> dict[int, PurgeLinks]:
+    """Napojení vazeb na přílohy a zdroje z pohledu actora."""
+
+    return _purge_links(
+        actor=actor,
+        owner_field="relationship_id",
+        owner_ids=relationship_ids,
+        attachment_model=RelationshipAttachment,
+        source_model=RelationshipSource,
+        lock=lock,
+    )
