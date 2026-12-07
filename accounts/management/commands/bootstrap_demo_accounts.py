@@ -66,6 +66,15 @@ _HEALTH_DEMO_PERMISSIONS = (
     ("health", "change_healthrecord"),
     ("health", "delete_healthrecord"),
 )
+# Alternativní jména: systémové skupiny je nemají (docs/06 bod 217), DEBUG
+# demo Editor a Správce je dostávají přímo na účtu jako zdravotní práva.
+_PERSON_NAME_DEMO_PERMISSIONS = (
+    ("people", "add_personname"),
+    ("people", "change_personname"),
+)
+_PERSON_NAME_DEMO_ACCOUNTS = frozenset(
+    {"stemma-demo-editor", "stemma-demo-administrator"}
+)
 _REQUIRED_PERMISSIONS = (
     _PERSON_EDITOR_PERMISSION,
     _PERSON_CREATOR_PERMISSION,
@@ -73,6 +82,7 @@ _REQUIRED_PERMISSIONS = (
     *_RELATIONSHIP_EDITOR_PERMISSIONS,
     *_ELEVATED_PERMISSIONS,
     *_HEALTH_DEMO_PERMISSIONS,
+    *_PERSON_NAME_DEMO_PERMISSIONS,
 )
 
 
@@ -258,6 +268,13 @@ class Command(BaseCommand):
                         *(
                             permissions[key]
                             for key in _HEALTH_DEMO_PERMISSIONS
+                        )
+                    )
+                if account.username in _PERSON_NAME_DEMO_ACCOUNTS:
+                    user.user_permissions.add(
+                        *(
+                            permissions[key]
+                            for key in _PERSON_NAME_DEMO_PERMISSIONS
                         )
                     )
                 if created:

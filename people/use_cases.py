@@ -25,7 +25,7 @@ from materials.selectors import (
     get_relationship_purge_links,
 )
 
-from .models import Person, Relationship, RelationshipType
+from .models import Person, PersonName, Relationship, RelationshipType
 # Sdílený zámek zápisů vztahů je interní detail stejné aplikace.
 from .services import (
     RelationshipInput,
@@ -37,10 +37,20 @@ from .services import (
     restore_trashed_relationship,
     trash_relationship,
     update_relationship,
+    PersonNameInput,
+    archive_person_name,
+    create_person_name,
+    restore_archived_person_name,
+    update_person_name,
 )
 
 __all__ = (
     "PERSON_RELATIONSHIP_KINDS",
+    "archive_alternative_name",
+    "create_alternative_name",
+    "get_alternative_name_for_change",
+    "restore_alternative_name",
+    "update_alternative_name",
     "archive_person_relationship",
     "get_person_relationship_for_restore",
     "get_person_relationship_for_trash",
@@ -654,3 +664,168 @@ def purge_trashed_relationship(
     if links.blocked:
         raise ValidationError(PURGE_BLOCKED_MESSAGE, code="purge_blocked")
     purge_relationship(relationship=candidate)
+
+
+# --- Alternativní jména osoby ----------------------------------------------
+
+
+def _require_name_actor(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+    updating: bool,
+) -> AbstractBaseUser:
+    return require_active_actor_permission(
+        actor=actor,
+        permission=(
+            "people.change_personname" if updating else "people.add_personname"
+        ),
+        denial_message="K zápisu jmen osoby nemáte oprávnění.",
+    )
+
+
+def _load_name_person(person: Person, actor: AbstractBaseUser) -> Person:
+    if not isinstance(person, Person) or person.pk is None:
+        raise Person.DoesNotExist
+    current = Person.objects.select_for_update().filter(pk=person.pk).first()
+    if current is None or not _is_accessible_person(
+        person=current,
+        actor=actor,
+    ):
+        raise Person.DoesNotExist
+    return current
+
+
+def _load_alternative_name(
+    *,
+    person_name: PersonName,
+    person: Person,
+    actor: AbstractBaseUser,
+    archived: bool,
+) -> PersonName:
+    """Skryté, cizí nebo jinak neplatné jméno se chová jako neexistující."""
+
+    candidate = (
+        PersonName.objects.select_for_update()
+        .select_related("name_type")
+        .filter(pk=getattr(person_name, "pk", None), person_id=person.pk)
+        .first()
+    )
+    if (
+        candidate is None
+        or candidate.deleted_at is not None
+        or (candidate.archived_at is not None) != archived
+        or not can_view_access_level(
+            actor=actor,
+            access_level=candidate.access_level,
+        )
+    ):
+        raise PersonName.DoesNotExist
+    return candidate
+
+
+def _authorize_name_access(*, data: PersonNameInput, actor) -> None:
+    if not can_view_access_level(actor=actor, access_level=data.access_level):
+        raise PermissionDenied(
+            "K nastavení této úrovně přístupu nemáte oprávnění."
+        )
+
+
+@transaction.atomic
+def create_alternative_name(
+    *,
+    person: Person,
+    data: PersonNameInput,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> PersonName:
+    """Přidej osobě alternativní jméno (fail-closed)."""
+
+    current_actor = _require_name_actor(actor=actor, updating=False)
+    current_person = _load_name_person(person, current_actor)
+    _authorize_name_access(data=data, actor=current_actor)
+    return create_person_name(
+        person=current_person,
+        data=data,
+        created_by=current_actor,
+    )
+
+
+@transaction.atomic
+def get_alternative_name_for_change(
+    *,
+    person: Person,
+    person_name: PersonName,
+    actor: AbstractBaseUser | AnonymousUser,
+    archived: bool = False,
+) -> PersonName:
+    """Vrať jméno osoby, které actor smí upravit, archivovat či obnovit."""
+
+    current_actor = _require_name_actor(actor=actor, updating=True)
+    current_person = _load_name_person(person, current_actor)
+    return _load_alternative_name(
+        person_name=person_name,
+        person=current_person,
+        actor=current_actor,
+        archived=archived,
+    )
+
+
+@transaction.atomic
+def update_alternative_name(
+    *,
+    person: Person,
+    person_name: PersonName,
+    data: PersonNameInput,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> PersonName:
+    """Uprav aktivní alternativní jméno osoby."""
+
+    candidate = get_alternative_name_for_change(
+        person=person,
+        person_name=person_name,
+        actor=actor,
+    )
+    _authorize_name_access(
+        data=data,
+        actor=_require_name_actor(actor=actor, updating=True),
+    )
+    return update_person_name(person_name=candidate, data=data)
+
+
+@transaction.atomic
+def archive_alternative_name(
+    *,
+    person: Person,
+    person_name: PersonName,
+    actor: AbstractBaseUser | AnonymousUser,
+    reason: str = "",
+) -> PersonName:
+    """Archivuj aktivní alternativní jméno osoby."""
+
+    candidate = get_alternative_name_for_change(
+        person=person,
+        person_name=person_name,
+        actor=actor,
+    )
+    return archive_person_name(
+        person_name=candidate,
+        archived_by=_require_name_actor(actor=actor, updating=True),
+        reason=reason,
+    )
+
+
+@transaction.atomic
+def restore_alternative_name(
+    *,
+    person: Person,
+    person_name: PersonName,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> PersonName:
+    """Obnov archivované alternativní jméno osoby."""
+
+    candidate = get_alternative_name_for_change(
+        person=person,
+        person_name=person_name,
+        actor=actor,
+        archived=True,
+    )
+    return restore_archived_person_name(person_name=candidate)

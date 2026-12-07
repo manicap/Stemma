@@ -43,8 +43,12 @@ class BootstrapDemoAccountsCommandTests(TestCase):
                 "people.add_relationship",
                 "people.change_person",
                 "people.change_relationship",
+                "people.add_personname",
+                "people.change_personname",
             },
             "stemma-demo-administrator": {
+                "people.add_personname",
+                "people.change_personname",
                 "events.add_event",
                 "events.change_event",
                 "people.add_person",
@@ -96,6 +100,10 @@ class BootstrapDemoAccountsCommandTests(TestCase):
                         "health.delete_healthrecord",
                     }
                     if username == "stemma-demo-administrator"
+                    else set()
+                ) | (
+                    {"people.add_personname", "people.change_personname"}
+                    if username != "stemma-demo-reader"
                     else set()
                 )
                 self.assertEqual(
@@ -198,6 +206,8 @@ class BootstrapDemoAccountsCommandTests(TestCase):
                 "health.add_healthrecord",
                 "health.change_healthrecord",
                 "health.delete_healthrecord",
+                "people.add_personname",
+                "people.change_personname",
             },
         )
         self.assertFalse(

@@ -88,6 +88,7 @@ from .derived_selectors import (
 )
 from .identity import person_identity_label, person_identity_suffix
 from .forms import PersonCreateForm, PersonForm, PersonRelationshipForm
+from .name_selectors import get_visible_person_names
 from .models import Person, Relationship, RelationshipType
 from .pdf_exports import build_person_pdf, get_person_pdf_export
 from .archive_selectors import (
@@ -300,6 +301,15 @@ def _visible_person_page(
     return browser.presentations, presentation
 
 
+_OVERVIEW_TEMPLATES = frozenset(
+    {
+        "people/partials/person_detail.html",
+        "people/partials/person_create_success.html",
+        "people/partials/person_update_success.html",
+    }
+)
+
+
 def _render_person_content(
     request: HttpRequest,
     *,
@@ -316,6 +326,10 @@ def _render_person_content(
         "selected_person": presentation.person,
         "selected_facts": presentation.facts,
     }
+    if template_name in _OVERVIEW_TEMPLATES:
+        content_context.update(
+            _person_names_context(request, presentation.person)
+        )
     if context is not None:
         content_context.update(context)
     if request.headers.get("HX-Request") == "true":
@@ -367,6 +381,29 @@ def person_detail(
         template_name="people/partials/person_detail.html",
         context={"active_person_tab": "overview"},
     )
+
+
+def _person_names_context(
+    request: HttpRequest,
+    person: Person,
+) -> dict[str, object]:
+    """Další jména pro Přehled; počet dotazů nezávisí na počtu jmen."""
+
+    can_change = (
+        _current_actor_with_permission(request, "people.change_personname")
+        is not None
+    )
+    return {
+        "person_names": get_visible_person_names(
+            person=person,
+            actor=request.user,
+        ),
+        "can_add_person_name": (
+            _current_actor_with_permission(request, "people.add_personname")
+            is not None
+        ),
+        "can_change_person_name": can_change,
+    }
 
 
 @require_GET

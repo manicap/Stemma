@@ -6,7 +6,7 @@ from django.db.models import Q
 from common.choices import AccessLevel, DatePrecision
 from common.permissions import can_view_access_level
 
-from .models import Person, PersonCategory, Relationship
+from .models import NameType, Person, PersonCategory, PersonName, Relationship
 
 
 class PersonForm(forms.ModelForm):
@@ -218,3 +218,78 @@ class PersonRelationshipForm(forms.ModelForm):
                 for value, label in DatePrecision.choices
                 if value != DatePrecision.RANGE
             )
+
+
+class PersonNameForm(forms.ModelForm):
+    """HTTP validace alternativního jména; normalizace se nepřijímá."""
+
+    class Meta:
+        model = PersonName
+        fields = (
+            "name_type",
+            "value",
+            "note",
+            "date_precision",
+            "date_qualifier",
+            "start_year",
+            "start_month",
+            "start_day",
+            "end_year",
+            "end_month",
+            "end_day",
+            "original_date_text",
+            "date_note",
+            "access_level",
+            "verification_status",
+        )
+        labels = {
+            "name_type": "Typ jména",
+            "value": "Jméno",
+            "note": "Poznámka",
+            "date_precision": "Přesnost data",
+            "date_qualifier": "Upřesnění data",
+            "start_year": "Rok začátku",
+            "start_month": "Měsíc začátku",
+            "start_day": "Den začátku",
+            "end_year": "Rok konce",
+            "end_month": "Měsíc konce",
+            "end_day": "Den konce",
+            "original_date_text": "Původní zápis data",
+            "date_note": "Poznámka k datu",
+            "access_level": "Přístup",
+            "verification_status": "Ověření",
+        }
+        widgets = {
+            "note": forms.Textarea(attrs={"rows": 3}),
+            "date_note": forms.Textarea(attrs={"rows": 2}),
+            "start_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
+            "start_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
+            "start_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
+            "end_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
+            "end_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
+            "end_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
+        }
+
+    def __init__(self, *args, actor, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        current = self.instance.name_type_id
+        self.fields["name_type"].queryset = NameType.objects.filter(
+            Q(is_active=True) | Q(pk=current)
+        ).order_by("sort_order", "name")
+        self.fields["name_type"].empty_label = "Vyberte typ"
+        self.fields["access_level"].choices = tuple(
+            (value, label)
+            for value, label in AccessLevel.choices
+            if can_view_access_level(actor=actor, access_level=value)
+        )
+
+
+class PersonNameArchiveForm(forms.Form):
+    """Volitelný důvod archivace jména."""
+
+    reason = forms.CharField(
+        label="Důvod archivace",
+        required=False,
+        strip=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )

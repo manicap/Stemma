@@ -2,7 +2,7 @@ from django.urls import path
 
 from events.life_events import LIFE_EVENT_KINDS
 
-from . import views
+from . import name_views, views
 
 app_name = "people"
 
@@ -31,6 +31,31 @@ urlpatterns = [
         "<int:person_id>/export/pdf/",
         views.person_pdf_export,
         name="pdf-export",
+    ),
+    path(
+        "<int:person_id>/jmena/pridat/",
+        name_views.person_name_create,
+        name="name-create",
+    ),
+    path(
+        "<int:person_id>/jmena/archiv/",
+        name_views.person_name_archive_list,
+        name="name-archive-list",
+    ),
+    path(
+        "<int:person_id>/jmena/archiv/<int:name_id>/obnovit/",
+        name_views.person_name_restore,
+        name="name-restore",
+    ),
+    path(
+        "<int:person_id>/jmena/<int:name_id>/upravit/",
+        name_views.person_name_edit,
+        name="name-edit",
+    ),
+    path(
+        "<int:person_id>/jmena/<int:name_id>/archivovat/",
+        name_views.person_name_archive,
+        name="name-archive",
     ),
     path(
         "<int:person_id>/archiv/",

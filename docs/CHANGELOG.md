@@ -1,5 +1,15 @@
 # Historie změn dokumentace
 
+## Verze 1.32 – 7. 12. 2026
+
+- `02` 0.80, `10` 0.34, `06` 1.09 (bod 217): alternativní jména osoby
+  (sekce Další jména, archiv jmen, URL `/osoby/<id>/jmena/...`),
+- oprávnění `people.add_personname` a `people.change_personname` jen přímo
+  na DEBUG demo účtech, systémové skupiny beze změny,
+- bez modelu a migrace.
+
+
+
 ## Verze 1.31 – 7. 12. 2026
 
 - `12` 0.12 (doplněk A k ACP-011), `06` 1.08 (bod 216, uzavřen dluh dvou

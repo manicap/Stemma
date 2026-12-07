@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.33
+**Verze:** 0.34
 **Stav:** schválený pracovní základ  
 **Datum revize:** 7. 12. 2026
 
@@ -322,6 +322,14 @@ jen návrhy a levý seznam; otevřený pravý detail se nezahazuje. Pokud přest
 odpovídat filtru, zůstane srozumitelně otevřený bez aktivního zvýraznění v
 seznamu. Odkazy detailu, karet, vytvoření a editace nesou aktuální stav dál.
 Bez JavaScriptu lze stejný formulář odeslat běžným GET požadavkem.
+
+### 7.4a Další jména
+
+Na kartě **Přehled** je pod poznámkou sekce **Další jména**: karty s typem,
+hodnotou, obdobím a poznámkou. Oprávněný uživatel vidí **Přidat jméno**,
+**Archiv jmen** a u každého jména **Upravit** a **Archivovat** (potvrzení s
+nepovinným důvodem). Archiv jmen ukazuje důvod a datum archivace a akci
+**Obnovit**. Prázdná sekce: „Osoba nemá evidovaná další jména.“
 
 ### 7.5 Archivované osoby
 

@@ -20,21 +20,34 @@ from common.choices import (
 from common.permissions import can_view_access_level
 from materials.models import RelationshipAttachment, RelationshipSource
 
-from .models import Person, PersonCategory, Relationship, RelationshipType
+from .models import (
+    NameType,
+    Person,
+    PersonCategory,
+    PersonName,
+    Relationship,
+    RelationshipType,
+)
+from .search_selectors import normalize_person_search_text
 
 __all__ = (
     "BasicPersonInput",
     "PersonInput",
+    "PersonNameInput",
     "RelationshipInput",
+    "archive_person_name",
     "archive_relationship",
     "create_person",
+    "create_person_name",
     "create_relationship",
     "purge_relationship",
+    "restore_archived_person_name",
     "restore_archived_relationship",
     "restore_trashed_relationship",
     "trash_relationship",
     "update_person",
     "update_person_basic",
+    "update_person_name",
     "update_relationship",
 )
 
@@ -997,3 +1010,197 @@ def purge_relationship(*, relationship: Relationship) -> None:
             "chráněný záznam.",
             "relationship_purge_protected",
         )
+
+
+# --- Alternativní jména osoby ----------------------------------------------
+
+_PERSON_NAME_FIELDS = (
+    "value",
+    "note",
+    "access_level",
+    "verification_status",
+    "date_precision",
+    "date_qualifier",
+    "start_year",
+    "start_month",
+    "start_day",
+    "end_year",
+    "end_month",
+    "end_day",
+    "original_date_text",
+    "date_note",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class PersonNameInput:
+    """Údaje alternativního jména; osoba a normalizace sem nepatří."""
+
+    name_type: NameType
+    value: str
+    note: str = ""
+    access_level: str = AccessLevel.PUBLIC
+    verification_status: str = VerificationStatus.UNCONFIRMED
+    date_precision: str = DatePrecision.UNKNOWN
+    date_qualifier: str = DateQualifier.NONE
+    start_year: int | None = None
+    start_month: int | None = None
+    start_day: int | None = None
+    end_year: int | None = None
+    end_month: int | None = None
+    end_day: int | None = None
+    original_date_text: str = ""
+    date_note: str = ""
+
+
+def _load_name_type(name_type: NameType, *, current: int | None) -> NameType:
+    try:
+        loaded = NameType.objects.get(pk=getattr(name_type, "pk", None))
+    except (NameType.DoesNotExist, TypeError, ValueError):
+        loaded = None
+    # Neaktivní typ smí zůstat jen u jména, které ho už má.
+    if loaded is None or (not loaded.is_active and loaded.pk != current):
+        _raise_service_error(
+            "name_type",
+            "Vyberte platný typ jména.",
+            "person_name_type_invalid",
+        )
+    return loaded
+
+
+def _apply_person_name_input(
+    candidate: PersonName,
+    *,
+    data: PersonNameInput,
+) -> None:
+    value = " ".join(str(data.value or "").split())
+    if not value:
+        _raise_service_error(
+            "value",
+            "Jméno je povinné.",
+            "person_name_value_required",
+        )
+    candidate.name_type = _load_name_type(
+        data.name_type,
+        current=candidate.name_type_id,
+    )
+    for field in _PERSON_NAME_FIELDS:
+        setattr(candidate, field, getattr(data, field))
+    candidate.value = value
+    candidate.note = str(data.note or "").strip()
+    # Normalizace vzniká vždy na serveru, nikdy z formuláře.
+    candidate.normalized_value = normalize_person_search_text(value)
+    candidate.full_clean()
+
+
+def _lock_person_name(person_name: PersonName) -> PersonName:
+    if not isinstance(person_name, PersonName) or person_name.pk is None:
+        raise PersonName.DoesNotExist
+    locked = (
+        PersonName.objects.select_for_update()
+        .filter(pk=person_name.pk)
+        .first()
+    )
+    if locked is None or locked.deleted_at is not None:
+        raise PersonName.DoesNotExist
+    return locked
+
+
+def _reload_person_name(pk: int) -> PersonName:
+    return PersonName.objects.select_related("name_type").get(pk=pk)
+
+
+@transaction.atomic
+def create_person_name(
+    *,
+    person: Person,
+    data: PersonNameInput,
+    created_by: AbstractBaseUser | None = None,
+) -> PersonName:
+    """Vytvoř alternativní jméno osoby."""
+
+    try:
+        current_person = Person.objects.select_for_update().get(
+            pk=getattr(person, "pk", None)
+        )
+    except (Person.DoesNotExist, TypeError, ValueError):
+        raise Person.DoesNotExist from None
+    candidate = PersonName(person=current_person, created_by=created_by)
+    _apply_person_name_input(candidate, data=data)
+    candidate.save()
+    return _reload_person_name(candidate.pk)
+
+
+@transaction.atomic
+def update_person_name(
+    *,
+    person_name: PersonName,
+    data: PersonNameInput,
+) -> PersonName:
+    """Změň aktivní alternativní jméno; osoba ani autor se nemění."""
+
+    locked = _lock_person_name(person_name)
+    if locked.archived_at is not None:
+        _raise_service_error(
+            "person_name",
+            "Archivované jméno nelze upravit.",
+            "person_name_archived",
+        )
+    _apply_person_name_input(locked, data=data)
+    locked.save()
+    return _reload_person_name(locked.pk)
+
+
+@transaction.atomic
+def archive_person_name(
+    *,
+    person_name: PersonName,
+    archived_by: AbstractBaseUser | None,
+    reason: str = "",
+) -> PersonName:
+    """Archivuj aktivní alternativní jméno."""
+
+    locked = _lock_person_name(person_name)
+    if locked.archived_at is not None:
+        _raise_service_error(
+            "person_name",
+            "Archivovat lze pouze aktivní jméno.",
+            "person_name_not_active",
+        )
+    locked.archived_at = timezone.now()
+    locked.archived_by = archived_by
+    locked.archive_reason = str(reason or "").strip()
+    locked.save(
+        update_fields=(
+            "archived_at",
+            "archived_by",
+            "archive_reason",
+            "updated_at",
+        )
+    )
+    return _reload_person_name(locked.pk)
+
+
+@transaction.atomic
+def restore_archived_person_name(*, person_name: PersonName) -> PersonName:
+    """Vrať archivované alternativní jméno mezi aktivní."""
+
+    locked = _lock_person_name(person_name)
+    if locked.archived_at is None:
+        _raise_service_error(
+            "person_name",
+            "Obnovit lze pouze archivované jméno.",
+            "person_name_not_archived",
+        )
+    locked.archived_at = None
+    locked.archived_by = None
+    locked.archive_reason = ""
+    locked.save(
+        update_fields=(
+            "archived_at",
+            "archived_by",
+            "archive_reason",
+            "updated_at",
+        )
+    )
+    return _reload_person_name(locked.pk)

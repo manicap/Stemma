@@ -1,0 +1,30 @@
+<article class="person-detail">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <section class="person-overview" aria-labelledby="person-name-archive-heading">
+    <a class="back-link" data-person-browser-link href="{% url 'people:detail' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:detail' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">← Zpět na přehled</a>
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Další jména</p>
+        <h3 id="person-name-archive-heading">Archiv jmen</h3>
+      </div>
+    </div>
+    {% if person_name_archive_message %}<p class="success-message" role="status">{{ person_name_archive_message }}</p>{% endif %}
+    {% if archived_person_names %}
+      <div class="related-list">
+        {% for person_name in archived_person_names %}
+          <article class="related-card">
+            <small class="health-record-type">{{ person_name.name_type.name }}</small>
+            <strong>{{ person_name.value }}</strong>
+            {% if person_name.note %}<p>{{ person_name.note|linebreaksbr }}</p>{% endif %}
+            {% if person_name.archive_reason %}<p>Důvod archivace: {{ person_name.archive_reason }}</p>{% endif %}
+            <p class="muted-copy">Archivováno {{ person_name.archived_at|date:"j. n. Y" }}</p>
+            <a class="secondary-button" data-person-browser-link href="{% url 'people:name-restore' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-restore' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Obnovit</a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">Pro tuto osobu nejsou žádná archivovaná jména.</p>
+    {% endif %}
+  </section>
+</article>

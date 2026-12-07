@@ -1,0 +1,14 @@
+<article class="person-detail person-edit" aria-labelledby="person-name-lifecycle-heading">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <form class="person-form person-overview" method="post" action="{% url 'people:name-restore' selected_person.pk selected_person_name.pk %}{{ person_browser_query_suffix }}" hx-post="{% url 'people:name-restore' selected_person.pk selected_person_name.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
+    {% csrf_token %}
+    <p class="eyebrow">Další jména</p>
+    <h3 id="person-name-lifecycle-heading">Obnovit jméno</h3>
+    <p>Jméno <strong>{{ selected_person_name.value }}</strong> ({{ selected_person_name.name_type.name }}) se vrátí do přehledu osoby a do vyhledávání.</p>
+    <div class="form-actions">
+      <button class="primary-button" type="submit">Obnovit</button>
+      <a class="secondary-button" data-person-browser-link href="{% url 'people:name-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+    </div>
+  </form>
+</article>

@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.79
+**Verze:** 0.80
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 7. 12. 2026
 
@@ -219,6 +219,22 @@ Základní údaje osoby:
 - hlavní fotografie.
 
 Narození a úmrtí nejsou uloženy jako běžná pole osoby, ale jako speciální typy událostí.
+
+### Další jména
+
+**Implementováno.** Přehled osoby má sekci **Další jména** (`PersonName`):
+hodnota, typ (rodné příjmení, další křestní jméno, alternativní jméno,
+přezdívka), poznámka a neúplné období. Seznam je actor-aware podle přístupové
+úrovně jména; archivovaná jména jsou jen v **Archivu jmen**. Uživatel s
+`people.add_personname` jméno přidá, s `people.change_personname` ho upraví,
+archivuje (nepovinný důvod) a obnoví z archivu. `normalized_value` počítá
+vždy server, takže vyhledávání najde jméno s diakritikou i bez ní. Římské
+pořadí jmenovců se počítá dál jen z hlavního jména. URL:
+`/osoby/<id>/jmena/pridat/`, `/osoby/<id>/jmena/<id>/upravit/`,
+`/osoby/<id>/jmena/<id>/archivovat/`, `/osoby/<id>/jmena/archiv/` a
+`/osoby/<id>/jmena/archiv/<id>/obnovit/`. Nezahrnuto: Koš jmen, zdroje a
+přílohy u jmen a nové typy jmen.
+
 
 ## 5. Automatický stav a věk
 

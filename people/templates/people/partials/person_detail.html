@@ -5,6 +5,8 @@
     <p class="success-message" role="status">Osoba byla vytvořena.</p>
   {% elif person_saved %}
     <p class="success-message" role="status">Změny byly uloženy.</p>
+  {% elif person_name_message %}
+    <p class="success-message" role="status">{{ person_name_message }}</p>
   {% endif %}
   <section class="person-overview" aria-labelledby="overview-heading">
     <h3 id="overview-heading">Přehled</h3>
@@ -14,4 +16,5 @@
       <p class="empty-state">Tato osoba zatím nemá doplněnou poznámku.</p>
     {% endif %}
   </section>
+  {% include "people/partials/person_names.html" %}
 </article>

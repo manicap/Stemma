@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.08
+**Verze:** 1.09
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 7. 12. 2026
 
@@ -437,6 +437,15 @@ jen admin. Pravidlo je součástí jediné management hranice
 služba obnovy. Trvalé smazání neexistuje, vysypání záznamy přeskakuje.
 Seznam smazaných u osoby a jeho URL obnovy jsou zrušeny. Uzavírá známý dluh
 o dvou koších. Bez modelu, migrace a permission.
+
+217. Alternativní jména osoby (prosinec 2026). Zápis `PersonName` jde přes
+doménové služby a actor-aware use-cases (vytvořit, upravit, archivovat,
+obnovit z archivu); `normalized_value` počítá vždy server. Oprávnění jsou
+existující `people.add_personname` a `people.change_personname`; systémové
+skupiny je nedostávají (beze změny skupin). Podle bodu 184 je lokální DEBUG
+demo Editor a Správce dostávají přímo na účtu. Čtení se řídí přístupovou
+úrovní jména, archiv vidí jen držitel `change_personname`. Římské pořadí
+jmenovců se počítá jen z hlavního jména. Bez modelu, migrace a ACP.
 
 ## 2. Otevřené otázky
 

@@ -1,0 +1,34 @@
+<section class="person-overview" aria-labelledby="person-names-heading">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Osoba</p>
+      <h3 id="person-names-heading">Další jména</h3>
+    </div>
+    {% if can_add_person_name or can_change_person_name %}
+      <div class="form-actions">
+        {% if can_add_person_name %}<a class="primary-button" data-person-browser-link href="{% url 'people:name-create' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-create' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Přidat jméno</a>{% endif %}
+        {% if can_change_person_name %}<a class="secondary-button" data-person-browser-link href="{% url 'people:name-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv jmen</a>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+  {% if person_names %}
+    <div class="related-list">
+      {% for person_name in person_names %}
+        <article class="related-card">
+          <small class="health-record-type">{{ person_name.name_type.name }}</small>
+          <strong>{{ person_name.value }}</strong>
+          {% if person_name.date_precision != "unknown" or person_name.original_date_text %}<p class="health-record-date">{% include "people/partials/event_date.html" with event=person_name %}</p>{% endif %}
+          {% if person_name.note %}<p>{{ person_name.note|linebreaksbr }}</p>{% endif %}
+          {% if can_change_person_name %}
+            <div class="form-actions">
+              <a class="secondary-button" data-person-browser-link href="{% url 'people:name-edit' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-edit' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
+              <a class="secondary-button" data-person-browser-link href="{% url 'people:name-archive' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-archive' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty-state">Osoba nemá evidovaná další jména.</p>
+  {% endif %}
+</section>
