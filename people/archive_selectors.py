@@ -13,7 +13,11 @@ from common.permissions import (
 )
 
 from .models import Person, Relationship
-from .selectors import get_visible_people, get_visible_person
+from .selectors import (
+    get_relationship_kind_label,
+    get_visible_people,
+    get_visible_person,
+)
 
 __all__ = (
     "ArchivedRelationshipItem",
@@ -85,10 +89,10 @@ def get_archived_person_relationships(
         counterpart = relationship.person_b if is_a else relationship.person_a
         if counterpart.pk not in visible_ids:
             continue
-        if relationship.relationship_type.code == "partner":
-            label = "Partner"
-        else:
-            label = "Dítě" if is_a else "Rodič"
+        label = get_relationship_kind_label(
+            relationship,
+            person_id=current_person.pk,
+        )
         items.append(
             ArchivedRelationshipItem(
                 relationship=relationship,

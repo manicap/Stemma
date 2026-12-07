@@ -215,6 +215,27 @@ def _relationship_label(
     )
 
 
+def get_relationship_kind_label(
+    relationship: Relationship,
+    *,
+    person_id: int,
+) -> str:
+    """Popisek protistrany pro potvrzení a archiv vazby."""
+
+    code = relationship.relationship_type.code
+    if code == "partner":
+        return "Partner"
+    is_first = relationship.person_a_id == person_id
+    if code == "biological_parent":
+        return "Dítě" if is_first else "Rodič"
+    label = _relationship_label(
+        relationship,
+        person_id=person_id,
+        other_person=relationship.person_b if is_first else relationship.person_a,
+    )
+    return label[:1].upper() + label[1:]
+
+
 def _biological_sibling_label(person: Person) -> str:
     return {
         Gender.MALE: "Biologický bratr",

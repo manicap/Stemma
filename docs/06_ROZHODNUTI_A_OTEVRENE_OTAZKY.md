@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.11
+**Verze:** 1.12
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 7. 12. 2026
 
@@ -463,6 +463,15 @@ Editora. Přímé přidělení demo Správci bylo zrušeno, demo účty je mají
 `language_variant` v lookup tabulce `NameType` datovou migrací `people.0011`
 (sort_order 35, hned za alternativním zápisem s 30; ostatní pořadí beze změny).
 Bez změny modelu.
+
+221. Vztahy péče a další typy rodičů v UI (prosinec 2026). Schváleno: u rodiče a
+dítěte se volí biologický (výchozí), adoptivní, nevlastní nebo pěstounský typ z
+whitelistu na serveru; nová akce poručník / svěřenec (`guardian`) s volbou směru
+a obdobím. Typ lze měnit jen mezi rodičovskými typy, s opakovanou kontrolou
+duplicity a cyklu. Sourozenci se dál odvozují jen z `biological_parent`.
+`guardian` do kontroly cyklu nepatří: není to rodičovský (původový) vztah, takže
+například dítě smí být později ustanoveno poručníkem svého rodiče. Bez změny
+modelu a migrace.
 
 ## 2. Otevřené otázky
 

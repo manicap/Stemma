@@ -332,7 +332,7 @@ class RelationshipArchiveWebTests(TestCase):
         Relationship.objects.filter(pk=deleted.pk).update(
             deleted_at=timezone.now()
         )
-        unsupported = self.rel("adoptive_parent", self.parent, self.child)
+        unsupported = self.rel("godparent", self.parent, self.child)
         urls = [
             self.archive_url(foreign, self.parent),
             self.archive_url(archived, self.parent),

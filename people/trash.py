@@ -244,11 +244,16 @@ def _relationship_items(
     )
     items = []
     for relationship in relationships:
-        if relationship.relationship_type.code == "partner":
+        code = relationship.relationship_type.code
+        if code == "partner":
             title = "Partnerství"
-        else:
+        elif code == "biological_parent":
             # person_a je rodič, person_b dítě
             title = "Rodič a dítě"
+        elif code == "guardian":
+            title = "Poručník a svěřenec"
+        else:
+            title = f"{relationship.relationship_type.name} a dítě"
         people = tuple(
             TrashPerson(person, suffixes.get(person.pk, ""))
             for person in (relationship.person_a, relationship.person_b)

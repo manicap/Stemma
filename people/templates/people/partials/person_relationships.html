@@ -39,6 +39,9 @@
             {% endif %}
             {% for reason in item.reasons %}
               <small>{{ reason.label }}</small>
+              {% for period in reason.periods %}
+                <small class="health-record-date">Období: {% include "people/partials/event_date.html" with event=period %}</small>
+              {% endfor %}
               {% for edit_url in reason.edit_urls %}
                 <a class="secondary-button" data-person-browser-link href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#person-detail" hx-push-url="true">Upravit vztah</a>
               {% endfor %}

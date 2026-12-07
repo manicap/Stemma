@@ -268,7 +268,7 @@ class PersonRelationshipWriteWebTests(TestCase):
         self.assertContains(duplicate, "Stejná vazba se stejným časovým")
         self.assertContains(cycle, "vytvořila cyklus")
         self.assertContains(parent_range, "Formulář se nepodařilo uložit")
-        self.assertNotContains(parent_range, 'name="end_year"')
+        self.assertContains(parent_range, "nepodporuje časové rozmezí")
         self.assertEqual(Relationship.objects.count(), 1)
 
     def test_create_form_offers_progressive_person_picker(self) -> None:
@@ -385,7 +385,7 @@ class PersonRelationshipWriteWebTests(TestCase):
         self.client.force_login(self.editor())
 
         form = self.client.get(self.edit_url(relationship))
-        self.assertContains(form, "Typ vztahu ani zúčastněné osoby nelze měnit")
+        self.assertContains(form, "Zúčastněné osoby nelze měnit")
         self.assertNotContains(form, 'name="counterpart"')
         response = self.client.post(
             self.edit_url(relationship),
@@ -520,7 +520,7 @@ class PersonRelationshipWriteWebTests(TestCase):
                 ),
                 actor=actor,
             )
-        with self.assertRaisesMessage(Exception, "rodiče, dítě a partnera"):
+        with self.assertRaisesMessage(Exception, "tento druh vazby nepodporuje"):
             create_person_relationship(
                 person=self.person,
                 kind="spouse",

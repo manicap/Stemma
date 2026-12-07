@@ -1,9 +1,9 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.78
-**Stav:** úzký zápis vztahů rodič, dítě a partner implementován
-**Datum revize:** 1. 12. 2026
+**Verze:** 0.79
+**Stav:** zápis, archiv a Koš vztahů (rodičovské typy, partner, poručenství) implementovány
+**Datum revize:** 7. 12. 2026
 
 ## Fáze 1 – Konsolidace návrhu ✅
 
@@ -601,7 +601,10 @@ schválené řezy doplnily Materials prohlížení a upload, vytvoření osoby,
 vyhledávání, úzké vytvoření a úpravu narození a úmrtí a úzký zápis vztahů
 rodič, dítě a partner, read-only detail události a zápis dalších životních
 událostí (křest, pohřeb, vzdělání, absolvování, vojenská služba, zaměstnání).
-Typy marriage, divorce, relocation a other, participant management, zápis ostatních typů vztahů a lifecycle nadále nevznikly.
+Pozdější řezy doplnily archiv a osobní Koš událostí a vztahů, adoptivní,
+nevlastní a pěstounské rodiče a poručenství. Typy událostí marriage, divorce,
+relocation a other, participant management a ostatní typy vztahů (manželství,
+sourozenectví, kmotrovství, přátelství, jiná vazba) zatím nevznikly.
 
 Tento milestone sám nepovoluje další Relationship, Residence, GraveSite ani
 PersonGraveSite write/lifecycle UI, obecný Event detail nebo obecné Event a
@@ -713,14 +716,14 @@ událostí nejsou součástí řezu.
 - základ person-centric záložek, responzivní shell a světlý i tmavý motiv,
 - formuláře a uživatelské průchody vytvoření a editace osoby a kompletní Health
   vertikály,
-- karta Vztahy ve full-page i HTMX režimu s úzkým vytvořením a úpravou
-  rodičů, dětí a partnerů,
+- karta Vztahy ve full-page i HTMX režimu se zápisem rodičů a dětí (čtyři
+  typy), partnerů a poručenství,
 - read-only karta Bydliště ve full-page i HTMX režimu,
 - read-only karta Hrobová místa ve full-page i HTMX režimu,
 - karta Události ve full-page i HTMX režimu s úzkým vytvořením a úpravou
   narození a úmrtí, dalších životních událostí, read-only detail události
   s viditelnými účastníky a archivace s obnovou událostí osoby (samostatný
-  Archiv), karta Vztahy s archivací a obnovou vazeb rodič, dítě a partner
+  Archiv), karta Vztahy s archivací a obnovou těchto vazeb
   a osobní Koš smazaných událostí a vazeb s obnovou, trvalým smazáním a
   vysypáním (Koš osob, příloh a zdrojů zůstává plánovaný),
 - karta Materiály osoby s prohlížením, otevřením, stažením a oprávněným uploadem
@@ -787,7 +790,8 @@ přestože její UI základ je skutečně používán.
 
 - kompletní Health vertikála: list, detail, create/update, archiv/obnova,
   soft-delete/Koš/obnova odstraněného a bezpečná metadata příloh a zdrojů,
-- vztahy mají modely, služby, actor-aware čtení a read-only person-centric UI,
+- vztahy mají modely, služby, actor-aware čtení a person-centric UI se
+  zápisem, archivem a Košem,
 - bydliště mají modely, služby, actor-aware čtení a read-only person-centric UI,
 - hrobová místa mají modely, služby, actor-aware čtení a read-only
   person-centric UI.

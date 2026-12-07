@@ -60,24 +60,39 @@ __all__ = (
     "restore_trashed_person_relationship",
     "trash_person_relationship",
     "RelationshipDetailsInput",
+    "PERSON_PARENT_TYPE_CODES",
     "PERSON_RELATIONSHIP_TYPE_CODES",
     "create_person_relationship",
     "get_person_relationship_for_update",
     "update_person_relationship",
 )
 
-# Druh akce z pohledu osoby -> systémový typ vazby.
+# Rodičovské typy, mezi kterými se smí volit i přecházet.
+PERSON_PARENT_TYPE_CODES = (
+    "biological_parent",
+    "adoptive_parent",
+    "step_parent",
+    "foster_parent",
+)
+# Druh akce -> povolené systémové typy; první je výchozí. Druh pojmenovává
+# protistranu: "guardian" = protistrana je poručník, "ward" = svěřenec.
 PERSON_RELATIONSHIP_KINDS = {
-    "parent": "biological_parent",
-    "child": "biological_parent",
-    "partner": "partner",
+    "parent": PERSON_PARENT_TYPE_CODES,
+    "child": PERSON_PARENT_TYPE_CODES,
+    "partner": ("partner",),
+    "guardian": ("guardian",),
+    "ward": ("guardian",),
 }
-PERSON_RELATIONSHIP_TYPE_CODES = frozenset(PERSON_RELATIONSHIP_KINDS.values())
+PERSON_RELATIONSHIP_TYPE_CODES = frozenset(
+    code for codes in PERSON_RELATIONSHIP_KINDS.values() for code in codes
+)
+# Druhy, u kterých je protistrana v roli person_a (rodič, poručník).
+_COUNTERPART_FIRST_KINDS = frozenset({"parent", "guardian"})
 
 
 @dataclass(frozen=True, slots=True)
 class RelationshipDetailsInput:
-    """Údaje vazby upravitelné uživatelem; typ a účastníci sem nepatří."""
+    """Údaje vazby upravitelné uživatelem bez typu a účastníků."""
 
     note: str = ""
     access_level: str = AccessLevel.PUBLIC
@@ -323,18 +338,27 @@ def create_person_relationship(
     counterpart: Person | None,
     data: RelationshipDetailsInput,
     actor: AbstractBaseUser | AnonymousUser,
+    relationship_type_code: str | None = None,
 ) -> Relationship:
-    """Vytvoř rodičovskou nebo partnerskou vazbu z pohledu jedné osoby.
+    """Vytvoř rodičovskou, partnerskou nebo poručenskou vazbu osoby.
 
-    Typ vazby i orientaci osob určuje výhradně ``kind``.
+    Orientaci osob určuje ``kind``; typ lze zvolit jen z jeho whitelistu.
     """
 
     current_actor = _require_actor(actor=actor, updating=False)
     if kind not in PERSON_RELATIONSHIP_KINDS:
         _raise_relationship_error(
             "relationship_type",
-            "Toto rozhraní podporuje pouze rodiče, dítě a partnera.",
+            "Toto rozhraní tento druh vazby nepodporuje.",
             "relationship_kind_unsupported",
+        )
+    allowed_codes = PERSON_RELATIONSHIP_KINDS[kind]
+    type_code = relationship_type_code or allowed_codes[0]
+    if type_code not in allowed_codes:
+        _raise_relationship_error(
+            "relationship_type",
+            "Zvolený typ vazby pro tuto akci není povolený.",
+            "relationship_type_not_allowed",
         )
     _lock_relationship_mutations()
     current_person = _load_person(person, current_actor)
@@ -343,13 +367,11 @@ def create_person_relationship(
         person=current_person,
         actor=current_actor,
     )
-    relationship_type = _load_relationship_type(
-        PERSON_RELATIONSHIP_KINDS[kind]
-    )
+    relationship_type = _load_relationship_type(type_code)
     _authorize_proposed_access(data=data, actor=current_actor)
     person_a, person_b = (
         (current_counterpart, current_person)
-        if kind == "parent"
+        if kind in _COUNTERPART_FIRST_KINDS
         else (current_person, current_counterpart)
     )
     current_actor = _require_actor(actor=actor, updating=False)
@@ -392,8 +414,13 @@ def update_person_relationship(
     relationship: Relationship,
     data: RelationshipDetailsInput,
     actor: AbstractBaseUser | AnonymousUser,
+    relationship_type_code: str | None = None,
 ) -> Relationship:
-    """Změň údaje vazby; typ ani účastníci se nemění."""
+    """Změň údaje vazby; účastníci se nemění.
+
+    Typ lze změnit jen mezi rodičovskými typy. Duplicitu a cyklus znovu
+    kontroluje ``update_relationship``.
+    """
 
     current_actor = _require_actor(actor=actor, updating=True)
     _lock_relationship_mutations()
@@ -403,6 +430,18 @@ def update_person_relationship(
         person=current_person,
         actor=current_actor,
     )
+    relationship_type = candidate.relationship_type
+    if relationship_type_code not in (None, relationship_type.code):
+        if not (
+            relationship_type.code in PERSON_PARENT_TYPE_CODES
+            and relationship_type_code in PERSON_PARENT_TYPE_CODES
+        ):
+            _raise_relationship_error(
+                "relationship_type",
+                "Typ lze změnit jen mezi rodičovskými typy.",
+                "relationship_type_not_allowed",
+            )
+        relationship_type = _load_relationship_type(relationship_type_code)
     _authorize_proposed_access(data=data, actor=current_actor)
     current_actor = _require_actor(actor=actor, updating=True)
     try:
@@ -410,7 +449,7 @@ def update_person_relationship(
             relationship=candidate,
             data=_relationship_input(
                 details=data,
-                relationship_type=candidate.relationship_type,
+                relationship_type=relationship_type,
                 person_a=candidate.person_a,
                 person_b=candidate.person_b,
             ),

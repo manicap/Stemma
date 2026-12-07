@@ -1,5 +1,14 @@
 # Historie změn dokumentace
 
+## Verze 1.35 – 7. 12. 2026
+
+- `02` 0.82, `10` 0.35, `06` 1.12 (bod 221), `07` 0.79: adoptivní, nevlastní a
+  pěstounští rodiče a poručenství v UI, nové URL
+  `/osoby/<id>/vztahy/porucnik/pridat/`, `?v=20261207-relationship-types`,
+- bez modelu a migrace.
+
+
+
 ## Verze 1.34 – 7. 12. 2026
 
 - `04` 0.57, `06` 1.11 (doplněk bodu 219): skupina Správce dostává

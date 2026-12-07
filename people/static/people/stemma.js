@@ -220,6 +220,18 @@
         && !optionMatchesQuery(option.textContent, query);
     });
   };
+  // Konec období se nabízí jen u typů s rozmezím; vyplněný zůstává vidět,
+  // aby se hodnota neodeslala skrytě.
+  const syncRelationshipRange = (select) => {
+    const supported = select.dataset.rangeTypes.split(" ").includes(select.value);
+    select.form?.querySelectorAll("[data-relationship-range]").forEach((block) => {
+      block.hidden = !supported && !block.querySelector("input")?.value;
+    });
+  };
+  document.body.addEventListener("change", (event) => {
+    const select = event.target.closest?.("[data-relationship-type-select]");
+    if (select) syncRelationshipRange(select);
+  });
   syncPersonSearchAccessibility();
   syncRelationshipPersonIdentification();
   document.body.addEventListener("htmx:afterSwap", (event) => {

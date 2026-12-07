@@ -6,7 +6,14 @@ from django.db.models import Q
 from common.choices import AccessLevel, DatePrecision
 from common.permissions import can_view_access_level
 
-from .models import NameType, Person, PersonCategory, PersonName, Relationship
+from .models import (
+    NameType,
+    Person,
+    PersonCategory,
+    PersonName,
+    Relationship,
+    RelationshipType,
+)
 
 
 class PersonForm(forms.ModelForm):
@@ -115,17 +122,35 @@ _RELATIONSHIP_COUNTERPART_LABELS = {
     "parent": "Rodič",
     "child": "Dítě",
     "partner": "Partner nebo partnerka",
+    "guardian": "Druhá osoba",
+}
+_PARENT_TYPE_LABELS = {
+    "biological_parent": "Biologický",
+    "adoptive_parent": "Adoptivní",
+    "step_parent": "Nevlastní",
+    "foster_parent": "Pěstounský",
 }
 _RELATIONSHIP_RANGE_FIELDS = ("end_year", "end_month", "end_day")
 
 
 class PersonRelationshipForm(forms.ModelForm):
-    """HTTP validace úzkého zápisu rodičovské a partnerské vazby.
+    """HTTP validace úzkého zápisu rodičovské, partnerské a poručenské vazby.
 
-    Typ vazby a účastníky formulář nikdy nepřijímá; protistranu lze zvolit
-    jen při vytvoření, a to výhradně z osob předaných autorizovaným
-    person browserem.
+    Účastníky ani libovolný typ formulář nepřijímá: typ lze volit jen mezi
+    ``type_codes`` a protistranu jen při vytvoření z osob předaných
+    autorizovaným person browserem.
     """
+
+    # Prázdná hodnota = výchozí (nový vztah) nebo beze změny (úprava).
+    relationship_type_code = forms.ChoiceField(label="Typ", required=False)
+    direction = forms.ChoiceField(
+        label="Směr poručenství",
+        choices=(
+            ("", "Vyberte směr"),
+            ("ward", "Tato osoba je poručník"),
+            ("guardian", "Tato osoba je svěřenec"),
+        ),
+    )
 
     counterpart = forms.ModelChoiceField(
         queryset=Person.objects.none(),
@@ -183,9 +208,37 @@ class PersonRelationshipForm(forms.ModelForm):
         kind: str | None = None,
         counterpart_ids: tuple[int, ...] = (),
         counterpart_labels: dict[int, str] | None = None,
+        types: tuple[RelationshipType, ...] = (),
         **kwargs,
     ) -> None:
         super().__init__(*args, **kwargs)
+        types_by_code = {item.code: item for item in types}
+        if len(types_by_code) > 1:
+            field = self.fields["relationship_type_code"]
+            field.choices = tuple(
+                (code, label)
+                for code, label in _PARENT_TYPE_LABELS.items()
+                if code in types_by_code
+            )
+            field.initial = self.instance.relationship_type.code
+            selected = self.data.get("relationship_type_code")
+            if selected in types_by_code:
+                # model validuje rozmezí proti právě zvolenému typu
+                self.instance.relationship_type = types_by_code[selected]
+            field.widget.attrs["data-relationship-type-select"] = ""
+            field.widget.attrs["data-range-types"] = " ".join(
+                code
+                for code, item in types_by_code.items()
+                if item.supports_date_range
+            )
+        else:
+            del self.fields["relationship_type_code"]
+        if kind != "guardian":
+            del self.fields["direction"]
+        any_range = (
+            any(item.supports_date_range for item in types_by_code.values())
+            or self.instance.relationship_type.supports_date_range
+        )
         if kind is None:
             del self.fields["counterpart"]
         else:
@@ -204,13 +257,17 @@ class PersonRelationshipForm(forms.ModelForm):
             self.fields["counterpart"].widget.attrs[
                 "data-relationship-person-select"
             ] = ""
-            self.order_fields(("counterpart",))
+            self.order_fields(
+                ("direction", "relationship_type_code", "counterpart")
+            )
         self.fields["access_level"].choices = tuple(
             (value, label)
             for value, label in AccessLevel.choices
             if can_view_access_level(actor=actor, access_level=value)
         )
-        if not self.instance.relationship_type.supports_date_range:
+        if kind is None and "relationship_type_code" in self.fields:
+            self.order_fields(("relationship_type_code",))
+        if not any_range:
             for field_name in _RELATIONSHIP_RANGE_FIELDS:
                 del self.fields[field_name]
             self.fields["date_precision"].choices = tuple(
@@ -218,6 +275,19 @@ class PersonRelationshipForm(forms.ModelForm):
                 for value, label in DatePrecision.choices
                 if value != DatePrecision.RANGE
             )
+
+    @property
+    def hide_range_fields(self) -> bool:
+        """Skrytí konce období; vyplněné nebo chybné pole se neschovává."""
+
+        return (
+            "end_year" in self.fields
+            and not self.instance.relationship_type.supports_date_range
+            and not any(
+                self[name].value() or self[name].errors
+                for name in _RELATIONSHIP_RANGE_FIELDS
+            )
+        )
 
 
 class PersonNameForm(forms.ModelForm):

@@ -95,7 +95,11 @@ from .archive_selectors import (
     get_archived_person_relationship,
     get_archived_person_relationships,
 )
-from .selectors import get_visible_person, get_visible_relationship_overview
+from .selectors import (
+    get_relationship_kind_label,
+    get_visible_person,
+    get_visible_relationship_overview,
+)
 from .search_selectors import (
     DEFAULT_PERSON_SORT,
     PERSON_SORT_CHOICES,
@@ -109,6 +113,7 @@ from .services import (
     update_person_basic,
 )
 from .use_cases import (
+    PERSON_PARENT_TYPE_CODES,
     PERSON_RELATIONSHIP_KINDS,
     PERSON_RELATIONSHIP_TYPE_CODES,
     RelationshipDetailsInput,
@@ -452,11 +457,13 @@ _RELATIONSHIP_ADD_LABELS = {
     "parent": "Přidat rodiče",
     "child": "Přidat dítě",
     "partner": "Přidat partnera",
+    "guardian": "Přidat poručníka / svěřence",
 }
 _RELATIONSHIP_FORM_TITLES = {
     "parent": "Přidat rodiče",
     "child": "Přidat dítě",
     "partner": "Přidat partnera nebo partnerku",
+    "guardian": "Přidat poručníka nebo svěřence",
 }
 
 
@@ -490,16 +497,15 @@ def _relationship_context(
     )
     identity_suffixes = _identity_suffixes(request)
     trash_admin = can_view_all_trash(actor=request.user)
-    relationship_authors = dict(
-        Relationship.objects.filter(
-            pk__in={
-                relationship_id
-                for item in relationship_overview
-                for reason in item.reasons
-                for relationship_id in reason.relationship_ids
-            }
-        ).values_list("pk", "created_by_id")
-    ) if can_change else {}
+    # Jeden dotaz pro autory i období všech zobrazených vazeb.
+    relationships_by_id = Relationship.objects.in_bulk(
+        [
+            relationship_id
+            for item in relationship_overview
+            for reason in item.reasons
+            for relationship_id in reason.relationship_ids
+        ]
+    )
     relationship_presentations = []
     for item in relationship_overview:
         editable = (
@@ -515,6 +521,17 @@ def _relationship_context(
         reasons = tuple(
             {
                 "label": reason.label,
+                "periods": tuple(
+                    relationship
+                    for relationship in (
+                        relationships_by_id[relationship_id]
+                        for relationship_id in reason.relationship_ids
+                    )
+                    if relationship.start_year
+                    or relationship.original_date_text
+                )
+                if reason.relationship_code == "guardian"
+                else (),
                 "archive_urls": tuple(
                     reverse(
                         "people:relationship-archive",
@@ -534,7 +551,9 @@ def _relationship_context(
                     for relationship_id in reason.relationship_ids
                     if can_trash_item(
                         actor=request.user,
-                        created_by_id=relationship_authors.get(relationship_id),
+                        created_by_id=relationships_by_id[
+                            relationship_id
+                        ].created_by_id,
                         is_trash_admin=trash_admin,
                     )
                 )
@@ -638,11 +657,16 @@ def _relationship_details_from_form(
     )
 
 
-def _system_relationship_type_or_404(code: str) -> RelationshipType:
-    try:
-        return RelationshipType.objects.get(code=code, is_system=True)
-    except RelationshipType.DoesNotExist as exc:
-        raise Http404("Typ vztahu nebyl nalezen.") from exc
+def _system_relationship_types_or_404(
+    codes: tuple[str, ...],
+) -> tuple[RelationshipType, ...]:
+    types = tuple(
+        RelationshipType.objects.filter(code__in=codes, is_system=True)
+        .order_by("sort_order")
+    )
+    if not types or types[0].code != codes[0]:
+        raise Http404("Typ vztahu nebyl nalezen.")
+    return types
 
 
 def _render_relationship_form(
@@ -712,7 +736,7 @@ def person_relationship_create(
     person_id: int,
     kind: str,
 ) -> HttpResponse:
-    """Vytvoř rodičovskou nebo partnerskou vazbu k vybrané osobě."""
+    """Vytvoř rodičovskou, partnerskou nebo poručenskou vazbu."""
 
     presentations, presentation = _visible_person_page(request, person_id)
     person = presentation.person
@@ -725,9 +749,7 @@ def person_relationship_create(
         raise Http404("Typ vztahu nebyl nalezen.")
     if person.archived_at is not None or person.deleted_at is not None:
         raise Http404("Osoba nebyla nalezena.")
-    relationship_type = _system_relationship_type_or_404(
-        PERSON_RELATIONSHIP_KINDS[kind]
-    )
+    types = _system_relationship_types_or_404(PERSON_RELATIONSHIP_KINDS[kind])
     counterpart_items = tuple(
         item
         for item in _person_browser(request).visible_presentations
@@ -735,9 +757,10 @@ def person_relationship_create(
     )
     form = PersonRelationshipForm(
         request.POST or None,
-        instance=Relationship(relationship_type=relationship_type),
+        instance=Relationship(relationship_type=types[0]),
         actor=request.user,
         kind=kind,
+        types=types,
         counterpart_ids=tuple(item.person.pk for item in counterpart_items),
         counterpart_labels={
             item.person.pk: _counterpart_option_label(item)
@@ -748,7 +771,12 @@ def person_relationship_create(
         try:
             create_person_relationship(
                 person=person,
-                kind=kind,
+                # u poručenství určuje druh až zvolený směr
+                kind=form.cleaned_data.get("direction") or kind,
+                relationship_type_code=form.cleaned_data.get(
+                    "relationship_type_code"
+                )
+                or None,
                 counterpart=form.cleaned_data["counterpart"],
                 data=_relationship_details_from_form(form),
                 actor=request.user,
@@ -778,12 +806,6 @@ def _counterpart_of(relationship: Relationship, person_id: int) -> Person:
         if relationship.person_a_id == person_id
         else relationship.person_a
     )
-
-
-def _relationship_kind_label(relationship: Relationship, person_id: int) -> str:
-    if relationship.relationship_type.code == "partner":
-        return "Partner"
-    return "Dítě" if relationship.person_a_id == person_id else "Rodič"
 
 
 def _archived_relationship_entries(
@@ -950,9 +972,9 @@ def _render_relationship_lifecycle_confirmation(
             "relationship_counterpart_suffix": _identity_suffixes(
                 request
             ).get(_counterpart_of(relationship, person_id).pk, ""),
-            "relationship_kind_label": _relationship_kind_label(
+            "relationship_kind_label": get_relationship_kind_label(
                 relationship,
-                person_id,
+                person_id=person_id,
             ),
             "relationship_is_parent": (
                 relationship.relationship_type.code == "biological_parent"
@@ -1139,7 +1161,7 @@ def person_relationship_edit(
     person_id: int,
     relationship_id: int,
 ) -> HttpResponse:
-    """Uprav údaje vazby; typ ani účastníci se nemění."""
+    """Uprav údaje vazby; účastníci se nemění, typ jen mezi rodičovskými."""
 
     presentations, presentation = _visible_person_page(request, person_id)
     if (
@@ -1164,10 +1186,17 @@ def person_relationship_edit(
         request.POST or None,
         instance=relationship,
         actor=request.user,
+        types=_system_relationship_types_or_404(PERSON_PARENT_TYPE_CODES)
+        if relationship.relationship_type.code in PERSON_PARENT_TYPE_CODES
+        else (),
     )
     if request.method == "POST" and form.is_valid():
         try:
             update_person_relationship(
+                relationship_type_code=form.cleaned_data.get(
+                    "relationship_type_code"
+                )
+                or None,
                 person=presentation.person,
                 relationship=relationship,
                 data=_relationship_details_from_form(form),

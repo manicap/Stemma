@@ -86,6 +86,12 @@ urlpatterns = [
         name="relationship-create-partner",
     ),
     path(
+        "<int:person_id>/vztahy/porucnik/pridat/",
+        views.person_relationship_create,
+        {"kind": "guardian"},
+        name="relationship-create-guardian",
+    ),
+    path(
         "<int:person_id>/vztahy/archiv/",
         views.person_relationship_archive_list,
         name="relationship-archive-list",

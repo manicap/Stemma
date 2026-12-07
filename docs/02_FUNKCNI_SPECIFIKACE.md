@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.81
+**Verze:** 0.82
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 7. 12. 2026
 
@@ -14,7 +14,8 @@ uživatelsky dostupný.
 **Implementováno:** globální shell a Přehled, actor-aware seznam, vyhledávání,
 filtrování, řazení a detail osob,
 omezená editace osoby, session autentizace a role, odvozené údaje osoby,
-karta Vztahy s úzkým vytvořením a úpravou rodičů, dětí a partnerů,
+karta Vztahy s vytvořením, úpravou, archivací a Košem vazeb rodičů (všechny
+čtyři typy), dětí, partnerů a poručenství,
 read-only karty Bydliště a Hrobová místa, karta Události s úzkým
 vytvořením a úpravou narození a úmrtí, actor-aware PDF/A4
 export osoby, read-only karta Materiály osoby a kompletní Health vertikála
@@ -25,9 +26,8 @@ samostatný běžný GET odkaz na PDF.
 **Backendově implementováno, širší produktové UI plánováno:** modely a servisní
 nebo čtecí vrstvy vztahů, událostí, bydlišť a hrobových míst. Bydliště
 a Hrobová místa mají read-only person-centric přehled; jejich zápis, lifecycle
-a vlastní kontextové Materials UI chybí. Vztahy dovolují oprávněné vytvoření a
-úpravu vazby `biological_parent` a `partner`; ostatní typy, lifecycle a
-Relationship Materials UI chybí. Události navíc dovolují oprávněné
+a vlastní kontextové Materials UI chybí. Vztahy dovolují oprávněný zápis a lifecycle rodičovských vazeb, `partner` a
+`guardian`; ostatní typy a Relationship Materials UI chybí. Události navíc dovolují oprávněné
 vytvoření a úpravu narození a úmrtí, ale nemají obecný detail, zápis ostatních
 typů ani lifecycle UI. Rozsah autorizovaných
 write hranic není u všech těchto domén stejný; existence backendu se proto
@@ -43,8 +43,8 @@ vazby, základní metadata a odkazy na tyto endpointy. Health detail bezpečně
 zobrazuje pouze dostupná metadata. Browser upload, request/grant UI a obecné
 management UI Materials neexistují.
 
-**Plánováno / cílový stav:** obecné vyhledávání a filtry, zápis ostatních typů
-vztahů, lifecycle UI vztahů, write/lifecycle UI bydlišť a hrobových míst, obecný Event detail, zápis ostatních typů
+**Plánováno / cílový stav:** obecné vyhledávání a filtry, zápis ostatních typů vztahů (manželství, sourozenectví, kmotrovství aj.),
+write/lifecycle UI bydlišť a hrobových míst, obecný Event detail, zápis ostatních typů
 událostí, event lifecycle a Materials UI, fotografie jako souborový
 průchod a auditní historie. Tyto požadavky zůstávají
 součástí návrhu, ale nejsou podmínkou již uzavřeného RC 0.1.
@@ -412,19 +412,26 @@ automaticky neodstraňuje při změně typu.
 UI používá pouze bezpečně vydané jméno protějšku a směrový popisek; skrytý vztah
 nebo osoba nezanechá odkaz, ID, metadata ani odlišný empty state.
 
-Úzký zápis z karty Vztahy podporuje tři akce: **Přidat rodiče**, **Přidat dítě**
-a **Přidat partnera**. Rodič i dítě ukládají orientovanou vazbu
-`biological_parent` (rodič → dítě), partner symetrickou vazbu `partner`
-uloženou jednou v kanonickém pořadí. Typ i orientaci určuje výhradně akce;
-klient je nemůže zadat. Protistranu lze vybrat jen z aktivních osob, které
+Zápis z karty Vztahy má akce **Přidat rodiče**, **Přidat dítě**, **Přidat
+partnera** a **Přidat poručníka / svěřence**. U rodiče a dítěte se volí typ:
+Biologický (výchozí), Adoptivní, Nevlastní nebo Pěstounský
+(`biological_parent`, `adoptive_parent`, `step_parent`, `foster_parent`),
+vždy orientovaně rodič → dítě. Jiný kód server odmítne. U poručenství se volí
+směr (tato osoba je poručník, nebo svěřenec) a vzniká `guardian` poručník →
+svěřenec. Partner je symetrická vazba `partner` uložená jednou v kanonickém
+pořadí. Orientaci určuje akce a směr. Protistranu lze vybrat jen z aktivních osob, které
 actorovi vydá autorizovaný person browser, a nesmí jít o tutéž osobu. Formulář
-dále přijímá neúplné datum (u typu bez podpory rozmezí bez `RANGE` a konce),
+dále přijímá neúplné datum (rozmezí a konec jen u typů se `supports_date_range`:
+`step_parent`, `foster_parent`, `guardian`, `partner`),
 jeho kvalifikátor, původní text a poznámku, poznámku k vazbě, dostupný access a
-stav ověření. Úprava mění pouze tyto údaje; typ ani účastníky změnit nelze a
-upravit jde jen měkce neodstraněnou a nearchivovanou vazbu typu
-`biological_parent` nebo `partner`, kterou actor vidí a jejíž obě osoby jsou
+stav ověření. Úprava mění tyto údaje; účastníky změnit nelze a typ jen mezi čtyřmi
+rodičovskými typy (po změně se znovu kontroluje duplicita a cyklus). `guardian`
+a `partner` zůstávají. Upravit jde jen měkce neodstraněnou a nearchivovanou
+vazbu těchto typů, kterou actor vidí a jejíž obě osoby jsou
 aktivní a viditelné. Duplicitní vazba a rodičovský cyklus se odmítnou
-srozumitelnou chybou. Ostatní typy vazeb, archivace, mazání a Relationship
+srozumitelnou chybou. Archivace, Koš, obnova a trvalé smazání platí pro všechny tyto typy. Cyklus
+se kontroluje jen mezi rodičovskými typy, ne u poručenství. Sourozenci se
+odvozují jen z `biological_parent`. Ostatní typy vazeb a Relationship
 Materials UI jsou plánované.
 
 Vazby jsou univerzální a ukládají se pouze jednou.
@@ -585,8 +592,7 @@ a Koš jsou samostatný pozdější řez). Archivuje se vazba jako celek – skr
 u obou osob a obnovit ji lze z karty kterékoli z nich (`archive_relationship`,
 `restore_archived_relationship`, use-cases `archive_person_relationship`,
 `restore_person_relationship`, oprávnění `people.change_relationship`).
-Archivovat lze jen typy, které UI umí upravovat (biological_parent, partner;
-dítě je opačný pohled); odvozené sourozence nelze archivovat samostatně, mizí s
+Archivovat lze jen typy, které UI umí upravovat (rodičovské typy, partner, guardian; dítě a svěřenec jsou opačný pohled); odvozené sourozence nelze archivovat samostatně, mizí s
 archivací rodičovské vazby. Archivované vazby se nevydávají v přehledu vztahů,
 odvození sourozenců (`get_biological_siblings`, `get_sibling_overview`,
 viditelnostní ověření sourozenců), PDF exportu ani kartě; čtení příloh a zdrojů

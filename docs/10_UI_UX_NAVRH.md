@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.34
+**Verze:** 0.35
 **Stav:** schválený pracovní základ  
 **Datum revize:** 7. 12. 2026
 
@@ -480,15 +480,20 @@ vztahy ani osoby nezanechávají jméno, odkaz, počet nebo odlišný prázdný 
 Seznam používá stávající responzivní karty a světlý i tmavý motiv.
 
 Aktivní uživatel s `people.add_relationship` vidí u aktivní osoby akce
-**Přidat rodiče**, **Přidat dítě** a **Přidat partnera**. Formulář nabízí výběr
+**Přidat rodiče**, **Přidat dítě**, **Přidat partnera** a **Přidat
+poručníka / svěřence**. Formulář nabízí výběr
 protistrany z osob dostupných v person browseru (bez vybrané osoby), neúplné
-datum, poznámku, dostupný access a stav ověření; typ vazby je daný akcí. U
-vazeb `biological_parent` a `partner` vidí uživatel s
+datum, poznámku, dostupný access a stav ověření; u rodiče a dítěte volbu
+**Typ** (Biologický, Adoptivní, Nevlastní, Pěstounský), u poručenství **Směr
+poručenství**. Konec období se zobrazí jen u typu s rozmezím (vyplněný nebo
+chybný zůstává vidět). Popisky na kartě vycházejí z typu vazby a pohlaví
+protistrany; poručenství ukazuje „Období: …“, je-li vyplněné. U
+rodičovských vazeb, `partner` a `guardian` vidí uživatel s
 `people.change_relationship` akci **Upravit vztah**; formulář uvádí typ a
-protistranu a vysvětluje, že je nelze měnit. Uložení ve full-page režimu vrací
+protistranu; měnit lze jen typ mezi rodičovskými typy. Uložení ve full-page režimu vrací
 kartu Vztahy, HTMX uložení nahradí detail osoby a potvrdí uložení. Chyby
-zůstávají ve formuláři a přímé URL jsou znovu autorizované na serveru. Zápis
-ostatních typů, lifecycle a Materials vztahů nejsou součástí tohoto řezu.
+zůstávají ve formuláři a přímé URL jsou znovu autorizované na serveru. Zápis ostatních typů a
+Materials vztahů nejsou součástí řezu.
 
 Výběr protistrany při vytvoření je běžný `<select>`, který funguje i bez
 JavaScriptu. Se zapnutým JavaScriptem se nad ním zobrazí pole **Vyhledat osobu
@@ -513,7 +518,8 @@ u rodičovské vazby s upozorněním, že se přestanou odvozovat sourozenci z t
 vazby u obou osob) a odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
 protistranu (jméno jako odkaz), typ vazby, datum, důvod a datum archivace a
 akci **Obnovit** (z karty kterékoli osoby). Odvozené sourozence nelze
-archivovat samostatně. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů a hromadné operace.
+archivovat samostatně. Nezahrnuto: hromadné
+operace.
 
 **Souhrnný archiv osoby.** Odkaz **Archiv (N)** je mezi akcemi v hlavičce
 osoby (vedle Export PDF) a vidí ho jen uživatel s přístupem aspoň k jednomu
