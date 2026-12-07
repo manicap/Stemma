@@ -103,7 +103,7 @@ class BootstrapDemoAccountsCommandTests(TestCase):
                     else set()
                 ) | (
                     {"people.add_personname", "people.change_personname"}
-                    if username != "stemma-demo-reader"
+                    if username == "stemma-demo-administrator"
                     else set()
                 )
                 self.assertEqual(

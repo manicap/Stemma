@@ -145,6 +145,46 @@ class PersonNameTests(TestCase):
                 person=self.person, data=self.data(), actor=reader
             )
 
+    def test_editor_group_grants_name_permissions_without_direct_grant(
+        self,
+    ) -> None:
+        group_editor = self.user("names-group-editor", "Editor")
+        self.assertEqual(
+            {
+                f"{p.content_type.app_label}.{p.codename}"
+                for p in group_editor.user_permissions.all()
+            },
+            set(),
+        )
+        name = create_alternative_name(
+            person=self.person, data=self.data("Jan"), actor=group_editor
+        )
+        name = update_alternative_name(
+            person=self.person,
+            person_name=name,
+            data=self.data("Honza"),
+            actor=group_editor,
+        )
+        self.assertEqual(name.value, "Honza")
+        reader = self.user("names-reader-group", "Čtenář")
+        with self.assertRaises(PermissionDenied):
+            create_alternative_name(
+                person=self.person, data=self.data(), actor=reader
+            )
+
+    def test_language_variant_type_is_offered(self) -> None:
+        language = NameType.objects.get(code="language_variant")
+        self.assertTrue(language.is_active)
+        self.assertLess(self.alt.sort_order, language.sort_order)
+        self.assertLess(
+            language.sort_order,
+            NameType.objects.get(code="nickname").sort_order,
+        )
+        self.assertContains(self.client.get(self.url("name-create")),
+                            "Jazyková podoba jména")
+        name = self.create("Szabó Anna", name_type=language)
+        self.assertEqual(name.name_type, language)
+
     def test_hidden_access_levels(self) -> None:
         with self.assertRaises(PermissionDenied):
             self.create("Tajné", access_level=AccessLevel.ADMIN_ONLY)

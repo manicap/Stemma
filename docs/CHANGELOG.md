@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.33 – 7. 12. 2026
+
+- `02` 0.81, `04` 0.56, `06` 1.10 (body 218–220): anonym vidí jen veřejná
+  alternativní jména, skupina Editor dostává oprávnění k alternativním jménům
+  (migrace `accounts.0010`), nový typ „Jazyková podoba jména“ (`people.0011`).
+
+
+
 ## Verze 1.32 – 7. 12. 2026
 
 - `02` 0.80, `10` 0.34, `06` 1.09 (bod 217): alternativní jména osoby

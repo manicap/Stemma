@@ -530,7 +530,9 @@ class NameTypeDataMigrationTests(TestCase):
 
     def test_initial_name_types_have_exact_values(self) -> None:
         name_types = list(
-            NameType.objects.order_by("sort_order").values(
+            NameType.objects.filter(code__in=INITIAL_NAME_TYPE_CODES)
+            .order_by("sort_order")
+            .values(
                 "code",
                 "name",
                 "description",
@@ -550,7 +552,10 @@ class NameTypeDataMigrationTests(TestCase):
         self.migration.create_initial_name_types(apps, None)
         self.migration.create_initial_name_types(apps, None)
 
-        self.assertEqual(NameType.objects.count(), 4)
+        self.assertEqual(
+            NameType.objects.filter(code__in=INITIAL_NAME_TYPE_CODES).count(),
+            4,
+        )
         self.assertEqual(
             NameType.objects.get(code="birth_name").name,
             "Rodné jméno",

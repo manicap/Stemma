@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.09
+**Verze:** 1.10
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 7. 12. 2026
 
@@ -441,11 +441,25 @@ o dvou koších. Bez modelu, migrace a permission.
 217. Alternativní jména osoby (prosinec 2026). Zápis `PersonName` jde přes
 doménové služby a actor-aware use-cases (vytvořit, upravit, archivovat,
 obnovit z archivu); `normalized_value` počítá vždy server. Oprávnění jsou
-existující `people.add_personname` a `people.change_personname`; systémové
-skupiny je nedostávají (beze změny skupin). Podle bodu 184 je lokální DEBUG
+existující `people.add_personname` a `people.change_personname`; systémové skupiny je nedostávaly; od bodu 219 je dostává Editor. Podle bodu 184 je lokální DEBUG
 demo Editor a Správce dostávají přímo na účtu. Čtení se řídí přístupovou
 úrovní jména, archiv vidí jen držitel `change_personname`. Římské pořadí
 jmenovců se počítá jen z hlavního jména. Bez modelu, migrace a ACP.
+
+218. Viditelnost alternativních jmen pro anonyma (prosinec 2026). Schváleno
+majitelem projektu: anonym vidí jen veřejná alternativní jména veřejné osoby
+(konzistentně s vyhledáváním), nevidí akce ani archiv (404). Kód se nemění.
+
+219. Oprávnění skupiny Editor pro alternativní jména (prosinec 2026). Schváleno:
+systémová skupina Editor dostává `people.add_personname` a `people.change_personname`
+datovou migrací `accounts.0010`, takže se projeví i v ostrém provozu po `migrate`.
+Demo Editor je dostává jen přes skupinu, přímé přidělení na účtu bylo zrušeno.
+Demo Správce je dál dostává přímo na účtu, protože skupina Správce je nemá. Čtenář je nemá.
+
+220. Typ „Jazyková podoba jména“ (prosinec 2026). Schváleno: nový řádek
+`language_variant` v lookup tabulce `NameType` datovou migrací `people.0011`
+(sort_order 35, hned za alternativním zápisem s 30; ostatní pořadí beze změny).
+Bez změny modelu.
 
 ## 2. Otevřené otázky
 

@@ -125,6 +125,7 @@ class PersonHealthDeletionWebTests(TestCase):
         )
         self.assertContains(full, "Důvod odstranění")
         self.assertContains(full, "nebude fyzicky smazán")
+        self.assertContains(full, "Kromě správce ho nikdo jiný neuvidí.")
 
     def test_delete_post_delegates_reason_and_redirects_to_health_list(
         self,

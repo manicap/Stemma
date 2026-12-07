@@ -473,3 +473,36 @@ class AdministratorEditorPermissionMigrationTests(TestCase):
             ).count(),
             len(self.keys),
         )
+
+
+class EditorPersonNamePermissionMigrationTests(TestCase):
+    migration = import_module(
+        "accounts.migrations.0010_editor_person_name_permissions"
+    )
+    keys = {("people", "add_personname"), ("people", "change_personname")}
+
+    def keys_of(self, group: Group) -> set[tuple[str, str]]:
+        return set(
+            group.permissions.values_list(
+                "content_type__app_label", "codename"
+            )
+        )
+
+    def test_editor_group_has_person_name_permissions(self) -> None:
+        self.assertTrue(self.keys <= self.keys_of(Group.objects.get(name="Editor")))
+
+    def test_forward_is_idempotent_and_reverse_touches_only_editor(self) -> None:
+        editor = Group.objects.get(name="Editor")
+        reader = Group.objects.get(name="Čtenář")
+        administrator = Group.objects.get(name="Správce")
+        reader_before = self.keys_of(reader)
+        administrator_before = self.keys_of(administrator)
+
+        self.migration.revoke_editor_person_name_permissions(apps, None)
+        self.assertTrue(self.keys.isdisjoint(self.keys_of(editor)))
+
+        self.migration.grant_editor_person_name_permissions(apps, None)
+        self.migration.grant_editor_person_name_permissions(apps, None)
+        self.assertTrue(self.keys <= self.keys_of(editor))
+        self.assertEqual(self.keys_of(reader), reader_before)
+        self.assertEqual(self.keys_of(administrator), administrator_before)

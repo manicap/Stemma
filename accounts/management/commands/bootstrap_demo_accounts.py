@@ -66,15 +66,14 @@ _HEALTH_DEMO_PERMISSIONS = (
     ("health", "change_healthrecord"),
     ("health", "delete_healthrecord"),
 )
-# Alternativní jména: systémové skupiny je nemají (docs/06 bod 217), DEBUG
-# demo Editor a Správce je dostávají přímo na účtu jako zdravotní práva.
+# Alternativní jména: skupina Editor je dostává migrací accounts 0010
+# (docs/06 bod 219). Správce skupinu nemá, DEBUG demo Správce je proto dostává
+# přímo na účtu jako zdravotní práva (docs/06 bod 184).
 _PERSON_NAME_DEMO_PERMISSIONS = (
     ("people", "add_personname"),
     ("people", "change_personname"),
 )
-_PERSON_NAME_DEMO_ACCOUNTS = frozenset(
-    {"stemma-demo-editor", "stemma-demo-administrator"}
-)
+_PERSON_NAME_DEMO_ACCOUNTS = frozenset({"stemma-demo-administrator"})
 _REQUIRED_PERMISSIONS = (
     _PERSON_EDITOR_PERMISSION,
     _PERSON_CREATOR_PERMISSION,
@@ -224,6 +223,7 @@ class Command(BaseCommand):
                     _PERSON_CREATOR_PERMISSION,
                     *_EVENT_EDITOR_PERMISSIONS,
                     *_RELATIONSHIP_EDITOR_PERMISSIONS,
+                    *_PERSON_NAME_DEMO_PERMISSIONS,
                 )
             )
             administrator_permissions = tuple(
