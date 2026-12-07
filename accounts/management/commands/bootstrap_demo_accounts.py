@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass
 from getpass import getpass
 
@@ -73,6 +74,25 @@ _REQUIRED_PERMISSIONS = (
     *_ELEVATED_PERMISSIONS,
     *_HEALTH_DEMO_PERMISSIONS,
 )
+
+
+DEMO_PASSWORD_ENV = "STEMMA_DEMO_PASSWORD"
+
+
+def _read_password() -> str:
+    """Vrať heslo z proměnné prostředí, jinak se zeptej interaktivně.
+
+    Heslo z proměnné se nikam nevypisuje; potvrzení se nevyžaduje.
+    """
+
+    from_env = os.environ.get(DEMO_PASSWORD_ENV)
+    if from_env is not None and from_env != "":
+        return from_env
+    password = getpass("Nové lokální demo heslo: ")
+    confirmation = getpass("Heslo znovu pro potvrzení: ")
+    if password != confirmation:
+        raise CommandError("Zadaná hesla se neshodují.")
+    return password
 
 
 class Command(BaseCommand):
@@ -151,10 +171,8 @@ class Command(BaseCommand):
                     "účet, který nevytvořil lokální demo bootstrap."
                 )
 
-        password = getpass("Nové lokální demo heslo: ")
-        confirmation = getpass("Heslo znovu pro potvrzení: ")
-        if password != confirmation:
-            raise CommandError("Zadaná hesla se neshodují.")
+        password = _read_password()
+        from_env = bool(os.environ.get(DEMO_PASSWORD_ENV))
         try:
             for account in _DEMO_ACCOUNTS:
                 candidate = user_model(
@@ -165,6 +183,12 @@ class Command(BaseCommand):
                 )
                 validate_password(password, user=candidate)
         except ValidationError as error:
+            if from_env:
+                # Hlášky validate_password heslo nevypisují; text je jen obecný.
+                raise CommandError(
+                    f"Heslo z proměnné {DEMO_PASSWORD_ENV} nesplňuje "
+                    "požadavky na heslo. Nastav jinou hodnotu."
+                ) from None
             raise CommandError(" ".join(error.messages)) from error
 
         created_count = 0

@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.81
+**Verze dokumentace:** 0.82
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 1. 12. 2026
 
@@ -60,6 +60,22 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.82
+
+Verze 0.82 přidává lokální spouštěcí skripty a proměnnou pro demo heslo
+(bez změny modelu, oprávnění a ACP):
+
+- `start_stemma_test.cmd` / `.ps1` připraví lokální prostředí (venv, závislosti,
+  `config/settings_local.py`, `check`, `makemigrations --check`, `migrate`) a
+  spustí server; `-FullTest` navíc spustí celou sadu testů,
+- `start_stemma_demo.cmd` totéž a navíc při prvním spuštění nebo s `-Demo`
+  vytvoří demo účty (`bootstrap_demo_accounts`) a demo data (`seed_demo_data`),
+- `STEMMA_DEMO_PASSWORD` nastaví heslo demo účtů bez interaktivního dotazu;
+  nastavte ji např. `setx STEMMA_DEMO_PASSWORD "…"` a otevřete nové okno.
+  Heslo se nevypisuje a musí projít stejnou validací,
+- jde pouze o lokální prostředí s `DEBUG=True`; proměnnou nenastavujte
+  v produkci a demo účty tam nesmí existovat.
 
 ## Stav verze 0.81
 

@@ -1,5 +1,14 @@
 # Historie změn dokumentace
 
+## Verze 1.28 – 7. 12. 2026
+
+- `00_README.md` 0.82: lokální spuštění (`start_stemma_test.cmd` /
+  `start_stemma_demo.cmd`) a proměnná `STEMMA_DEMO_PASSWORD`,
+- `bootstrap_demo_accounts` čte heslo z `STEMMA_DEMO_PASSWORD` bez dotazu,
+  stejná validace, chybová hláška heslo nevypisuje,
+- `.gitattributes`: `*.cmd` a `*.ps1` s konci řádků CRLF,
+- bez modelu, migrace, oprávnění a ACP.
+
 ## Verze 1.27 – 7. 12. 2026
 
 - `12_ARCHITEKTONICKA_ROZHODNUTI.md` 0.11 (doplněk A k ACP-007),

@@ -1,3 +1,4 @@
+import os
 from io import StringIO
 from secrets import token_urlsafe
 from unittest.mock import patch
@@ -321,3 +322,54 @@ class BootstrapDemoAccountsCommandTests(TestCase):
                 self.run_command()
 
         self.assertFalse(user_model.objects.exists())
+
+
+@override_settings(DEBUG=True)
+class BootstrapDemoPasswordEnvTests(TestCase):
+    """Heslo z proměnné STEMMA_DEMO_PASSWORD bez interakce."""
+
+    def setUp(self) -> None:
+        self.password = f"{token_urlsafe(24)}!Aa7"
+
+    def test_env_password_skips_prompts(self) -> None:
+        output = StringIO()
+        with patch.dict(
+            "os.environ", {"STEMMA_DEMO_PASSWORD": self.password}
+        ), patch(
+            "accounts.management.commands.bootstrap_demo_accounts.getpass"
+        ) as prompt:
+            call_command("bootstrap_demo_accounts", stdout=output)
+
+        prompt.assert_not_called()
+        self.assertNotIn(self.password, output.getvalue())
+        self.assertTrue(
+            authenticate(username="stemma-demo-editor", password=self.password)
+        )
+
+    def test_invalid_env_password_fails_without_echoing_it(self) -> None:
+        weak = "short"
+        with patch.dict(
+            "os.environ", {"STEMMA_DEMO_PASSWORD": weak}
+        ), patch(
+            "accounts.management.commands.bootstrap_demo_accounts.getpass"
+        ) as prompt:
+            with self.assertRaises(CommandError) as raised:
+                call_command("bootstrap_demo_accounts", stdout=StringIO())
+
+        prompt.assert_not_called()
+        self.assertIn("STEMMA_DEMO_PASSWORD", str(raised.exception))
+        self.assertNotIn(weak, str(raised.exception))
+        self.assertFalse(get_user_model().objects.exists())
+
+    def test_without_env_password_still_prompts_twice(self) -> None:
+        with patch.dict("os.environ", {}, clear=False), patch(
+            "accounts.management.commands.bootstrap_demo_accounts.getpass",
+            side_effect=(self.password, self.password),
+        ) as prompt:
+            os.environ.pop("STEMMA_DEMO_PASSWORD", None)
+            call_command("bootstrap_demo_accounts", stdout=StringIO())
+
+        self.assertEqual(prompt.call_count, 2)
+        self.assertTrue(
+            authenticate(username="stemma-demo-reader", password=self.password)
+        )
