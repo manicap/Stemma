@@ -1,10 +1,10 @@
 # Architektonická rozhodnutí
 
 **Dokument:** 12  
-**Verze:** 0.10
+**Verze:** 0.11
 **Stav:** platný registr rozhodnutí  
 **Datum vytvoření:** 15. 7. 2026  
-**Datum revize:** 13. 10. 2026
+**Datum revize:** 7. 12. 2026
 
 ## Účel
 
@@ -249,6 +249,15 @@ oprávnění actora lišit. Tyto hodnoty se neukládají jako vlastnosti osoby.
   číslici, pokud mají rozdílnou viditelnost zdrojů,
 - při nejednoznačných nebo neúplných viditelných zdrojích se zobrazí pouze
   údaj, který lze spolehlivě odvodit bez falešné přesnosti.
+
+### Doplněk A (2026-12): Řazení jmenovců podle neaktivních narození.
+
+Pro výpočet římského pořadí smí selector u osoby bez viditelného aktivního narození použít jediné
+narození, které je actorovi viditelné v archivu (podle policy archivu) nebo v koši (vlastní koš,
+admin koše všech). Takové narození slouží pouze k řazení. Rok narození se z něj nezobrazuje,
+identifikace dál uvádí „(bez data narození)“. Aktivní narození má vždy přednost. Zdroj, který actor
+nevidí, se nepoužije nikdy. Bod „archivovaný nebo měkce odstraněný zdroj se v běžném RC detailu
+nepoužije“ platí dál pro zobrazované údaje (věk, stav, rok narození), ne pro toto řazení.
 
 ---
 

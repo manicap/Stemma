@@ -1,15 +1,21 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.utils import timezone
 
 from common.choices import AccessLevel, DatePrecision, DateQualifier
 from common.permissions import can_view_access_level
 from events.models import Event, EventParticipant
+from events.selectors import (
+    get_trashed_life_events,
+    get_visible_archived_life_events,
+)
 
 from .models import Person
 from .selectors import get_visible_people
@@ -86,6 +92,60 @@ def _life_events_by_person(
             participation.event
         )
     return grouped
+
+
+def _inactive_ordering_births(
+    *,
+    person_ids: tuple[int, ...],
+    actor: AbstractBaseUser | AnonymousUser,
+) -> dict[int, Event]:
+    """Řadicí narození z archivu nebo koše (doplněk A k ACP-007).
+
+    Jen pro pořadí jmenovců, nikdy pro zobrazované údaje. Použije se pouze
+    zdroj, který actor smí vidět v archivu nebo v koši, a jen je-li pro
+    osobu právě jeden. Jeden dotaz pro celou kohortu.
+    """
+
+    if not person_ids:
+        return {}
+    try:
+        archived = get_visible_archived_life_events(actor=actor)
+        trashed = get_trashed_life_events(actor=actor)
+    except PermissionDenied:
+        return {}
+
+    births: dict[int, dict[int, Event]] = defaultdict(dict)
+    for participation in EventParticipant.objects.filter(
+        Q(event__in=archived.values("pk"))
+        | Q(event__in=trashed.values("pk")),
+        person_id__in=person_ids,
+        event__event_type__code="birth",
+        role__code=_LIFE_EVENT_ROLES["birth"],
+    ).select_related("event"):
+        births[participation.person_id][participation.event_id] = (
+            participation.event
+        )
+    return {
+        person_id: next(iter(events.values()))
+        for person_id, events in births.items()
+        if len(events) == 1
+    }
+
+
+def _namesakes_without_active_birth(
+    *,
+    people: tuple[Person, ...],
+    life_events: dict[int, dict[str, list[Event]]],
+) -> tuple[int, ...]:
+    cohort_sizes = Counter(
+        (person.first_name, person.last_name) for person in people
+    )
+    return tuple(
+        person.pk
+        for person in people
+        if cohort_sizes[(person.first_name, person.last_name)] > 1
+        and not life_events[person.pk]["birth"]
+    )
 
 
 def _format_date_parts(
@@ -265,9 +325,16 @@ def get_visible_person_presentations(
         )
         for person in people
     }
+    ordering_births = unique_births | _inactive_ordering_births(
+        person_ids=_namesakes_without_active_birth(
+            people=people,
+            life_events=life_events,
+        ),
+        actor=actor,
+    )
     suffixes = _roman_suffixes(
         people=people,
-        unique_births=unique_births,
+        unique_births=ordering_births,
     )
     reference_date = as_of or timezone.localdate()
 

@@ -1,5 +1,14 @@
 # Historie změn dokumentace
 
+## Verze 1.27 – 7. 12. 2026
+
+- `12_ARCHITEKTONICKA_ROZHODNUTI.md` 0.11 (doplněk A k ACP-007),
+  `02_FUNKCNI_SPECIFIKACE.md` 0.76 a `06_ROZHODNUTI_A_OTEVRENE_OTAZKY.md` 1.06
+  (bod 214): římské pořadí jmenovců smí u osoby bez aktivního narození
+  vycházet z jediného viditelného narození v archivu nebo koši, jen pro
+  řazení,
+- bez modelu, migrace a oprávnění.
+
 ## Verze 1.26 – 1. 12. 2026
 
 - `00_README.md` 0.81 a `10_UI_UX_NAVRH.md` 0.31: typ události se bez

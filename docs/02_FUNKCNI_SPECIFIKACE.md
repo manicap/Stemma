@@ -1,9 +1,9 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.75
+**Verze:** 0.76
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
-**Datum revize:** 1. 12. 2026
+**Datum revize:** 7. 12. 2026
 
 ## 0. Jak číst stav funkcí
 
@@ -245,6 +245,10 @@ Osoby bez známého data narození se zařadí za osoby s datem narození.
 Pro prezentační účely se kohorta i pořadí podle ACP-007 počítají pouze z osob
 a narození viditelných aktuálnímu actorovi. Číslice se proto může mezi rolemi
 lišit a nesmí mezerou prozradit skrytého jmenovce.
+
+U osoby bez viditelného aktivního narození smí pořadí vycházet z jediného
+viditelného narození v archivu nebo koši, jen pro řazení (doplněk A k ACP-007
+v dokumentu 12).
 
 ## 7. Události
 

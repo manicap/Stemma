@@ -16,6 +16,7 @@ from django.db.models import (
 from common.choices import AccessLevel
 from common.permissions import (
     can_view_access_level,
+    can_view_all_trash,
     require_active_actor_permission,
 )
 from people.models import Person
@@ -27,6 +28,8 @@ from .models import Event, EventParticipant
 __all__ = (
     "get_archived_person_event",
     "get_archived_person_events",
+    "get_trashed_life_events",
+    "get_visible_archived_life_events",
     "get_visible_event_participants",
     "get_visible_person_event",
     "get_visible_person_life_events",
@@ -185,6 +188,92 @@ def get_visible_event_participants(
     )
 
 
+def _visible_levels(actor: AbstractBaseUser) -> tuple[str, ...]:
+    return tuple(
+        level
+        for level in AccessLevel.values
+        if can_view_access_level(actor=actor, access_level=level)
+    )
+
+
+def _require_event_manager(
+    actor: AbstractBaseUser | AnonymousUser,
+    denial_message: str,
+) -> AbstractBaseUser:
+    return require_active_actor_permission(
+        actor=actor,
+        permission="events.change_event",
+        denial_message=denial_message,
+    )
+
+
+def _archived_life_events(
+    actor: AbstractBaseUser,
+    **participant_filter: object,
+) -> QuerySet[Event]:
+    """Politika archivu událostí pro již ověřeného správce událostí."""
+
+    owns_life_event = Q()
+    for kind in LIFE_EVENT_KINDS:
+        owns_life_event |= Q(
+            event_type__code=kind.code,
+            participants__role__code=kind.role_code,
+        )
+    hidden_event_ids = (
+        EventParticipant.objects.exclude(
+            person__in=get_visible_people(actor=actor)
+        )
+        .values("event_id")
+    )
+    return Event.objects.filter(
+        owns_life_event,
+        # Musí být ve stejném filter() jako role: týž řádek účastníka.
+        **participant_filter,
+        event_type__is_system=True,
+        access_level__in=_visible_levels(actor),
+        archived_at__isnull=False,
+        deleted_at__isnull=True,
+    ).exclude(pk__in=hidden_event_ids)
+
+
+def get_visible_archived_life_events(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> QuerySet[Event]:
+    """Return every archived life event the actor may see in event archives.
+
+    Same policy as ``get_archived_person_events`` without the person filter.
+    """
+
+    current_actor = _require_event_manager(
+        actor, "K archivu událostí nemáte oprávnění."
+    )
+    return _archived_life_events(current_actor)
+
+
+def get_trashed_life_events(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+    own_only: bool = False,
+) -> QuerySet[Event]:
+    """Return trashed life events in the actor's trash (admin sees all)."""
+
+    current_actor = _require_event_manager(actor, "Koš není dostupný.")
+    levels = _visible_levels(current_actor)
+    hidden_event_ids = EventParticipant.objects.exclude(
+        person__access_level__in=levels
+    ).values("event_id")
+    queryset = Event.objects.filter(
+        deleted_at__isnull=False,
+        event_type__is_system=True,
+        event_type__code__in=[kind.code for kind in LIFE_EVENT_KINDS],
+        access_level__in=levels,
+    ).exclude(pk__in=hidden_event_ids)
+    if own_only or not can_view_all_trash(actor=current_actor):
+        queryset = queryset.filter(deleted_by=current_actor)
+    return queryset
+
+
 def get_archived_person_events(
     *,
     person: Person,
@@ -196,39 +285,15 @@ def get_archived_person_events(
     cannot see are omitted (restoring them would fail closed anyway).
     """
 
-    current_actor = require_active_actor_permission(
-        actor=actor,
-        permission="events.change_event",
-        denial_message="K archivu událostí nemáte oprávnění.",
+    current_actor = _require_event_manager(
+        actor, "K archivu událostí nemáte oprávnění."
     )
     current_person = _load_visible_person(person=person, actor=current_actor)
-    visible_levels = tuple(
-        level
-        for level in AccessLevel.values
-        if can_view_access_level(actor=current_actor, access_level=level)
-    )
-    owns_life_event = Q()
-    for kind in LIFE_EVENT_KINDS:
-        owns_life_event |= Q(
-            event_type__code=kind.code,
-            participants__role__code=kind.role_code,
-        )
-    hidden_event_ids = (
-        EventParticipant.objects.exclude(
-            person__in=get_visible_people(actor=current_actor)
-        )
-        .values("event_id")
-    )
+    visible_levels = _visible_levels(current_actor)
     return (
-        Event.objects.filter(
-            owns_life_event,
-            participants__person=current_person,
-            event_type__is_system=True,
-            access_level__in=visible_levels,
-            archived_at__isnull=False,
-            deleted_at__isnull=True,
+        _archived_life_events(
+            current_actor, participants__person=current_person
         )
-        .exclude(pk__in=hidden_event_ids)
         .select_related("event_type")
         .annotate(
             presentation_place_name=Case(

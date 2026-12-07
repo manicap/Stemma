@@ -1,9 +1,9 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.05
+**Verze:** 1.06
 **Stav:** průběžně doplňovaný dokument  
-**Datum revize:** 1. 12. 2026
+**Datum revize:** 7. 12. 2026
 
 ## 1. Přijatá rozhodnutí
 
@@ -408,6 +408,12 @@ položky, kdo ji smazal; důvod smazání vidí vlastník i admin; (5) osoby v K
 mají stejnou identifikaci jako jinde (`people/identity.py`, jeden cachovaný
 zdroj, počet dotazů nezávisí na počtu položek). Bez modelu, migrace,
 permission a ACP.
+214. Stabilní pořadí jmenovců po smazání nebo archivaci narození. Rozhodnutí
+majitele projektu (prosinec 2026): schválen doplněk A k ACP-007 (dokument 12).
+Osoba bez viditelného aktivního narození se řadí podle jediného narození, které
+actor vidí v archivu nebo v koši; slouží jen k řazení a nic se z něj
+nezobrazuje. Cizí koš pořadí ostatních neovlivňuje. Bez modelu, migrace a
+permission.
 
 ## 2. Otevřené otázky
 

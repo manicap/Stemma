@@ -16,8 +16,8 @@ from django.db.models import Exists, OuterRef, Q
 
 from common.choices import AccessLevel
 from common.permissions import can_view_access_level, can_view_all_trash
-from events.life_events import LIFE_EVENT_KINDS
-from events.models import Event, EventParticipant
+from events.models import Event
+from events.selectors import get_trashed_life_events
 from events.use_cases import purge_trashed_life_event
 from materials.models import (
     EventAttachment,
@@ -161,18 +161,8 @@ def _event_items(
     own_only: bool,
     suffixes: dict[int, str],
 ) -> list[TrashItem]:
-    levels = _visible_levels(access.actor)
-    hidden_event_ids = EventParticipant.objects.exclude(
-        person__access_level__in=levels
-    ).values("event_id")
     queryset = (
-        Event.objects.filter(
-            deleted_at__isnull=False,
-            event_type__is_system=True,
-            event_type__code__in=[kind.code for kind in LIFE_EVENT_KINDS],
-            access_level__in=levels,
-        )
-        .exclude(pk__in=hidden_event_ids)
+        get_trashed_life_events(actor=access.actor, own_only=own_only)
         .select_related("event_type", "deleted_by")
         .prefetch_related("participants__person", "participants__role")
         .annotate(
@@ -182,8 +172,6 @@ def _event_items(
             | Exists(EventSource.objects.filter(event=OuterRef("pk")))
         )
     )
-    if own_only or not access.sees_all:
-        queryset = queryset.filter(deleted_by=access.actor)
     items = []
     for event in queryset.order_by("-deleted_at", "-pk"):
         title = event.event_type.name
