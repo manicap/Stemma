@@ -506,3 +506,39 @@ class EditorPersonNamePermissionMigrationTests(TestCase):
         self.assertTrue(self.keys <= self.keys_of(editor))
         self.assertEqual(self.keys_of(reader), reader_before)
         self.assertEqual(self.keys_of(administrator), administrator_before)
+
+
+class AdministratorPersonNamePermissionMigrationTests(TestCase):
+    migration = import_module(
+        "accounts.migrations.0011_administrator_person_name_permissions"
+    )
+    keys = {("people", "add_personname"), ("people", "change_personname")}
+
+    def keys_of(self, group: Group) -> set[tuple[str, str]]:
+        return set(
+            group.permissions.values_list(
+                "content_type__app_label", "codename"
+            )
+        )
+
+    def test_administrator_group_has_person_name_permissions(self) -> None:
+        administrator = Group.objects.get(name="Správce")
+        self.assertTrue(self.keys <= self.keys_of(administrator))
+
+    def test_forward_is_idempotent_and_reverse_touches_only_administrator(
+        self,
+    ) -> None:
+        administrator = Group.objects.get(name="Správce")
+        editor = Group.objects.get(name="Editor")
+        reader = Group.objects.get(name="Čtenář")
+        editor_before = self.keys_of(editor)
+        reader_before = self.keys_of(reader)
+
+        self.migration.revoke_administrator_person_name_permissions(apps, None)
+        self.assertTrue(self.keys.isdisjoint(self.keys_of(administrator)))
+
+        self.migration.grant_administrator_person_name_permissions(apps, None)
+        self.migration.grant_administrator_person_name_permissions(apps, None)
+        self.assertTrue(self.keys <= self.keys_of(administrator))
+        self.assertEqual(self.keys_of(editor), editor_before)
+        self.assertEqual(self.keys_of(reader), reader_before)

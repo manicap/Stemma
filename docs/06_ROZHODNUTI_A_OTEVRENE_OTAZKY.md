@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.10
+**Verze:** 1.11
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 7. 12. 2026
 
@@ -454,7 +454,10 @@ majitelem projektu: anonym vidí jen veřejná alternativní jména veřejné os
 systémová skupina Editor dostává `people.add_personname` a `people.change_personname`
 datovou migrací `accounts.0010`, takže se projeví i v ostrém provozu po `migrate`.
 Demo Editor je dostává jen přes skupinu, přímé přidělení na účtu bylo zrušeno.
-Demo Správce je dál dostává přímo na účtu, protože skupina Správce je nemá. Čtenář je nemá.
+Doplněk (prosinec 2026): skupina Správce dostává tytéž dvě oprávnění migrací
+`accounts.0011`, protože podle dokumentu 04 má Správce všechna zápisová oprávnění
+Editora. Přímé přidělení demo Správci bylo zrušeno, demo účty je mají jen přes skupiny.
+Čtenář je nemá.
 
 220. Typ „Jazyková podoba jména“ (prosinec 2026). Schváleno: nový řádek
 `language_variant` v lookup tabulce `NameType` datovou migrací `people.0011`

@@ -172,6 +172,19 @@ class PersonNameTests(TestCase):
                 person=self.person, data=self.data(), actor=reader
             )
 
+    def test_administrator_group_grants_name_permissions(self) -> None:
+        administrator = self.user("names-group-administrator", "Správce")
+        name = create_alternative_name(
+            person=self.person, data=self.data("Jan"), actor=administrator
+        )
+        name = update_alternative_name(
+            person=self.person,
+            person_name=name,
+            data=self.data("Honza"),
+            actor=administrator,
+        )
+        self.assertEqual(name.value, "Honza")
+
     def test_language_variant_type_is_offered(self) -> None:
         language = NameType.objects.get(code="language_variant")
         self.assertTrue(language.is_active)

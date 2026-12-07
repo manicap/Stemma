@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.56
+**Verze:** 0.57
 **Stav:** pracovní návrh  
 **Datum revize:** 7. 12. 2026
 
@@ -296,7 +296,7 @@ Databázové skupiny jsou `Čtenář`, `Editor` a `Správce`.
   změníme“) získává Správce také všechna zápisová oprávnění Editora:
   `people.add_person`, `events.add_event`, `events.change_event`,
   `people.add_relationship` a `people.change_relationship` (datová migrace
-  `accounts.0009`). Systémová skupina Správce tato oprávnění nemá; DEBUG demo Správce je dostává přímo na účtu (bod 219 v dokumentu 06). Čtenář je nemá.
+  `accounts.0009`). Skupina Správce je dostává také migrací `accounts.0011` (bod 219 v dokumentu 06). Čtenář je nemá.
 
 Správce tím nezískává všechna standardní add/change/delete/view oprávnění,
 `is_staff` ani `is_superuser`. Konkrétní permission lze uživateli nebo jiné

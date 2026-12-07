@@ -66,14 +66,12 @@ _HEALTH_DEMO_PERMISSIONS = (
     ("health", "change_healthrecord"),
     ("health", "delete_healthrecord"),
 )
-# Alternativní jména: skupina Editor je dostává migrací accounts 0010
-# (docs/06 bod 219). Správce skupinu nemá, DEBUG demo Správce je proto dostává
-# přímo na účtu jako zdravotní práva (docs/06 bod 184).
+# Alternativní jména: skupiny Editor a Správce je dostávají migracemi
+# accounts 0010 a 0011 (docs/06 bod 219), demo účty je mají jen přes skupinu.
 _PERSON_NAME_DEMO_PERMISSIONS = (
     ("people", "add_personname"),
     ("people", "change_personname"),
 )
-_PERSON_NAME_DEMO_ACCOUNTS = frozenset({"stemma-demo-administrator"})
 _REQUIRED_PERMISSIONS = (
     _PERSON_EDITOR_PERMISSION,
     _PERSON_CREATOR_PERMISSION,
@@ -234,6 +232,7 @@ class Command(BaseCommand):
                     *_EVENT_EDITOR_PERMISSIONS,
                     *_RELATIONSHIP_EDITOR_PERMISSIONS,
                     *_ELEVATED_PERMISSIONS,
+                    *_PERSON_NAME_DEMO_PERMISSIONS,
                 )
             )
             groups["Čtenář"].permissions.remove(
@@ -268,13 +267,6 @@ class Command(BaseCommand):
                         *(
                             permissions[key]
                             for key in _HEALTH_DEMO_PERMISSIONS
-                        )
-                    )
-                if account.username in _PERSON_NAME_DEMO_ACCOUNTS:
-                    user.user_permissions.add(
-                        *(
-                            permissions[key]
-                            for key in _PERSON_NAME_DEMO_PERMISSIONS
                         )
                     )
                 if created:

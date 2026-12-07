@@ -3,3 +3,6 @@ font-roboto==0.0.1
 Pillow==12.3.0
 pypdf==6.10.0
 reportlab==4.4.9
+
+# Testy: tblib přenáší výjimky z paralelních test workerů (test --parallel).
+tblib==3.2.2

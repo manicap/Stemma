@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.34 – 7. 12. 2026
+
+- `04` 0.57, `06` 1.11 (doplněk bodu 219): skupina Správce dostává
+  `people.add_personname` a `people.change_personname` (migrace `accounts.0011`),
+  přímé přidělení demo Správci zrušeno.
+
+
+
 ## Verze 1.33 – 7. 12. 2026
 
 - `02` 0.81, `04` 0.56, `06` 1.10 (body 218–220): anonym vidí jen veřejná

@@ -101,10 +101,6 @@ class BootstrapDemoAccountsCommandTests(TestCase):
                     }
                     if username == "stemma-demo-administrator"
                     else set()
-                ) | (
-                    {"people.add_personname", "people.change_personname"}
-                    if username == "stemma-demo-administrator"
-                    else set()
                 )
                 self.assertEqual(
                     {
@@ -206,8 +202,6 @@ class BootstrapDemoAccountsCommandTests(TestCase):
                 "health.add_healthrecord",
                 "health.change_healthrecord",
                 "health.delete_healthrecord",
-                "people.add_personname",
-                "people.change_personname",
             },
         )
         self.assertFalse(
