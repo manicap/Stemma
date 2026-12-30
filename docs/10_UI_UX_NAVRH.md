@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.36
+**Verze:** 0.37
 **Stav:** schválený pracovní základ  
 **Datum revize:** 30. 12. 2026
 
@@ -609,7 +609,7 @@ Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace 
 
 ## 13. Karta Bydliště
 
-Implementovaný read-only přehled zobrazuje bydliště v pořadí actor-aware
+Karta zobrazuje nearchivovaná bydliště v pořadí actor-aware
 selectoru od neznámých po chronologicky řazené historické záznamy.
 
 Každý záznam obsahuje:
@@ -619,10 +619,12 @@ Každý záznam obsahuje:
 - krátkou poznámku, pokud existuje.
 
 Název Place je pouze textový kontext bez odkazu na neexistující Place detail.
-Archivovaná bydliště zůstávají součástí historie, soft-deleted ani skryté
-záznamy se nezobrazují a empty state jejich existenci nerozlišuje. Karta
-podporuje full-page i HTMX režim ve společném responzivním shellu. Create,
-update, lifecycle, Place management a Materials UI nejsou implementované.
+Smazané ani skryté záznamy se nezobrazují a empty state jejich existenci
+nerozlišuje. Oprávněný uživatel má na kartě „Přidat bydliště“ a „Archiv (N)“,
+u záznamu „Upravit“ a „Archivovat“; potvrzení archivace nabízí nepovinný důvod.
+Formulář má výběr místa a pod ním název a typ nového místa. Upozornění na
+shodný název se ukáže až po odeslání. Karta podporuje full-page i HTMX režim ve
+společném responzivním shellu. Materials UI není implementované.
 
 ## 14. Karta Hrobová místa
 

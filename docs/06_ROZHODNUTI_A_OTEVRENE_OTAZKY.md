@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.13
+**Verze:** 1.14
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 30. 12. 2026
 
@@ -498,6 +498,26 @@ archivovaná místa: událost jejich název dál ukazuje a lze ji upravit,
 archivovat i smazat, aniž by o místo přišla. Skryté nebo smazané místo se
 u události chová jako dosud. Neviditelné nadřazené místo se v detailu vynechá
 beze stopy; úprava bez volby nadřazeného místa ho zachová.
+
+226. Zápis bydlišť (prosinec 2026). Schváleno: Editor a Správce přidávají,
+upravují, archivují a obnovují bydliště z karty osoby (`accounts.0013`). Osobu
+určuje jen URL. Místo se vybere ze seznamu, nebo se zadá název a typ nového;
+obojí najednou je chyba formuláře. Nové místo vznikne v téže transakci,
+vyžaduje i `places.add_place` a přebírá úroveň přístupu ukládaného bydliště,
+aby název místa skrytého záznamu neprozradila sekce Místa. Bydliště s místem,
+které uživatel nevidí, se nedá upravit ani archivovat (404), stejně jako
+životní událost.
+
+227. Archiv bydlišť a vazeb na hrob (prosinec 2026). Schváleno: chová se jako
+archiv událostí a vazeb osob, tedy samostatný Archiv pod kartou a oddíl
+v souhrnném archivu osoby, důvod je nepovinný. Karta osoby a PDF ukazují jen
+nearchivované záznamy; tím se mění chování z bodů 194 a 195. Kontrakt
+historických selektorů zůstává, aktuální pohled je nad nimi jen filtrem.
+Archiv vidí držitel oprávnění `change` pro daný záznam, ostatním vrací 404.
+Pro vazby na hrob platí totéž od řezu, který přidá jejich zápis.
+
+228. Překryv bydlišť (prosinec 2026). Schváleno: časově se překrývající
+bydliště jsou dovolená a formulář na ně neupozorňuje.
 
 ## 2. Otevřené otázky
 

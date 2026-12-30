@@ -77,6 +77,8 @@ _PERSON_NAME_DEMO_PERMISSIONS = (
 _PLACE_EDITOR_PERMISSIONS = (
     ("places", "add_place"),
     ("places", "change_place"),
+    ("places", "add_residence"),
+    ("places", "change_residence"),
 )
 _REQUIRED_PERMISSIONS = (
     _PERSON_EDITOR_PERMISSION,

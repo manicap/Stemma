@@ -8,7 +8,7 @@
         <h3 id="person-archive-heading">Archiv</h3>
       </div>
     </div>
-    <p class="muted-copy">Archiv uchovává události a vazby, které už nepatří k aktuálnímu pohledu na osobu.</p>
+    <p class="muted-copy">Archiv uchovává události, vazby a bydliště, které už nepatří k aktuálnímu pohledu na osobu.</p>
     {% if person_archive_message %}<p class="success-message" role="status">{{ person_archive_message }}</p>{% endif %}
     {% if show_archived_events %}
       <section aria-labelledby="archive-events-heading">
@@ -38,5 +38,17 @@
         {% endif %}
       </section>
     {% endif %}
+    {% for section in archived_record_sections %}
+      <section aria-labelledby="archive-{{ section.kind.slug }}-heading">
+        <h4 id="archive-{{ section.kind.slug }}-heading">{{ section.kind.archive_section }} ({{ section.entries|length }})</h4>
+        {% if section.entries %}
+          <div class="related-list">
+            {% for entry in section.entries %}{% include "people/partials/place_record_archive_item.html" %}{% endfor %}
+          </div>
+        {% else %}
+          <p class="empty-state">{{ section.kind.archive_empty }}</p>
+        {% endif %}
+      </section>
+    {% endfor %}
   </section>
 </article>

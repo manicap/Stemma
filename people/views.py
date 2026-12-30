@@ -91,6 +91,11 @@ from .forms import PersonCreateForm, PersonForm, PersonRelationshipForm
 from .name_selectors import get_visible_person_names
 from .models import Person, Relationship, RelationshipType
 from .pdf_exports import build_person_pdf, get_person_pdf_export
+from .place_record_cards import (
+    archived_record_count,
+    archived_record_sections,
+    residence_card_context,
+)
 from .archive_selectors import (
     get_archived_person_relationship,
     get_archived_person_relationships,
@@ -216,6 +221,9 @@ def _person_archive_count(
         )
     except (PermissionDenied, Person.DoesNotExist):
         pass
+    record_count = archived_record_count(person=person, actor=request.user)
+    if record_count is not None:
+        counts.append(record_count)
     return sum(counts) if counts else None
 
 
@@ -1611,11 +1619,19 @@ def _render_person_archive(
     message: str | None = None,
     include_browser_oob: bool = False,
 ) -> HttpResponse:
-    """Obě sekce z existujících selektorů; bez přístupu k oběma 404."""
+    """Sekce z existujících selektorů; bez přístupu k žádné z nich 404."""
 
     person = presentation.person
     return_url = reverse("people:archive", args=(person.pk,))
     context: dict[str, object] = {
+        "archived_record_sections": archived_record_sections(
+            person=person,
+            actor=request.user,
+        ),
+        "item_query_suffix": _archive_item_query_suffix(
+            request,
+            return_url=return_url,
+        ),
         "active_person_tab": "archive",
         "person_archive_message": message,
         "show_archived_events": False,
@@ -1651,6 +1667,7 @@ def _render_person_archive(
     if not (
         context["show_archived_events"]
         or context["show_archived_relationships"]
+        or context["archived_record_sections"]
     ):
         raise Http404("Archiv nebyl nalezen.")
     return _render_person_content(
@@ -2139,27 +2156,47 @@ def person_life_event_edit(
     )
 
 
-@require_GET
-def person_residences(
+def _render_person_place_card(
     request: HttpRequest,
-    person_id: int,
+    *,
+    tab: str,
+    presentations: tuple[PersonPresentation, ...],
+    presentation: PersonPresentation,
+    message: str = "",
 ) -> HttpResponse:
-    """Zobraz bezpečný read-only přehled bydlišť osoby."""
+    """Aktuální pohled karty: historický selektor bez archivovaných záznamů."""
 
-    presentations, presentation = _visible_person_page(request, person_id)
     residences = get_visible_person_residences(
         person=presentation.person,
         actor=request.user,
-    )
+    ).filter(archived_at__isnull=True)
     return _render_person_content(
         request,
         presentations=presentations,
         presentation=presentation,
         template_name="people/partials/person_residences.html",
-        context={
-            "active_person_tab": "residences",
-            "residences": residences,
-        },
+        context=residence_card_context(
+            person=presentation.person,
+            actor=request.user,
+            residences=residences,
+        )
+        | {"record_message": message},
+    )
+
+
+@require_GET
+def person_residences(
+    request: HttpRequest,
+    person_id: int,
+) -> HttpResponse:
+    """Zobraz bezpečný přehled bydlišť osoby a povolené akce."""
+
+    presentations, presentation = _visible_person_page(request, person_id)
+    return _render_person_place_card(
+        request,
+        tab="residences",
+        presentations=presentations,
+        presentation=presentation,
     )
 
 

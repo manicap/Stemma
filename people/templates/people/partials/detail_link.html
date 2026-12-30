@@ -1,0 +1,1 @@
+<a class="{{ css|default:'secondary-button' }}" data-person-browser-link{% if cancel %} data-cancel-edit{% endif %} href="{{ url }}{{ suffix|default:person_browser_query_suffix }}" hx-get="{{ url }}{{ suffix|default:person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ label }}</a>

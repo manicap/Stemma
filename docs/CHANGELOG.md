@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.38 – 30. 12. 2026
+
+- `02` 0.84, `04` 0.59, `06` 1.14 (body 226–228), `07` 0.81, `10` 0.37,
+  `00_README` 0.86: zápis, archiv a obnova bydlišť na kartě osoby,
+- datová migrace `accounts.0013` (oprávnění), bez změny modelu,
+- karta Bydliště a PDF ukazují jen nearchivované záznamy (mění bod 194).
+
 ## Verze 1.37 – 30. 12. 2026
 
 - `02` 0.83, `04` 0.58, `06` 1.13 (body 222–225), `07` 0.80, `10` 0.36,

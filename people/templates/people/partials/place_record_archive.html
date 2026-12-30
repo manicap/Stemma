@@ -1,0 +1,24 @@
+<article class="person-detail">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <section class="person-overview" aria-labelledby="record-archive-heading">
+    {% include "people/partials/detail_link.html" with url=record_card_url label="← Zpět na kartu" css="back-link" %}
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">{{ record_kind.eyebrow }}</p>
+        <h3 id="record-archive-heading">{{ record_kind.archive_heading }}</h3>
+      </div>
+      {% url 'people:archive' selected_person.pk as archive_url %}
+      {% include "people/partials/detail_link.html" with url=archive_url label="Celý archiv osoby" %}
+    </div>
+    <p class="muted-copy">Archiv uchovává záznamy, které už nepatří k aktuálnímu pohledu na osobu.</p>
+    {% if record_message %}<p class="success-message" role="status">{{ record_message }}</p>{% endif %}
+    {% if record_entries %}
+      <div class="related-list">
+        {% for entry in record_entries %}{% include "people/partials/place_record_archive_item.html" %}{% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">{{ record_kind.archive_empty }}.</p>
+    {% endif %}
+  </section>
+</article>

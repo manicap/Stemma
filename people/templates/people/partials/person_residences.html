@@ -8,8 +8,13 @@
         <p class="eyebrow">Místa a období pobytu</p>
         <h3 id="residences-heading">Bydliště</h3>
       </div>
+      {% if residence_create_url %}{% include "people/partials/detail_link.html" with url=residence_create_url label="Přidat bydliště" css="primary-button" %}{% endif %}
+      {% if record_archive_url %}
+        <a class="secondary-button" data-person-browser-link href="{{ record_archive_url }}{{ person_browser_query_suffix }}" hx-get="{{ record_archive_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv ({{ record_archive_count }})</a>
+      {% endif %}
     </div>
 
+    {% if record_message %}<p class="success-message" role="status">{{ record_message }}</p>{% endif %}
     {% if residences %}
       <div class="related-list">
         {% for residence in residences %}
@@ -27,6 +32,7 @@
               {% include "people/partials/residence_date.html" %}
             </p>
             {% if residence.note %}<p>{{ residence.note }}</p>{% endif %}
+            {% include "people/partials/place_record_actions.html" with record=residence %}
           </article>
         {% endfor %}
       </div>

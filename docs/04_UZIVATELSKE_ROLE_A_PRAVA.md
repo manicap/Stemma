@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.58
+**Verze:** 0.59
 **Stav:** pracovní návrh  
 **Datum revize:** 30. 12. 2026
 
@@ -284,6 +284,9 @@ delegují; nevzniká nové health oprávnění ani source permission subsystem.
 Pro místa mají skupiny Editor a Správce oprávnění `places.add_place` a
 `places.change_place` (migrace `accounts.0012`, bod 222 v dokumentu 06).
 Čtenář je nemá. Archivovaná místa vidí jen držitel `places.change_place`.
+Stejně mají obě skupiny `places.add_residence` a `places.change_residence`
+(migrace `accounts.0013`, bod 226). Archiv bydlišť vidí držitel
+`places.change_residence`.
 
 Databázové skupiny jsou `Čtenář`, `Editor` a `Správce`.
 

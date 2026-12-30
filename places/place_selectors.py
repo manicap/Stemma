@@ -16,6 +16,7 @@ from .models import Place
 
 __all__ = (
     "PLACE_CHANGE_PERMISSION",
+    "RESIDENCE_CHANGE_PERMISSION",
     "actor_has_permission",
     "find_visible_places_by_name",
     "get_selectable_places",
@@ -24,6 +25,7 @@ __all__ = (
 )
 
 PLACE_CHANGE_PERMISSION = "places.change_place"
+RESIDENCE_CHANGE_PERMISSION = "places.change_residence"
 
 
 def actor_has_permission(
@@ -56,6 +58,27 @@ def get_visible_access_levels(
     )
 
 
+def _present_places(
+    places: QuerySet[Place],
+    levels: tuple[str, ...],
+) -> QuerySet[Place]:
+    return (
+        places.select_related("place_type")
+        .annotate(
+            presentation_parent_name=Case(
+                When(
+                    parent__access_level__in=levels,
+                    parent__deleted_at__isnull=True,
+                    then=F("parent__name"),
+                ),
+                default=Value(None),
+                output_field=CharField(),
+            )
+        )
+        .order_by("normalized_name", "pk")
+    )
+
+
 def get_visible_places(
     *,
     actor: AbstractBaseUser | AnonymousUser,
@@ -80,21 +103,7 @@ def get_visible_places(
         places = places.filter(archived_at__isnull=True)
     for token in normalize_person_search_text(query).split():
         places = places.filter(normalized_name__contains=token)
-    return (
-        places.select_related("place_type")
-        .annotate(
-            presentation_parent_name=Case(
-                When(
-                    parent__access_level__in=levels,
-                    parent__deleted_at__isnull=True,
-                    then=F("parent__name"),
-                ),
-                default=Value(None),
-                output_field=CharField(),
-            )
-        )
-        .order_by("normalized_name", "pk")
-    )
+    return _present_places(places, levels)
 
 
 def get_selectable_places(
@@ -108,14 +117,14 @@ def get_selectable_places(
     má, i když bylo mezitím archivováno. Skryté místo nenabídne ani tak.
     """
 
-    return (
+    levels = get_visible_access_levels(actor)
+    return _present_places(
         Place.objects.filter(
             Q(archived_at__isnull=True) | Q(pk=current_place_id),
-            access_level__in=get_visible_access_levels(actor),
+            access_level__in=levels,
             deleted_at__isnull=True,
-        )
-        .select_related("place_type")
-        .order_by("normalized_name", "pk")
+        ),
+        levels,
     )
 
 

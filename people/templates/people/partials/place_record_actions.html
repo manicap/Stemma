@@ -1,0 +1,6 @@
+{% if record.edit_url or record.archive_url %}
+  <div class="form-actions">
+    {% if record.edit_url %}{% include "people/partials/detail_link.html" with url=record.edit_url label="Upravit" %}{% endif %}
+    {% if record.archive_url %}{% include "people/partials/detail_link.html" with url=record.archive_url label="Archivovat" %}{% endif %}
+  </div>
+{% endif %}

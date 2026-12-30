@@ -2,7 +2,7 @@ from django.urls import path
 
 from events.life_events import LIFE_EVENT_KINDS
 
-from . import name_views, views
+from . import name_views, place_record_views, residence_views, views
 
 app_name = "people"
 
@@ -21,6 +21,29 @@ def _life_event_paths():
             {"event_type_code": kind.code},
             name=f"{kind.url_name}-edit",
         )
+
+
+def _record_lifecycle_paths(prefix: str, kind: str):
+    """Archiv a obnova bydlišť, případně vazeb osoby na hrob."""
+
+    base = f"<int:person_id>/{prefix}/"
+    yield path(
+        f"{base}archiv/",
+        place_record_views.place_record_archive_list,
+        {"kind": kind},
+        name=f"{kind}-archive-list",
+    )
+    for mode, route in (
+        ("archive", "<int:record_id>/archivovat/"),
+        ("restore", "archiv/<int:record_id>/obnovit/"),
+    ):
+        yield path(
+            f"{base}{route}",
+            place_record_views.place_record_lifecycle,
+            {"kind": kind, "mode": mode},
+            name=f"{kind}-{mode}",
+        )
+
 
 urlpatterns = [
     path("", views.person_index, name="index"),
@@ -152,6 +175,17 @@ urlpatterns = [
         views.person_residences,
         name="residences",
     ),
+    path(
+        "<int:person_id>/bydliste/pridat/",
+        residence_views.person_residence_create,
+        name="residence-create",
+    ),
+    path(
+        "<int:person_id>/bydliste/<int:record_id>/upravit/",
+        residence_views.person_residence_edit,
+        name="residence-edit",
+    ),
+    *_record_lifecycle_paths("bydliste", "residence"),
     path(
         "<int:person_id>/hrobova-mista/",
         views.person_grave_sites,

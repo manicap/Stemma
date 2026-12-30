@@ -235,7 +235,7 @@ def get_person_pdf_export(
         for residence in get_visible_person_residences(
             person=person,
             actor=actor,
-        )
+        ).filter(archived_at__isnull=True)
     )
     grave_sites = tuple(
         _grave_site_item(link)

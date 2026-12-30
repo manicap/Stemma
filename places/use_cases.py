@@ -1,6 +1,6 @@
 """Actor-aware hranice zápisu míst."""
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
@@ -12,7 +12,9 @@ from common.permissions import (
     require_active_actor_permission,
 )
 
-from .models import Place
+from people.models import Person
+
+from .models import Place, PlaceType
 from .place_selectors import PLACE_CHANGE_PERMISSION, find_visible_places_by_name
 from .place_services import (
     PlaceInput,
@@ -23,18 +25,38 @@ from .place_services import (
 )
 
 __all__ = (
+    "NewPlaceInput",
     "PLACE_ADD_PERMISSION",
     "archive_visible_place",
+    "authorize_access_level",
     "authorize_selected_place",
     "create_visible_place",
     "duplicate_place_message",
     "get_place_for_change",
+    "is_accessible_place",
+    "load_person_for_write",
+    "place_option_label",
+    "resolve_record_place",
     "restore_visible_place",
     "update_visible_place",
 )
 
 PLACE_ADD_PERMISSION = "places.add_place"
 _DUPLICATE_NAMES_LIMIT = 5
+# Chyby služby místa patří ve formuláři záznamu k polím nového místa.
+_NEW_PLACE_ERROR_FIELDS = {
+    "name": "new_place_name",
+    "place_type": "new_place_type",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class NewPlaceInput:
+    """Nové místo zadané přímo ve formuláři bydliště nebo hrobu."""
+
+    name: str
+    place_type: PlaceType
+    confirm_duplicate: bool = False
 
 
 def _require_actor(
@@ -51,7 +73,9 @@ def _require_actor(
     )
 
 
-def _is_accessible(*, place: Place, actor: AbstractBaseUser) -> bool:
+def is_accessible_place(*, place: Place, actor: AbstractBaseUser) -> bool:
+    """Vidí actor místo podle úrovně přístupu? Archivace viditelnost nemění."""
+
     return place.deleted_at is None and can_view_access_level(
         actor=actor,
         access_level=place.access_level,
@@ -78,11 +102,26 @@ def authorize_selected_place(
     )
     if (
         loaded is None
-        or not _is_accessible(place=loaded, actor=actor)
+        or not is_accessible_place(place=loaded, actor=actor)
         or (loaded.archived_at is not None and loaded.pk != current_place_id)
     ):
         raise PermissionDenied("K použití tohoto místa nemáte oprávnění.")
     return loaded
+
+
+def place_option_label(place: Place) -> str:
+    """Rozlišitelný popis místa z actor-aware selektoru (shodné názvy)."""
+
+    details = [
+        detail
+        for detail in (
+            place.place_type.name if place.place_type else "",
+            place.presentation_parent_name or "",
+            "archivované" if place.archived_at else "",
+        )
+        if detail
+    ]
+    return f"{place.name} ({', '.join(details)})" if details else place.name
 
 
 def duplicate_place_message(
@@ -99,28 +138,17 @@ def duplicate_place_message(
     )
     if not places:
         return ""
-    labels = []
-    for place in places:
-        details = [
-            detail
-            for detail in (
-                place.place_type.name if place.place_type else "",
-                place.presentation_parent_name or "",
-                "archivované" if place.archived_at else "",
-            )
-            if detail
-        ]
-        labels.append(
-            f"{place.name} ({', '.join(details)})" if details else place.name
-        )
+    labels = [place_option_label(place) for place in places]
     return (
         f"Místo s tímto názvem už existuje: {'; '.join(labels)}. "
         "Chcete-li založit další, zaškrtněte „Přesto vytvořit“."
     )
 
 
-def _authorize_access_level(*, data: PlaceInput, actor) -> None:
-    if not can_view_access_level(actor=actor, access_level=data.access_level):
+def authorize_access_level(*, access_level: str, actor) -> None:
+    """Actor nesmí nastavit úroveň, kterou sám nevidí."""
+
+    if not can_view_access_level(actor=actor, access_level=access_level):
         raise PermissionDenied(
             "K nastavení této úrovně přístupu nemáte oprávnění."
         )
@@ -136,7 +164,10 @@ def create_visible_place(
     """Vytvoř místo; shodný název vyžaduje výslovné potvrzení."""
 
     current_actor = _require_actor(actor=actor, updating=False)
-    _authorize_access_level(data=data, actor=current_actor)
+    authorize_access_level(
+        access_level=data.access_level,
+        actor=current_actor,
+    )
     parent = authorize_selected_place(place=data.parent, actor=current_actor)
     if not confirm_duplicate:
         message = duplicate_place_message(actor=current_actor, name=data.name)
@@ -173,7 +204,7 @@ def get_place_for_change(
     )
     if (
         loaded is None
-        or not _is_accessible(place=loaded, actor=current_actor)
+        or not is_accessible_place(place=loaded, actor=current_actor)
         or (loaded.archived_at is not None) != archived
     ):
         raise Place.DoesNotExist
@@ -195,7 +226,10 @@ def update_visible_place(
 
     candidate = get_place_for_change(place=place, actor=actor)
     current_actor = _require_actor(actor=actor, updating=True)
-    _authorize_access_level(data=data, actor=current_actor)
+    authorize_access_level(
+        access_level=data.access_level,
+        actor=current_actor,
+    )
     parent = authorize_selected_place(
         place=data.parent,
         actor=current_actor,
@@ -204,7 +238,7 @@ def update_visible_place(
     if (
         parent is None
         and candidate.parent is not None
-        and not _is_accessible(place=candidate.parent, actor=current_actor)
+        and not is_accessible_place(place=candidate.parent, actor=current_actor)
     ):
         parent = candidate.parent
     return update_place(place=candidate, data=replace(data, parent=parent))
@@ -237,3 +271,76 @@ def restore_visible_place(
 
     candidate = get_place_for_change(place=place, actor=actor, archived=True)
     return restore_archived_place(place=candidate)
+
+
+def load_person_for_write(
+    *,
+    person: Person,
+    actor: AbstractBaseUser,
+) -> Person:
+    """Zamkni aktivní viditelnou osobu, jinak selži jako neexistující."""
+
+    loaded = (
+        Person.objects.select_for_update()
+        .filter(
+            pk=getattr(person, "pk", None),
+            archived_at__isnull=True,
+            deleted_at__isnull=True,
+        )
+        .first()
+    )
+    if loaded is None or not can_view_access_level(
+        actor=actor,
+        access_level=loaded.access_level,
+    ):
+        raise Person.DoesNotExist
+    return loaded
+
+
+@transaction.atomic
+def resolve_record_place(
+    *,
+    place: Place | None,
+    new_place: NewPlaceInput | None,
+    access_level: str,
+    actor: AbstractBaseUser,
+    current_place_id: int | None = None,
+) -> Place | None:
+    """Vrať vybrané místo záznamu, nebo založ nové v téže transakci.
+
+    Nové místo přebírá úroveň přístupu záznamu, aby název místa skrytého
+    záznamu neprozradila sekce Místa.
+    """
+
+    if new_place is None:
+        return authorize_selected_place(
+            place=place,
+            actor=actor,
+            current_place_id=current_place_id,
+        )
+    if place is not None:
+        raise ValidationError(
+            {
+                "new_place_name": ValidationError(
+                    "Vyberte místo ze seznamu, nebo zadejte nové, ne obojí.",
+                    code="place_choice_ambiguous",
+                )
+            }
+        )
+    try:
+        return create_visible_place(
+            data=PlaceInput(
+                name=new_place.name,
+                place_type=new_place.place_type,
+                access_level=access_level,
+            ),
+            actor=actor,
+            confirm_duplicate=new_place.confirm_duplicate,
+        )
+    except ValidationError as error:
+        raise ValidationError(
+            {
+                _NEW_PLACE_ERROR_FIELDS.get(field, field): errors
+                for field, errors in error.error_dict.items()
+            }
+        ) from None

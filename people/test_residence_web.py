@@ -247,10 +247,8 @@ class PersonResidenceWebTests(TestCase):
             archived_at=timezone.now(),
             deleted_at=timezone.now(),
         )
-        archived = self.create_residence(
-            place=archived_place,
-            address_text="Archivované bydliště",
-        )
+        self.create_residence(place=archived_place)
+        archived = self.create_residence(address_text="Archivované bydliště")
         deleted = self.create_residence(address_text="Odstraněné bydliště")
         Residence.objects.filter(pk=archived.pk).update(
             archived_at=timezone.now()
@@ -264,7 +262,8 @@ class PersonResidenceWebTests(TestCase):
         )
 
         self.assertContains(response, "Historické místo")
-        self.assertContains(response, "Archivované bydliště")
+        # Karta ukazuje jen nearchivované záznamy (docs/06 bod 227).
+        self.assertNotContains(response, "Archivované bydliště")
         self.assertNotContains(response, "Odstraněné bydliště")
 
     @override_settings(DEBUG=False)

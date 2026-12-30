@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.83
+**Verze:** 0.84
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 30. 12. 2026
 
@@ -16,7 +16,7 @@ filtrování, řazení a detail osob,
 omezená editace osoby, session autentizace a role, odvozené údaje osoby,
 karta Vztahy s vytvořením, úpravou, archivací a Košem vazeb rodičů (všechny
 čtyři typy), dětí, partnerů a poručenství,
-read-only karty Bydliště a Hrobová místa, karta Události s úzkým
+karta Bydliště se zápisem a archivem, read-only karta Hrobová místa, karta Události s úzkým
 vytvořením a úpravou narození a úmrtí, actor-aware PDF/A4
 export osoby, read-only karta Materiály osoby a kompletní Health vertikála
 včetně archivu a Koše. Webové
@@ -25,8 +25,8 @@ samostatný běžný GET odkaz na PDF.
 
 **Backendově implementováno, širší produktové UI plánováno:** modely a servisní
 nebo čtecí vrstvy vztahů, událostí, bydlišť a hrobových míst. Bydliště
-a Hrobová místa mají read-only person-centric přehled; jejich zápis, lifecycle
-a vlastní kontextové Materials UI chybí. Vztahy dovolují oprávněný zápis a lifecycle rodičovských vazeb, `partner` a
+mají zápis a archiv, Hrobová místa jen read-only person-centric přehled;
+vlastní kontextové Materials UI chybí oběma. Vztahy dovolují oprávněný zápis a lifecycle rodičovských vazeb, `partner` a
 `guardian`; ostatní typy a Relationship Materials UI chybí. Události navíc dovolují oprávněné
 vytvoření a úpravu narození a úmrtí, ale nemají obecný detail, zápis ostatních
 typů ani lifecycle UI. Rozsah autorizovaných
@@ -44,7 +44,7 @@ zobrazuje pouze dostupná metadata. Browser upload, request/grant UI a obecné
 management UI Materials neexistují.
 
 **Plánováno / cílový stav:** obecné vyhledávání a filtry, zápis ostatních typů vztahů (manželství, sourozenectví, kmotrovství aj.),
-write/lifecycle UI bydlišť a hrobových míst, obecný Event detail, zápis ostatních typů
+write/lifecycle UI hrobových míst, obecný Event detail, zápis ostatních typů
 událostí, event lifecycle a Materials UI, fotografie jako souborový
 průchod a auditní historie. Tyto požadavky zůstávají
 součástí návrhu, ale nejsou podmínkou již uzavřeného RC 0.1.
@@ -679,13 +679,17 @@ po akci se uživatel vrací tam, odkud ji spustil. Karta osoby má odkaz
 
 ## 9. Bydliště
 
-**Stav:** Model, doménové create/update služby a actor-aware čtení bydlišť
-osoby jsou implementované. Endpoint `/osoby/<person_id>/bydliste/` poskytuje
-read-only full-page i HTMX přehled. Zobrazuje typ, název Place jako kontext,
-adresní text, období a poznámku; nevytváří Place detail nebo odkaz. Skrytý
-Residence nezanechá Place data ani odlišný empty state. Archivované Residence
-zůstávají historicky viditelné a soft-deleted selector nevydává. Actor-aware
-write orchestrace, lifecycle a Residence Materials UI jsou plánované.
+**Stav:** Implementováno čtení, přidání, úprava, archivace a obnova na
+`/osoby/<person_id>/bydliste/` ve full-page i HTMX režimu (body 226 až 228
+v dokumentu 06). Karta zobrazuje typ, název Place jako kontext, adresní text,
+období a poznámku; Place detail neodkazuje. Skrytý Residence nezanechá Place
+data ani odlišný empty state. Karta a PDF ukazují jen nearchivované záznamy,
+ostatní jsou v Archivu pod kartou a v souhrnném archivu osoby. Residence
+Materials UI je plánované.
+
+Formulář obsahuje typ, místo (výběr, nebo název a typ nového), adresu, neúplné
+datum včetně období, poznámku, přístup a ověření. Vyplněné musí být místo nebo
+adresa. Shodný název nového místa vyžaduje potvrzení „Přesto vytvořit“.
 
 Osoba může mít libovolný počet záznamů bydliště.
 
