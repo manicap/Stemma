@@ -72,6 +72,12 @@ _PERSON_NAME_DEMO_PERMISSIONS = (
     ("people", "add_personname"),
     ("people", "change_personname"),
 )
+# Místa, bydliště a hrobová místa: skupiny Editor a Správce je dostávají
+# migracemi accounts 0012 a dalšími (docs/06 bod 222).
+_PLACE_EDITOR_PERMISSIONS = (
+    ("places", "add_place"),
+    ("places", "change_place"),
+)
 _REQUIRED_PERMISSIONS = (
     _PERSON_EDITOR_PERMISSION,
     _PERSON_CREATOR_PERMISSION,
@@ -80,6 +86,7 @@ _REQUIRED_PERMISSIONS = (
     *_ELEVATED_PERMISSIONS,
     *_HEALTH_DEMO_PERMISSIONS,
     *_PERSON_NAME_DEMO_PERMISSIONS,
+    *_PLACE_EDITOR_PERMISSIONS,
 )
 
 
@@ -209,6 +216,7 @@ class Command(BaseCommand):
                     *_EVENT_EDITOR_PERMISSIONS,
                     *_RELATIONSHIP_EDITOR_PERMISSIONS,
                     *_ELEVATED_PERMISSIONS,
+                    *_PLACE_EDITOR_PERMISSIONS,
                 )
             )
             elevated_permissions = tuple(
@@ -222,6 +230,7 @@ class Command(BaseCommand):
                     *_EVENT_EDITOR_PERMISSIONS,
                     *_RELATIONSHIP_EDITOR_PERMISSIONS,
                     *_PERSON_NAME_DEMO_PERMISSIONS,
+                    *_PLACE_EDITOR_PERMISSIONS,
                 )
             )
             administrator_permissions = tuple(
@@ -233,6 +242,7 @@ class Command(BaseCommand):
                     *_RELATIONSHIP_EDITOR_PERMISSIONS,
                     *_ELEVATED_PERMISSIONS,
                     *_PERSON_NAME_DEMO_PERMISSIONS,
+                    *_PLACE_EDITOR_PERMISSIONS,
                 )
             )
             groups["Čtenář"].permissions.remove(

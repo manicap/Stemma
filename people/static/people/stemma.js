@@ -252,6 +252,10 @@
       syncPersonBrowserContext();
       return;
     }
+    if (target.id === "place-content") {
+      target.querySelector("[data-form-error-summary]")?.focus();
+      return;
+    }
     if (target.id === "person-detail") {
       selectCurrentPerson();
       setListOpen(false);
@@ -322,7 +326,7 @@
   };
   const showRequestError = (event) => {
     const detail = event.detail.target;
-    if (!(detail instanceof Element) || detail.id !== "person-detail") return;
+    if (!(detail instanceof Element) || !["person-detail", "place-content"].includes(detail.id)) return;
     const form = detail.querySelector("[data-person-form]");
     if (form) {
       form.dataset.dirty = "true";

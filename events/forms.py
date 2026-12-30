@@ -2,7 +2,7 @@ from django import forms
 
 from common.choices import AccessLevel, DatePrecision
 from common.permissions import can_view_access_level
-from places.models import Place
+from places.place_selectors import get_selectable_places
 
 from .life_events import LifeEventKind
 from .models import Event
@@ -87,10 +87,9 @@ class PersonLifeEventForm(forms.ModelForm):
         if not self.supports_date_range:
             for name in self._END_FIELDS:
                 del self.fields[name]
-        self.fields["place"].queryset = Place.objects.filter(
-            access_level__in=visible_levels,
-            archived_at__isnull=True,
-            deleted_at__isnull=True,
+        self.fields["place"].queryset = get_selectable_places(
+            actor=actor,
+            current_place_id=self.instance.place_id,
         )
         self.fields["place"].empty_label = "Bez strukturovaného místa"
 

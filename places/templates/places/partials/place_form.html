@@ -1,0 +1,25 @@
+<form
+  class="person-form person-overview"
+  data-person-form
+  data-dirty="{% if form_submitted %}true{% else %}false{% endif %}"
+  method="post"
+  action="{{ place_form_url }}"
+  hx-post="{{ place_form_url }}"
+  hx-target="#place-content"
+  hx-indicator="#place-loading"
+  hx-disabled-elt="find [data-person-submit]"
+  novalidate
+>
+  {% csrf_token %}
+  <p class="eyebrow">Místa</p>
+  <h1>{{ place_form_title }}</h1>
+  {% include "common/form_errors.html" with form=place_form %}
+  {% include "common/form_legend.html" with form=place_form %}
+  {% for field in place_form %}
+    {% if field.name not in place_form.hidden_field_names %}{% include "common/form_field.html" with field=field %}{% endif %}
+  {% endfor %}
+  <div class="form-actions">
+    <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
+    {% include "places/partials/link.html" with url=place_cancel_url label="Zrušit" cancel=True %}
+  </div>
+</form>

@@ -1,9 +1,9 @@
 # Databázový návrh
 
 **Dokument:** 11  
-**Verze:** 0.86
+**Verze:** 0.87
 **Stav:** M3.5b – Nahrávání a připojování příloh k osobě implementováno
-**Datum revize:** 5. 11. 2026
+**Datum revize:** 30. 12. 2026
 
 ## 1. Účel
 
@@ -246,8 +246,8 @@ Vlastní pole modelu jsou:
   `blank=True`, `on_delete=models.PROTECT`, `related_name="places"`,
 - `name` — povinný `CharField(max_length=255)`,
 - `normalized_name` — povinný `CharField(max_length=255, db_index=True)`;
-  zatím se zadává explicitně a automatický normalizační algoritmus není
-  součástí tohoto kroku,
+  počítají ho služby `create_place` a `update_place` stejnou normalizací jako
+  vyhledávání osob,
 - `parent` — volitelný `ForeignKey` na `self`, `null=True`, `blank=True`,
   `on_delete=models.SET_NULL`, `related_name="children"`,
 - `country` — `CharField(max_length=100, blank=True)` pro zobrazovanou textovou

@@ -1297,8 +1297,7 @@ def _actor_can_write_event(actor: AbstractBaseUser, event: Event) -> bool:
     except Place.DoesNotExist:
         return False
     return (
-        place.archived_at is None
-        and place.deleted_at is None
+        place.deleted_at is None
         and can_view_access_level(
             actor=actor,
             access_level=place.access_level,

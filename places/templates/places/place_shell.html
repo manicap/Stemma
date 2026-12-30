@@ -1,0 +1,12 @@
+{% extends "common/base.html" %}
+
+{% block title %}Místa · Stemma{% endblock %}
+
+{% block content %}
+<main class="overview-page">
+  <span id="place-loading" class="detail-loading htmx-indicator" role="status">Načítám…</span>
+  <section id="place-content" aria-live="polite">
+    {% include place_content_template %}
+  </section>
+</main>
+{% endblock %}

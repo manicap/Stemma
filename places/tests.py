@@ -140,7 +140,11 @@ class PlaceTypeDatabaseTests(TestCase):
         PlaceType.objects.create(code="a", name="Alfa", sort_order=10)
 
         self.assertEqual(
-            list(PlaceType.objects.values_list("code", flat=True)),
+            list(
+                PlaceType.objects.filter(is_system=False).values_list(
+                    "code", flat=True
+                )
+            ),
             ["a", "b", "z"],
         )
 

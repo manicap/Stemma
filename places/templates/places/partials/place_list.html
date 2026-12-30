@@ -1,0 +1,45 @@
+<header class="overview-header">
+  <p class="eyebrow">Rodinný archiv</p>
+  <h1>Místa</h1>
+</header>
+{% if place_message %}<p class="success-message" role="status">{{ place_message }}</p>{% endif %}
+<div class="form-actions">
+  {% if can_add_place %}
+    {% url 'places:create' as create_url %}
+    {% include "places/partials/link.html" with url=create_url label="+ Přidat místo" css="primary-button" %}
+  {% endif %}
+  {% if archived_place_count is not None %}
+    {% url 'places:archive-list' as archive_url %}
+    <a class="secondary-button" href="{{ archive_url }}" hx-get="{{ archive_url }}" hx-target="#place-content" hx-push-url="true">Archiv ({{ archived_place_count }})</a>
+  {% endif %}
+</div>
+<form
+  class="person-form place-search"
+  role="search"
+  method="get"
+  action="{% url 'places:list' %}"
+  hx-get="{% url 'places:list' %}"
+  hx-target="#place-results"
+  hx-select="#place-results"
+  hx-swap="outerHTML"
+  hx-push-url="true"
+  hx-indicator="#place-loading"
+  hx-trigger="input changed delay:250ms from:#place-search, submit"
+>
+  <div class="form-field">
+    <label for="place-search">Vyhledat místo podle názvu</label>
+    <input id="place-search" name="q" type="search" maxlength="200" value="{{ place_query }}" autocomplete="off">
+  </div>
+  <noscript><button class="secondary-button" type="submit">Hledat</button></noscript>
+</form>
+<section id="place-results" aria-label="Seznam míst">
+  {% if places %}
+    <div class="related-list">
+      {% for place in places %}{% include "places/partials/place_card.html" %}{% endfor %}
+    </div>
+  {% elif place_query %}
+    <p class="empty-state">Hledání neodpovídá žádné místo, které můžete zobrazit.</p>
+  {% else %}
+    <p class="empty-state">Zatím zde nejsou žádná místa, která můžete zobrazit.</p>
+  {% endif %}
+</section>

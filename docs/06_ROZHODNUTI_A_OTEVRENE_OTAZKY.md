@@ -1,9 +1,9 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.12
+**Verze:** 1.13
 **Stav:** průběžně doplňovaný dokument  
-**Datum revize:** 7. 12. 2026
+**Datum revize:** 30. 12. 2026
 
 ## 1. Přijatá rozhodnutí
 
@@ -472,6 +472,32 @@ duplicity a cyklu. Sourozenci se dál odvozují jen z `biological_parent`.
 `guardian` do kontroly cyklu nepatří: není to rodičovský (původový) vztah, takže
 například dítě smí být později ustanoveno poručníkem svého rodiče. Bez změny
 modelu a migrace.
+
+222. Oprávnění pro místa, bydliště a hrobová místa (prosinec 2026). Schváleno
+majitelem projektu: skupiny Editor a Správce dostávají datovými migracemi
+standardní `add` a `change` pro `Place`, `Residence`, `GraveSite` a
+`PersonGraveSite`, vždy v řezu, který je potřebuje (`Place`: `accounts.0012`).
+Čtenář ani anonym nic nedostávají. Demo účty mají oprávnění jen přes skupiny.
+
+223. Systémové typy míst (prosinec 2026). Schváleno: datová migrace
+`places.0010` plní dosud prázdný katalog `PlaceType` kódy `region`, `district`,
+`municipality`, `municipality_part`, `cemetery`, `church`, `building` a `other`.
+Stát typem není, protože ho nese pole `country`.
+
+224. Duplicitní místo (prosinec 2026). Schváleno: shodný normalizovaný název se
+neblokuje. Existuje-li takové místo viditelné pro uživatele, formulář na něj
+upozorní a vytvoření vyžaduje potvrzení „Přesto vytvořit“ (kontroluje i
+use-case). Shoda s místem, které uživatel nevidí, se neoznamuje. Při úpravě
+místa se shoda nekontroluje.
+
+225. Archiv míst (prosinec 2026). Schváleno: místo se archivuje, ale nemaže;
+Koš pro místa nevzniká. Archivovaná místa vidí jen držitel
+`places.change_place`. Nenabízejí se k výběru, u existujících záznamů se jejich
+název zobrazuje dál. Mění to bod 196 a zápisovou hranici z bodu 204 jen pro
+archivovaná místa: událost jejich název dál ukazuje a lze ji upravit,
+archivovat i smazat, aniž by o místo přišla. Skryté nebo smazané místo se
+u události chová jako dosud. Neviditelné nadřazené místo se v detailu vynechá
+beze stopy; úprava bez volby nadřazeného místa ho zachová.
 
 ## 2. Otevřené otázky
 

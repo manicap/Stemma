@@ -1,9 +1,9 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.79
+**Verze:** 0.80
 **Stav:** zápis, archiv a Koš vztahů (rodičovské typy, partner, poručenství) implementovány
-**Datum revize:** 7. 12. 2026
+**Datum revize:** 30. 12. 2026
 
 ## Fáze 1 – Konsolidace návrhu ✅
 
@@ -82,9 +82,8 @@ Audit skutečné implementace z 30. 8. 2026 potvrzuje dokončení M2:
 - aplikační čtení osob a odvozených údajů používá centrální actor-aware
   access/lifecycle policy; autorizované selectory existují také pro vazby,
   bydliště a hrobová místa,
-- obecný `Place` zatím nemá produktový zápisový ani čtecí use-case a není
-  vystaven neomezeným adminem; případné budoucí rozhraní musí nejprve doplnit
-  odpovídající servisní a actor-aware hranici,
+- obecný `Place` v době auditu neměl produktový zápisový ani čtecí use-case;
+  od prosince 2026 je má v sekci Místa (body 222 až 225 v dokumentu 06),
 - závěrečná brána po doplnění `DeathDetail` prošla 1 083 testy,
   `manage.py check`, kontrolou migrací a nezávislým QA, security a
   dokumentačním review.
@@ -726,6 +725,8 @@ událostí nejsou součástí řezu.
   Archiv), karta Vztahy s archivací a obnovou těchto vazeb
   a osobní Koš smazaných událostí a vazeb s obnovou, trvalým smazáním a
   vysypáním (Koš osob, příloh a zdrojů zůstává plánovaný),
+- sekce Místa v hlavní navigaci: seznam s hledáním, detail, vytvoření,
+  úprava, archiv a obnova,
 - karta Materiály osoby s prohlížením, otevřením, stažením a oprávněným uploadem
   nové přílohy přímo k osobě,
 - testy použitelnosti a browser smoke pro implementované průchody.
@@ -778,7 +779,7 @@ přestože její UI základ je skutečně používán.
 - širší globální vyhledávání mimo person-centric seznam a lifecycle filtr
   archivovaných osob,
 - write/lifecycle a Materials UI vazeb,
-- write/lifecycle a Materials UI bydlišť a Place management,
+- write/lifecycle a Materials UI bydlišť,
 - write/lifecycle a Materials UI hrobových míst a jejich vazeb; součástí
   řezu je rozhodnutí o propojení pohřbu (`funeral`) s hrobovým místem (viz
   `06`, Rozpracované řezy),

@@ -149,7 +149,7 @@ class VisiblePersonEventSelectorTests(TestCase):
                 actor=AnonymousUser(),
             )
 
-    def test_place_name_is_exposed_only_when_place_is_visible_and_active(self) -> None:
+    def test_place_name_is_exposed_only_when_place_is_visible_and_not_deleted(self) -> None:
         visible_place = Place.objects.create(
             name="Praha",
             normalized_name="praha",
@@ -183,8 +183,9 @@ class VisiblePersonEventSelectorTests(TestCase):
         self.assertIsNone(
             events["Skryté místo"].presentation_place_name
         )
-        self.assertIsNone(
-            events["Archivovaný kontext"].presentation_place_name
+        self.assertEqual(
+            events["Archivovaný kontext"].presentation_place_name,
+            "Archivované místo",
         )
         self.assertIsNone(
             events["Odstraněný kontext"].presentation_place_name

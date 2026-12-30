@@ -1,0 +1,14 @@
+{% url 'places:detail' place.pk as detail_url %}
+<article class="related-card">
+  {% if place.place_type %}<small class="health-record-type">{{ place.place_type.name }}</small>{% endif %}
+  <strong>{% include "places/partials/link.html" with url=detail_url label=place.name css="place-link" %}</strong>
+  {% if place.presentation_parent_name or place.country %}
+    <p>{{ place.presentation_parent_name|default:"" }}{% if place.presentation_parent_name and place.country %} · {% endif %}{{ place.country }}</p>
+  {% endif %}
+  {% if place.archived_at %}
+    {% if place.archive_reason %}<p>Důvod archivace: {{ place.archive_reason }}</p>{% endif %}
+    <p class="muted-copy">Archivováno {{ place.archived_at|date:"j. n. Y" }}</p>
+    {% url 'places:restore' place.pk as restore_url %}
+    {% include "places/partials/link.html" with url=restore_url label="Obnovit" %}
+  {% endif %}
+</article>

@@ -109,7 +109,7 @@ class PersonEventWebTests(TestCase):
         self.assertContains(response, "Praha")
         self.assertContains(response, "Staré Město")
         self.assertContains(response, "Dlouhý, ale bezpečný popis")
-        self.assertNotContains(response, "/mista/")
+        self.assertNotRegex(response.content.decode(), r"/mista/\d")
         self.assertNotContains(response, "Přílohy")
         self.assertNotContains(response, "Zdroje")
 
@@ -262,7 +262,8 @@ class PersonEventWebTests(TestCase):
         self.assertNotContains(response, "Přísně utajená")
         self.assertNotContains(response, "Účastnice")
         self.assertNotContains(response, "Přísně utajené místo")
-        self.assertNotContains(response, "Archivovaný Place kontext")
+        # Archivace místa jeho název u existujících záznamů neskrývá.
+        self.assertContains(response, "Archivovaný Place kontext")
         self.assertNotContains(response, "Odstraněný Place kontext")
         self.assertNotContains(response, f"/osoby/{hidden.pk}/")
 

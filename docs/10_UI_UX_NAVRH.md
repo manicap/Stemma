@@ -1,9 +1,9 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.35
+**Verze:** 0.36
 **Stav:** schválený pracovní základ  
-**Datum revize:** 7. 12. 2026
+**Datum revize:** 30. 12. 2026
 
 ## 1. Účel dokumentu
 
@@ -179,6 +179,14 @@ Aktivní sekce je zřetelně označená. Neimplementované oblasti jsou disabled
 označené jako plánované; nevedou na falešná data ani prázdnou imitaci funkce.
 Na tabletu a mobilu se globální navigace otevírá vlastním tlačítkem jako
 vysouvací panel. Zavřený panel není součástí focus ani accessibility toku.
+
+### 5.0 Sekce Místa
+
+Jednosloupcová stránka: seznam s hledáním, detail a formuláře se vyměňují
+v oblasti `#place-content` přes HTMX, bez JavaScriptu fungují jako celé
+stránky. Upozornění na shodný název se ukáže až po odeslání, spolu s volbou
+„Přesto vytvořit“. Archiv je samostatný seznam dostupný z tlačítka
+„Archiv (N)“.
 
 ### 5.1 Horní lišta aplikace
 

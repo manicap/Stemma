@@ -1,9 +1,9 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.82
+**Verze:** 0.83
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
-**Datum revize:** 7. 12. 2026
+**Datum revize:** 30. 12. 2026
 
 ## 0. Jak číst stav funkcí
 
@@ -53,13 +53,13 @@ součástí návrhu, ale nejsou podmínkou již uzavřeného RC 0.1.
 
 Kořenová URL zobrazuje Přehled jako vstupní bod celé rodinné databáze.
 Stabilní globální navigace odděluje celorodinné oblasti Přehled, Osoby,
-Rodokmen, Dokumenty, Místa, Materiály / zdroje a Můj prostor od kontextové
+Rodokmen, Dokumenty, Místa (kapitola 1.2), Materiály / zdroje a Můj prostor od kontextové
 navigace uvnitř jednotlivých sekcí. Neimplementované oblasti jsou jasně
 označené jako plánované a neprezentují falešná data ani funkce.
 
 Přehled používá pouze data skutečně viditelná aktuálnímu actorovi. V tomto
 řezu zobrazuje počet a malý výběr dostupných osob; rodokmen, dokumenty,
-zdroje, místa a osobní pracovní prostor mají pouze poctivé plánované stavy.
+zdroje a osobní pracovní prostor mají pouze poctivé plánované stavy.
 
 Horní lišta obsahuje značku Stemma, mobilní vstup do globální navigace,
 přepínač světlého a tmavého režimu a přihlášení nebo identitu účtu.
@@ -77,6 +77,23 @@ Desktopová sekce Osoby používá uvnitř globálního shellu dvousloupcový mo
 Na tabletu zůstává dvousloupcové rozhraní, ale seznam lze sbalit. Na telefonu
 jsou globální navigace i seznam osob samostatné vysouvací vrstvy; detail se
 používá samostatně a seznam se po výběru osoby automaticky zavře.
+
+### 1.2 Sekce Místa
+
+**Stav:** implementováno (seznam, hledání, detail, vytvoření, úprava, archiv,
+obnova).
+
+Sekce `/mista/` ukazuje místa podle přístupové úrovně, bez smazaných. Hledání
+podle názvu nerozlišuje diakritiku ani velikost písmen. Detail zobrazuje typ,
+nadřazené místo, zemi, souřadnice s přesností, ověření a popis. Neviditelné
+nadřazené místo se vynechá beze stopy. Seznam osob ani počet použití se
+nezobrazuje, protože by mohl prozradit skryté záznamy.
+
+Vytvoření vyžaduje `places.add_place`, úprava, archiv a obnova
+`places.change_place`. Normalizovaný název počítá server, hierarchie se
+kontroluje proti cyklu pod zámkem. Shodný název s viditelným místem vyžaduje
+potvrzení „Přesto vytvořit“ (body 222 až 225 v dokumentu 06). Místo nelze
+smazat, jen archivovat.
 
 ## 2. Seznam osob
 

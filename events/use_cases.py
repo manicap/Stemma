@@ -166,11 +166,14 @@ def _authorize_place(
     place: Place | None,
     actor: AbstractBaseUser,
     hide_existence: bool,
+    current_place_id: int | None = None,
 ) -> None:
+    """Skryté místo odmítni; archivované smí zůstat jen u záznamu, který ho má."""
+
     if place is None:
         return
     accessible = (
-        place.archived_at is None
+        (place.archived_at is None or place.pk == current_place_id)
         and place.deleted_at is None
         and can_view_access_level(
             actor=actor,
@@ -229,6 +232,7 @@ def _authorize_event(
         place=event.place,
         actor=actor,
         hide_existence=True,
+        current_place_id=event.place_id,
     )
 
 
@@ -276,6 +280,7 @@ def _authorize_proposed_data(
     data: EventInput,
     place: Place | None,
     actor: AbstractBaseUser,
+    current_place_id: int | None = None,
 ) -> None:
     if not can_view_access_level(
         actor=actor,
@@ -284,7 +289,12 @@ def _authorize_proposed_data(
         raise PermissionDenied(
             "K nastavení této úrovně přístupu nemáte oprávnění."
         )
-    _authorize_place(place=place, actor=actor, hide_existence=False)
+    _authorize_place(
+        place=place,
+        actor=actor,
+        hide_existence=False,
+        current_place_id=current_place_id,
+    )
 
 
 def _duplicate_life_event_exists(
@@ -388,7 +398,12 @@ def update_person_life_event(
         event_type_code=event_type_code,
     )
     place = _load_place(data.place)
-    _authorize_proposed_data(data=data, place=place, actor=current_actor)
+    _authorize_proposed_data(
+        data=data,
+        place=place,
+        actor=current_actor,
+        current_place_id=candidate.place_id,
+    )
     current_actor = _require_actor(actor=actor, updating=True)
     participant_inputs = tuple(
         EventParticipantInput(

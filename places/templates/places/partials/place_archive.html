@@ -1,0 +1,15 @@
+{% url 'places:list' as list_url %}
+{% include "places/partials/link.html" with url=list_url label="← Zpět na místa" css="back-link" %}
+<header class="overview-header">
+  <p class="eyebrow">Místa</p>
+  <h1>Archiv míst</h1>
+  <p>Archivované místo se nenabízí k výběru. U záznamů, které ho už používají, se jeho název zobrazuje dál.</p>
+</header>
+{% if place_message %}<p class="success-message" role="status">{{ place_message }}</p>{% endif %}
+{% if places %}
+  <div class="related-list">
+    {% for place in places %}{% include "places/partials/place_card.html" %}{% endfor %}
+  </div>
+{% else %}
+  <p class="empty-state">Žádná archivovaná místa.</p>
+{% endif %}

@@ -1,0 +1,36 @@
+{% url 'places:list' as list_url %}
+{% include "places/partials/link.html" with url=list_url label="← Zpět na místa" css="back-link" %}
+{% if place_message %}<p class="success-message" role="status">{{ place_message }}</p>{% endif %}
+<article class="person-overview" aria-labelledby="place-heading">
+  <div class="section-heading">
+    <div>
+      {% if place.place_type %}<p class="eyebrow">{{ place.place_type.name }}</p>{% endif %}
+      <h1 id="place-heading">{{ place.name }}</h1>
+    </div>
+    {% if can_change_place %}
+      <div class="form-actions">
+        {% if place.archived_at %}
+          {% url 'places:restore' place.pk as restore_url %}
+          {% include "places/partials/link.html" with url=restore_url label="Obnovit" %}
+        {% else %}
+          {% url 'places:edit' place.pk as edit_url %}
+          {% url 'places:archive' place.pk as archive_url %}
+          {% include "places/partials/link.html" with url=edit_url label="Upravit" %}
+          {% include "places/partials/link.html" with url=archive_url label="Archivovat" %}
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  {% if place.archived_at %}<p class="muted-copy">Archivováno {{ place.archived_at|date:"j. n. Y" }}{% if place.archive_reason %} · {{ place.archive_reason }}{% endif %}</p>{% endif %}
+  <dl class="health-metadata">
+    {% if place.presentation_parent_name %}
+      <div><dt>Nadřazené místo</dt><dd>{% if parent_url %}{% include "places/partials/link.html" with url=parent_url label=place.presentation_parent_name css="place-link" %}{% else %}{{ place.presentation_parent_name }}{% endif %}</dd></div>
+    {% endif %}
+    {% if place.country %}<div><dt>Země</dt><dd>{{ place.country }}</dd></div>{% endif %}
+    {% if place.latitude is not None %}
+      <div><dt>Souřadnice</dt><dd>{{ place.latitude }}; {{ place.longitude }}{% if place.coordinate_precision_m is not None %} (přesnost {{ place.coordinate_precision_m }} m){% endif %}</dd></div>
+    {% endif %}
+    <div><dt>Ověření</dt><dd>{{ place.get_verification_status_display }}</dd></div>
+  </dl>
+  {% if place.description %}<div class="health-copy"><h2>Popis</h2><p>{{ place.description|linebreaksbr }}</p></div>{% endif %}
+</article>

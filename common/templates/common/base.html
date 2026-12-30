@@ -15,7 +15,7 @@
       document.documentElement.dataset.theme = "dark";
     }
   </script>
-  <link rel="stylesheet" href="{% static 'people/stemma.css' %}?v=20261230-suggestions-escape">
+  <link rel="stylesheet" href="{% static 'people/stemma.css' %}?v=20261230-places">
   <script src="{% static 'people/history-guard.js' %}"></script>
   <script src="{% static 'people/htmx-2.0.10.min.js' %}"></script>
 </head>
@@ -66,7 +66,9 @@
         </a>
         <span class="app-nav-link is-disabled" aria-disabled="true"><span>Rodokmen</span><small>Plánováno</small></span>
         <span class="app-nav-link is-disabled" aria-disabled="true"><span>Dokumenty</span><small>Plánováno</small></span>
-        <span class="app-nav-link is-disabled" aria-disabled="true"><span>Místa</span><small>Plánováno</small></span>
+        <a class="app-nav-link{% if request.resolver_match.namespace == 'places' %} is-active{% endif %}" href="{% url 'places:list' %}"{% if request.resolver_match.namespace == 'places' %} aria-current="page"{% endif %}>
+          <span>Místa</span>
+        </a>
         <span class="app-nav-link is-disabled" aria-disabled="true"><span>Materiály / zdroje</span><small>Plánováno</small></span>
         <span class="app-nav-link is-disabled" aria-disabled="true"><span>Můj prostor</span><small>Plánováno</small></span>
         {% if user.is_authenticated and perms.events.change_event or user.is_authenticated and perms.people.change_relationship or user.is_authenticated and perms.health.delete_healthrecord %}
@@ -98,6 +100,6 @@
       </div>
     </form>
   </dialog>
-  <script src="{% static 'people/stemma.js' %}?v=20261230-suggestions-escape"></script>
+  <script src="{% static 'people/stemma.js' %}?v=20261230-places"></script>
 </body>
 </html>

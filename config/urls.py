@@ -22,6 +22,7 @@ urlpatterns = [
     path("ucet/", include("accounts.urls")),
     path("osoby/", include("people.urls")),
     path("kos/", include("people.trash_urls")),
+    path("mista/", include("places.urls")),
     path("materialy/", include("materials.urls")),
     path("", include("common.urls")),
 ]

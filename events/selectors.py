@@ -84,7 +84,6 @@ def get_visible_person_events(
             presentation_place_name=Case(
                 When(
                     place__access_level__in=visible_levels,
-                    place__archived_at__isnull=True,
                     place__deleted_at__isnull=True,
                     then=F("place__name"),
                 ),
@@ -299,7 +298,6 @@ def get_archived_person_events(
             presentation_place_name=Case(
                 When(
                     place__access_level__in=visible_levels,
-                    place__archived_at__isnull=True,
                     place__deleted_at__isnull=True,
                     then=F("place__name"),
                 ),

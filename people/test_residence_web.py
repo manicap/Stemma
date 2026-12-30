@@ -110,7 +110,7 @@ class PersonResidenceWebTests(TestCase):
         self.assertContains(response, "přibližně 1900")
         self.assertNotContains(response, "latitude")
         self.assertNotContains(response, "longitude")
-        self.assertNotContains(response, "/mista/")
+        self.assertNotRegex(response.content.decode(), r"/mista/\d")
 
     def test_multiple_residences_and_date_shapes_render_in_order(self) -> None:
         self.create_residence(

@@ -1,9 +1,9 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.57
+**Verze:** 0.58
 **Stav:** pracovní návrh  
-**Datum revize:** 7. 12. 2026
+**Datum revize:** 30. 12. 2026
 
 ## 1. Nepřihlášený návštěvník
 
@@ -280,6 +280,10 @@ lifecycle. Navržená `SourceRole` musí být aktivní. Aplikační wrappery pou
 delegují; nevzniká nové health oprávnění ani source permission subsystem.
 
 ## 5.1 Systémové skupiny a zvýšená oprávnění
+
+Pro místa mají skupiny Editor a Správce oprávnění `places.add_place` a
+`places.change_place` (migrace `accounts.0012`, bod 222 v dokumentu 06).
+Čtenář je nemá. Archivovaná místa vidí jen držitel `places.change_place`.
 
 Databázové skupiny jsou `Čtenář`, `Editor` a `Správce`.
 

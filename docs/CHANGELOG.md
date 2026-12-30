@@ -1,5 +1,14 @@
 # Historie změn dokumentace
 
+## Verze 1.37 – 30. 12. 2026
+
+- `02` 0.83, `04` 0.58, `06` 1.13 (body 222–225), `07` 0.80, `10` 0.36,
+  `11` 0.87, `00_README` 0.85: sekce Místa (`/mista/`) se zápisem a archivem,
+  `?v=20261230-places`,
+- datové migrace `places.0010` (typy míst) a `accounts.0012` (oprávnění),
+- archivované místo zůstává u událostí vidět a událost lze dál upravit,
+- bez změny modelu.
+
 ## Verze 1.36 – 30. 12. 2026
 
 - oprava našeptávače osob (převzato z `63eab3c`): po zavření klávesou Escape

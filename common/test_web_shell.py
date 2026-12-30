@@ -45,8 +45,8 @@ class ApplicationShellWebTests(TestCase):
             response,
             "Zatím zde nejsou žádné osoby, které můžete zobrazit.",
         )
-        self.assertContains(response, "Plánovaná oblast", count=4)
-        self.assertContains(response, 'aria-disabled="true"', count=5)
+        self.assertContains(response, "Plánovaná oblast", count=3)
+        self.assertContains(response, 'aria-disabled="true"', count=4)
 
     def test_global_navigation_is_stable_and_marks_active_section(self) -> None:
         overview_response = self.client.get(reverse("common:overview"))

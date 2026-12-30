@@ -1,0 +1,13 @@
+<form class="person-form person-overview" method="post" action="{% url 'places:archive' place.pk %}" hx-post="{% url 'places:archive' place.pk %}" hx-target="#place-content" hx-indicator="#place-loading" hx-disabled-elt="find button[type='submit']">
+  {% csrf_token %}
+  <p class="eyebrow">Místa</p>
+  <h1>Archivovat místo</h1>
+  <p>Místo <strong>{{ place.name }}</strong> zmizí ze seznamu míst a nebude se nabízet k výběru. U záznamů, které ho už používají, se jeho název zobrazuje dál. Později ho lze z archivu obnovit.</p>
+  {% include "common/form_errors.html" with form=place_archive_form %}
+  {% include "common/form_field.html" with field=place_archive_form.reason %}
+  <div class="form-actions">
+    <button class="primary-button" type="submit">Archivovat</button>
+    {% url 'places:detail' place.pk as detail_url %}
+    {% include "places/partials/link.html" with url=detail_url label="Zrušit" %}
+  </div>
+</form>

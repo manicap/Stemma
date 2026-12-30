@@ -135,7 +135,7 @@ class PersonGraveSiteWebTests(TestCase):
         self.assertNotContains(response, "50.081000")
         self.assertNotContains(response, "14.469000")
         self.assertNotContains(response, "Nezobrazovaný přepis nápisu")
-        self.assertNotContains(response, "/mista/")
+        self.assertNotRegex(response.content.decode(), r"/mista/\d")
 
     def test_multiple_grave_sites_render_in_selector_order(self) -> None:
         first_site = self.create_grave_site(
@@ -336,7 +336,7 @@ class PersonGraveSiteWebTests(TestCase):
         )
 
         self.assertContains(response, "Soukromé historické místo")
-        self.assertNotContains(response, "/mista/")
+        self.assertNotRegex(response.content.decode(), r"/mista/\d")
 
     @override_settings(DEBUG=False)
     def test_hidden_and_missing_person_fail_closed_identically(self) -> None:
