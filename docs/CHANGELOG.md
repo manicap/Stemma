@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.36 – 30. 12. 2026
+
+- oprava našeptávače osob (převzato z `63eab3c`): po zavření klávesou Escape
+  se po výměně obsahu přes HTMX znovu neobjeví; otevře ho další psaní nebo
+  šipka dolů, `?v=20261230-suggestions-escape`,
+- bez modelu a migrace.
+
+
 ## Verze 1.35 – 7. 12. 2026
 
 - `02` 0.82, `10` 0.35, `06` 1.12 (bod 221), `07` 0.79: adoptivní, nevlastní a
