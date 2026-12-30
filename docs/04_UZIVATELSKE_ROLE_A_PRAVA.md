@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.61
+**Verze:** 0.62
 **Stav:** pracovní návrh  
 **Datum revize:** 30. 12. 2026
 
@@ -291,7 +291,8 @@ smí jen autor záznamu a admin Koše (bod 229).
 Migrace `accounts.0014` přidává oběma skupinám `places.add_gravesite`,
 `places.change_gravesite`, `places.add_persongravesite` a
 `places.change_persongravesite` (bod 230). Údaje společného hrobu smí měnit jen
-uživatel, který vidí všechny jeho osoby (bod 231).
+uživatel, který vidí všechny jeho osoby (bod 231). Vazby na hrob v Koši otevírá
+`places.change_persongravesite`; smazat je smí jen autor a admin Koše (bod 234).
 
 Databázové skupiny jsou `Čtenář`, `Editor` a `Správce`.
 

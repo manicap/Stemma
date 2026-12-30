@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.86
+**Verze:** 0.87
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 30. 12. 2026
 
@@ -16,22 +16,21 @@ filtrování, řazení a detail osob,
 omezená editace osoby, session autentizace a role, odvozené údaje osoby,
 karta Vztahy s vytvořením, úpravou, archivací a Košem vazeb rodičů (všechny
 čtyři typy), dětí, partnerů a poručenství,
-karty Bydliště a Hrobová místa se zápisem a archivem, karta Události s úzkým
-vytvořením a úpravou narození a úmrtí, actor-aware PDF/A4
+sekce Místa se zápisem a archivem, karty Bydliště a Hrobová místa se zápisem,
+archivem a Košem, karta Události se zápisem životních událostí (narození, úmrtí,
+křest, pohřeb, vzdělání, absolvování, vojenská služba, zaměstnání), detailem,
+archivem a Košem, actor-aware PDF/A4
 export osoby, read-only karta Materiály osoby a kompletní Health vertikála
 včetně archivu a Koše. Webové
 průchody podporují full-page i HTMX režim podle svého kontraktu; export je
 samostatný běžný GET odkaz na PDF.
 
-**Backendově implementováno, širší produktové UI plánováno:** modely a servisní
-nebo čtecí vrstvy vztahů, událostí, bydlišť a hrobových míst. Bydliště
-mají zápis a archiv;
-vlastní kontextové Materials UI chybí oběma. Vztahy dovolují oprávněný zápis a lifecycle rodičovských vazeb, `partner` a
-`guardian`; ostatní typy a Relationship Materials UI chybí. Události navíc dovolují oprávněné
-vytvoření a úpravu narození a úmrtí, ale nemají obecný detail, zápis ostatních
-typů ani lifecycle UI. Rozsah autorizovaných
-write hranic není u všech těchto domén stejný; existence backendu se proto
-nesmí vykládat jako hotové UI.
+**Implementováno jen zčásti:** vztahy dovolují zápis, archiv a Koš
+rodičovských vazeb, `partner` a `guardian`; ostatní typy chybí. Události
+dovolují zápis, archiv a Koš životních událostí jedné osoby; chybí správa
+účastníků a typy sňatek, rozvod, stěhování a jiná událost. Vztahy, události,
+bydliště a hrobová místa nemají vlastní Materials UI a hrobové místo nemá
+samostatný detail.
 
 **Backend Materials implementován, produktové UI plánováno:** Materials
 obsahují přílohy, zdroje, explicitní vazby, služby, kontextové selectory,
@@ -44,8 +43,8 @@ zobrazuje pouze dostupná metadata. Browser upload, request/grant UI a obecné
 management UI Materials neexistují.
 
 **Plánováno / cílový stav:** obecné vyhledávání a filtry, zápis ostatních typů vztahů (manželství, sourozenectví, kmotrovství aj.),
-obecný Event detail, zápis ostatních typů
-událostí, event lifecycle a Materials UI, fotografie jako souborový
+správa účastníků a zápis zbývajících typů
+událostí, Materials UI událostí, fotografie jako souborový
 průchod a auditní historie. Tyto požadavky zůstávají
 součástí návrhu, ale nejsou podmínkou již uzavřeného RC 0.1.
 
@@ -1132,7 +1131,8 @@ Karta a PDF ukazují jen nearchivované vazby; zaniklá místa zůstávají vidi
 smazané vazby a místa se nevydávají.
 
 Osobu lze připojit k novému hrobu, nebo k existujícímu vybranému z hledání.
-Úprava vazby a úprava společného hrobu jsou oddělené formuláře. Samostatný
+Úprava vazby a úprava společného hrobu jsou oddělené formuláře. Smazaná vazba
+je v osobním Koši s obnovou a trvalým smazáním, hrob zůstává (bod 234). Samostatný
 GraveSite detail a Materials UI jsou plánované.
 
 Hrobové místo je samostatný objekt, nikoli událost.

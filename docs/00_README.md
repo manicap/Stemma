@@ -1,7 +1,7 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.88
-**Stav:** úzký zápis vztahů rodič, dítě a partner implementován
+**Verze dokumentace:** 0.89
+**Stav:** zápis, archiv a Koš bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 30. 12. 2026
 
 ## Účel balíčku
@@ -60,6 +60,13 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.89
+
+Verze 0.89 přidává vazby osoby na hrob do osobního Koše (bod 234 v dokumentu
+06), rozšiřuje `seed_demo_data` o čtyři místa s hierarchií, dvě bydliště a
+jeden hrob společný dvěma osobám a srovnává roadmapu a funkční specifikaci se
+skutečným stavem.
 
 ## Stav verze 0.88
 
@@ -1220,6 +1227,8 @@ Aplikace je poté dostupná na `http://127.0.0.1:8000/`.
 veřejnou, přihlášenou a omezenou úroveň. Dvě veřejné osoby jménem Josef
 Dvořák mají tři označené životní události, takže v seznamu a detailu lze
 ověřit římské pořadí, narození, úmrtí, stav i spolehlivě odvozený věk.
+Demo Editor je autorem čtyř míst (kraj, okres, obec, hřbitov), dvou bydlišť a
+jednoho hrobu, u kterého jsou Josef Dvořák I. a Anna Nováková.
 Omezený profil Kláry obsahuje také jeden syntetický zdravotní záznam s
 bezpečnými metadaty přílohy a zdroje. Základní seed záměrně nevytváří fyzický
 soubor; samostatný lokální delivery bootstrap je popsán níže.
@@ -1279,10 +1288,9 @@ Materials UI.
   zůstává nedotčeným pre-agentním integračním základem.
 - Aktivní vývoj pokračuje jako RC 0.2 na `agent/rc-0.2-dev` (vytvořena
   25. 11. 2026 z `9f596f7`); `agent/rc-0.2` je pozastavená větev s prací na
-  nástrojích Cezar/swarm, uchovaná pro pozdější použití. Dokončené jsou
-  samostatně schválené read-only karty Vztahy, Bydliště, Hrobová místa a
-  Události osoby a actor-aware PDF/A4 export osoby. Karta Vztahy navíc
-  dovoluje Editorovi vytvořit a upravit rodiče, dítě a partnera. Validační a review workflow
+  nástrojích Cezar/swarm, uchovaná pro pozdější použití. Dokončené jsou karty
+  Vztahy, Události, Bydliště a Hrobová místa se zápisem, archivem a Košem,
+  sekce Místa se zápisem a archivem a actor-aware PDF/A4 export osoby. Validační a review workflow
   upřesňuje ACP-009; baseline 1 587/1 587 patřil stavu RC 0.2 před následnými
   M3 změnami; M3.4 baseline byl 1 681/1 681 a navazující M3.5a/M3.5b jsou
   cíleně ověřované samostatnými HTTP, upload a bezpečnostními testy.
@@ -1292,10 +1300,9 @@ Materials UI.
 - Všechna acceptance kritéria RC 0.1 A–H jsou uzavřená bez otevřeného
   blockeru. Historický post-RC baseline před zahájením RC 0.2 byl 1 514/1 514.
 - Kompletní uživatelský vertikální průchod má vedle základního UI osoby doména
-  Health. Vztahy, Bydliště a Hrobová místa mají bezpečné read-only
-  person-centric přehledy. Události navíc umožňují úzké vytvoření a úpravu
-  narození a úmrtí; obecný Event detail, ostatní typy a lifecycle zůstávají
-  plánované. Materials poskytují
+  Health. Vztahy, životní události, bydliště a vazby na hrob mají zápis, archiv
+  a Koš; chybí ostatní typy vztahů, správa účastníků událostí, typy sňatek,
+  rozvod, stěhování a jiná a Materials UI těchto domén. Materials poskytují
   metadata, explicitní vazby, chráněný upload/storage, granty a backendové
   kontextově autorizované doručení; karta osoby navíc umí bezpečný seznam a
   oprávněný upload nové přílohy přímo k osobě, nikoli obecnou správu Materials.

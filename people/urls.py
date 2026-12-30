@@ -29,8 +29,8 @@ def _life_event_paths():
         )
 
 
-def _record_lifecycle_paths(prefix: str, kind: str, *, trash: bool = True):
-    """Archiv, obnova a smazání bydlišť, případně vazeb osoby na hrob."""
+def _record_lifecycle_paths(prefix: str, kind: str):
+    """Archiv, obnova a smazání bydlišť a vazeb osoby na hrob."""
 
     base = f"<int:person_id>/{prefix}/"
     yield path(
@@ -44,8 +44,6 @@ def _record_lifecycle_paths(prefix: str, kind: str, *, trash: bool = True):
         ("restore", "archiv/<int:record_id>/obnovit/"),
         ("trash", "<int:record_id>/smazat/"),
     ):
-        if mode == "trash" and not trash:
-            continue
         yield path(
             f"{base}{route}",
             place_record_views.place_record_lifecycle,
@@ -220,7 +218,7 @@ urlpatterns = [
         grave_site_views.person_grave_site_edit,
         name="grave-link-site-edit",
     ),
-    *_record_lifecycle_paths("hrobova-mista", "grave-link", trash=False),
+    *_record_lifecycle_paths("hrobova-mista", "grave-link"),
     path(
         "<int:person_id>/hrobova-mista/",
         views.person_grave_sites,

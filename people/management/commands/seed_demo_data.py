@@ -42,6 +42,26 @@ from people.services import (
     create_person,
     create_relationship,
 )
+from places.choices import GraveSiteStatus
+from places.models import (
+    GraveSite,
+    GraveSiteType,
+    PersonGraveSite,
+    PersonGraveSiteRole,
+    Place,
+    PlaceType,
+    Residence,
+    ResidenceType,
+)
+from places.place_services import PlaceInput, create_place
+from places.services import (
+    GraveSiteInput,
+    PersonGraveSiteInput,
+    ResidenceInput,
+    create_grave_site,
+    create_person_grave_site,
+    create_residence,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,6 +173,24 @@ _DEMO_RELATIONSHIPS = (
     ("biological_parent", "derived:older", "derived:younger"),
     ("biological_parent", "public", "derived:younger"),
     ("partner", "derived:older", "public"),
+)
+# (název, typ, nadřazené místo); nadřazené místo je v seznamu vždy dřív.
+_DEMO_PLACES = (
+    ("Středočeský kraj", "region", None),
+    ("Okres Kolín", "district", "Středočeský kraj"),
+    ("Kolín", "municipality", "Okres Kolín"),
+    ("Městský hřbitov Kolín", "cemetery", "Kolín"),
+)
+# (osoba, typ bydliště, místo, adresa, od roku, do roku)
+_DEMO_RESIDENCES = (
+    ("derived:older", "primary_residence", "Kolín", "Husova 12", 1925, 1980),
+    ("public", "primary_residence", "Kolín", "Husova 12", 1948, 1990),
+)
+_DEMO_CEMETERY = "Městský hřbitov Kolín"
+# (osoba, role) u jednoho společného hrobu.
+_DEMO_GRAVE_PEOPLE = (
+    ("derived:older", "buried"),
+    ("public", "commemorated"),
 )
 _LEGACY_DESCRIPTIONS = frozenset(
     {
@@ -372,6 +410,122 @@ def _seed_demo_health_data(*, person: Person) -> None:
         )
 
 
+def _lookup_by_code(model, codes) -> dict:
+    found = {item.code: item for item in model.objects.filter(code__in=codes)}
+    if set(found) != set(codes):
+        raise CommandError(
+            "Chybí systémové typy míst, bydlišť nebo hrobů. "
+            "Nejdříve spusťte migrace."
+        )
+    return found
+
+
+def _seed_demo_places(*, people: dict, editor, dry_run: bool) -> list[int]:
+    """Doplň místa, bydliště a společný hrob; vrať [nové, existující].
+
+    Záznamy se dohledávají podle autora (demo Editor) včetně archivovaných a
+    smazaných, takže je opakované spuštění nemění ani nezdvojí.
+    """
+
+    counts = [0, 0]
+    place_types = _lookup_by_code(
+        PlaceType, {code for _name, code, _parent in _DEMO_PLACES}
+    )
+    residence_types = _lookup_by_code(
+        ResidenceType, {item[1] for item in _DEMO_RESIDENCES}
+    )
+    roles = _lookup_by_code(
+        PersonGraveSiteRole, {code for _key, code in _DEMO_GRAVE_PEOPLE}
+    )
+    grave_types = _lookup_by_code(GraveSiteType, {"grave"})
+    if dry_run:
+        # Bez účtu Editora ještě žádný demo záznam existovat nemůže.
+        existing = (
+            Place.objects.filter(
+                created_by=editor,
+                name__in=[item[0] for item in _DEMO_PLACES],
+            ).count()
+            + Residence.objects.filter(
+                created_by=editor, address_text="Husova 12"
+            ).count()
+            + GraveSite.objects.filter(
+                created_by=editor, cemetery_name=_DEMO_CEMETERY
+            ).count()
+            if editor is not None
+            else 0
+        )
+        total = len(_DEMO_PLACES) + len(_DEMO_RESIDENCES) + 1
+        return [max(total - existing, 0), existing]
+
+    places: dict[str, Place] = {}
+    for name, type_code, parent in _DEMO_PLACES:
+        place = Place.objects.filter(
+            name=name, place_type=place_types[type_code], created_by=editor
+        ).first()
+        counts[0 if place is None else 1] += 1
+        places[name] = place or create_place(
+            data=PlaceInput(
+                name=name,
+                place_type=place_types[type_code],
+                parent=places.get(parent),
+                country="Česko",
+            ),
+            created_by=editor,
+        )
+
+    for key, type_code, place, address, start, end in _DEMO_RESIDENCES:
+        exists = Residence.objects.filter(
+            person=people[key],
+            residence_type=residence_types[type_code],
+            created_by=editor,
+        ).exists()
+        counts[int(exists)] += 1
+        if not exists:
+            create_residence(
+                data=ResidenceInput(
+                    person=people[key],
+                    residence_type=residence_types[type_code],
+                    place=places[place],
+                    address_text=address,
+                    date_precision=DatePrecision.RANGE,
+                    start_year=start,
+                    end_year=end,
+                ),
+                created_by=editor,
+            )
+
+    grave_site = GraveSite.objects.filter(
+        cemetery_name=_DEMO_CEMETERY, created_by=editor
+    ).first()
+    counts[0 if grave_site is None else 1] += 1
+    if grave_site is None:
+        grave_site = create_grave_site(
+            data=GraveSiteInput(
+                grave_site_type=grave_types["grave"],
+                status=GraveSiteStatus.EXISTING,
+                place=places[_DEMO_CEMETERY],
+                cemetery_name=_DEMO_CEMETERY,
+                section="B",
+                row="4",
+                grave_number="27",
+            ),
+            created_by=editor,
+        )
+    for key, role_code in _DEMO_GRAVE_PEOPLE:
+        if not PersonGraveSite.objects.filter(
+            person=people[key], grave_site=grave_site, role=roles[role_code]
+        ).exists():
+            create_person_grave_site(
+                data=PersonGraveSiteInput(
+                    person=people[key],
+                    grave_site=grave_site,
+                    role=roles[role_code],
+                ),
+                created_by=editor,
+            )
+    return counts
+
+
 class Command(BaseCommand):
     help = (
         "Bezpečně doplní označené syntetické osoby a životní události "
@@ -556,6 +710,12 @@ class Command(BaseCommand):
                     created_by=editor,
                 )
 
+            created_place_count, existing_place_count = _seed_demo_places(
+                people=people_by_key,
+                editor=editor,
+                dry_run=dry_run,
+            )
+
             if not dry_run:
                 health_person = people_by_key[_DEMO_HEALTH_PERSON_KEY]
                 if _find_demo_health_record(health_person) is not None:
@@ -578,6 +738,8 @@ class Command(BaseCommand):
                 f"události existující {existing_event_count}; "
                 f"vazby nové {created_relationship_count}, "
                 f"vazby existující {existing_relationship_count}; "
+                f"místa, bydliště a hroby nové {created_place_count}, "
+                f"místa, bydliště a hroby existující {existing_place_count}; "
                 f"health ukázky nové {created_health_count}, "
                 f"health ukázky existující {existing_health_count}; "
                 f"opraveno {updated_count}."

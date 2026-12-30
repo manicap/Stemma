@@ -15,7 +15,7 @@ from common.permissions import (
     can_view_all_trash,
     require_active_actor_permission,
 )
-from materials.selectors import get_residence_purge_links
+from materials.selectors import PurgeLinks, get_residence_purge_links
 from places.grave_selectors import describe_grave_site
 from places.grave_use_cases import (
     GRAVE_LINK_ADD_PERMISSION,
@@ -24,7 +24,10 @@ from places.grave_use_cases import (
     GRAVE_SITE_CHANGE_PERMISSION,
     archive_person_grave_link,
     get_person_grave_link_for_change,
+    purge_trashed_grave_link,
     restore_person_grave_link,
+    restore_trashed_grave_link,
+    trash_person_grave_link,
 )
 from places.models import PersonGraveSite, Place, Residence
 from places.place_selectors import (
@@ -81,14 +84,15 @@ class RecordKind:
     restore: Callable
     describe: Callable
     is_manageable: Callable
-    # Druh bez ``trash`` se do koše zatím nedává.
-    trash: Callable | None = None
-    restore_trashed: Callable | None = None
-    purge: Callable | None = None
-    purge_links: Callable | None = None
-    trash_slug: str = ""
-    trash_label: str = ""
-    trash_relations: tuple[str, ...] = ()
+    trash: Callable
+    restore_trashed: Callable
+    purge: Callable
+    purge_links: Callable
+    trash_slug: str
+    trash_label: str
+    trash_relations: tuple[str, ...]
+    # Další úrovně přístupu, které musí actor vidět i v koši.
+    trash_access_fields: tuple[str, ...] = ()
 
     def url(self, action: str, *args: object) -> str:
         return reverse(f"people:{self.slug}-{action}", args=args)
@@ -174,6 +178,7 @@ def _describe_grave_link(
     return {
         "type_label": link.grave_site.grave_site_type.name,
         "title": title,
+        "trash_title": f"{title} ({link.role.name})",
         "lines": (f"Role: {link.role.name}", *lines),
     }
 
@@ -196,6 +201,21 @@ GRAVE_LINK_KIND = RecordKind(
     describe=_describe_grave_link,
     # Vazba místo hrobu nemění, takže ji skryté místo neblokuje.
     is_manageable=lambda link, levels: True,
+    trash=trash_person_grave_link,
+    restore_trashed=restore_trashed_grave_link,
+    purge=purge_trashed_grave_link,
+    # Vazba na hrob nemá vlastní přílohy ani zdroje, nic se neodpojuje.
+    purge_links=lambda *, actor, record_ids: {
+        pk: PurgeLinks() for pk in record_ids
+    },
+    trash_slug="vazba-na-hrob",
+    trash_label="Vazba na hrob",
+    trash_relations=(
+        "role",
+        "grave_site__place",
+        "grave_site__grave_site_type",
+    ),
+    trash_access_fields=("grave_site__access_level",),
 )
 RECORD_KINDS = {
     kind.slug: kind for kind in (RESIDENCE_KIND, GRAVE_LINK_KIND)
@@ -211,7 +231,7 @@ def _trash_url(
 ) -> str:
     """Adresa smazání; smí ho jen autor záznamu a admin koše."""
 
-    if kind.trash is None or not can_trash_item(
+    if not can_trash_item(
         actor=actor,
         created_by_id=record.created_by_id,
         is_trash_admin=is_trash_admin,

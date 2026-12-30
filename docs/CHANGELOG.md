@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.41 – 30. 12. 2026
+
+- `02` 0.87, `04` 0.62, `06` 1.17 (bod 234), `07` 0.84, `10` 0.40,
+  `00_README` 0.89: vazby na hrob v osobním Koši; roadmapa (fáze 4 až 6),
+  specifikace a index srovnané se skutečným stavem,
+- `seed_demo_data` přidává místa, bydliště a společný hrob,
+- bez modelu a migrace.
+
 ## Verze 1.40 – 30. 12. 2026
 
 - `02` 0.86, `04` 0.61, `06` 1.16 (body 230–233, uzavřená otázka pohřeb a

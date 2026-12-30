@@ -375,23 +375,19 @@ def load_trashed_record(
     model = type(record)
     candidate = (
         model.objects.select_for_update()
-        .select_related("person")
         .filter(pk=record.pk, deleted_at__isnull=False)
         .first()
     )
-    if (
-        candidate is None
-        or not (
-            candidate.deleted_by_id == actor.pk
-            or can_view_all_trash(actor=actor)
-        )
-        or not all(
-            can_view_access_level(actor=actor, access_level=level)
-            for level in (
-                candidate.access_level,
-                candidate.person.access_level,
-            )
-        )
+    if candidate is None:
+        raise model.DoesNotExist
+    levels = [candidate.access_level, candidate.person.access_level]
+    if isinstance(candidate, PersonGraveSite):
+        levels.append(candidate.grave_site.access_level)
+    if not (
+        candidate.deleted_by_id == actor.pk or can_view_all_trash(actor=actor)
+    ) or not all(
+        can_view_access_level(actor=actor, access_level=level)
+        for level in levels
     ):
         raise model.DoesNotExist
     return candidate

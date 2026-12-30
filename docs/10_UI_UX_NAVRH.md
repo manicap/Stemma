@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.39
+**Verze:** 0.40
 **Stav:** schválený pracovní základ  
 **Datum revize:** 30. 12. 2026
 
@@ -637,7 +637,7 @@ souřadnice, nápis ani další metadata se v tomto řezu nezobrazují.
 Archivované vazby jsou v Archivu pod kartou, zaniklá místa na kartě zůstávají.
 Oprávněný uživatel má na kartě „Přidat nový hrob“, „Připojit k existujícímu
 hrobu“ (seznam s hledáním) a „Archiv (N)“, u záznamu „Upravit vazbu“, „Upravit
-hrob“ a „Archivovat“. Úprava hrobu upozorní, že platí pro všechny osoby
+hrob“, „Archivovat“ a pro autora „Smazat“. Úprava hrobu upozorní, že platí pro všechny osoby
 u hrobu. Soft-deleted nebo obsahově skryté vazby a místa se nezobrazují a
 empty state jejich existenci nerozlišuje. Karta podporuje full-page i HTMX
 režim ve společném responzivním shellu. Materials a samostatný GraveSite

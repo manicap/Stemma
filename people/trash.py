@@ -64,9 +64,7 @@ _KIND_SLUGS = {
     TRASH_KIND_EVENT: "udalost",
     TRASH_KIND_RELATIONSHIP: "vazba",
     TRASH_KIND_HEALTH: "zdravotni-zaznam",
-} | {slug: kind.trash_slug for slug, kind in RECORD_KINDS.items()
-    if kind.trash
-}
+} | {slug: kind.trash_slug for slug, kind in RECORD_KINDS.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,7 +159,7 @@ def trash_access(
         records=tuple(
             kind
             for kind in RECORD_KINDS.values()
-            if kind.trash and current_actor.has_perm(kind.change_permission)
+            if current_actor.has_perm(kind.change_permission)
         ),
         sees_all=can_view_all_trash(actor=current_actor),
     )
@@ -337,6 +335,7 @@ def _record_items(
         deleted_at__isnull=False,
         access_level__in=levels,
         person__access_level__in=levels,
+        **{f"{field}__in": levels for field in kind.trash_access_fields},
     ).select_related("person", "deleted_by", *kind.trash_relations)
     if own_only or not access.sees_all:
         queryset = queryset.filter(deleted_by=access.actor)
@@ -345,12 +344,17 @@ def _record_items(
         actor=access.actor,
         record_ids=[record.pk for record in records],
     )
+    descriptions = {
+        record.pk: kind.describe(record, levels) for record in records
+    }
     return [
         TrashItem(
             kind=kind.slug,
             kind_label=kind.trash_label,
             object=record,
-            title=kind.describe(record, levels)["title"],
+            title=descriptions[record.pk].get(
+                "trash_title", descriptions[record.pk]["title"]
+            ),
             people=(
                 TrashPerson(record.person, suffixes.get(record.person_id, "")),
             ),

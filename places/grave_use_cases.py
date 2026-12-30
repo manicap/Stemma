@@ -16,7 +16,13 @@ from people.models import Person
 
 from .grave_selectors import get_selectable_grave_sites
 from .models import GraveSite, PersonGraveSite, PersonGraveSiteRole, Place
-from .record_services import archive_record, restore_archived_record
+from .record_services import (
+    archive_record,
+    purge_record,
+    restore_archived_record,
+    restore_trashed_record,
+    trash_record,
+)
 from .services import (
     GraveSiteInput,
     PersonGraveSiteInput,
@@ -30,6 +36,8 @@ from .use_cases import (
     authorize_access_level,
     is_accessible_place,
     load_person_for_write,
+    load_trashed_record,
+    require_trash_author,
     resolve_record_place,
 )
 
@@ -44,7 +52,10 @@ __all__ = (
     "get_funeral_place_for_grave",
     "get_person_grave_link_for_change",
     "get_shared_grave_site_for_change",
+    "purge_trashed_grave_link",
     "restore_person_grave_link",
+    "restore_trashed_grave_link",
+    "trash_person_grave_link",
     "update_person_grave_link",
     "update_shared_grave_site",
 )
@@ -423,3 +434,66 @@ def update_shared_grave_site(
         grave_site=grave_site,
         data=replace(data, place=place),
     )
+
+
+@transaction.atomic
+def trash_person_grave_link(
+    *,
+    person: Person,
+    record: PersonGraveSite,
+    actor: AbstractBaseUser | AnonymousUser,
+    reason: str = "",
+) -> PersonGraveSite:
+    """Přesuň aktivní nebo archivovanou vazbu do osobního koše."""
+
+    candidate = get_person_grave_link_for_change(
+        person=person, record=record, actor=actor, archived=None
+    )
+    current_actor = _require_actor(
+        actor=actor, permission=GRAVE_LINK_CHANGE_PERMISSION
+    )
+    require_trash_author(record=candidate, actor=current_actor)
+    return trash_record(
+        record=candidate, deleted_by=current_actor, reason=reason
+    )
+
+
+@transaction.atomic
+def restore_trashed_grave_link(
+    *,
+    record: PersonGraveSite,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> PersonGraveSite:
+    """Vrať vazbu z koše tam, odkud byla smazána.
+
+    Obnova mezi aktivní vazby nesmí vytvořit aktivní duplicitu; u vazby
+    z archivu se kontroluje až při obnově z archivu.
+    """
+
+    current_actor = _require_actor(
+        actor=actor, permission=GRAVE_LINK_CHANGE_PERMISSION
+    )
+    candidate = load_trashed_record(record=record, actor=current_actor)
+    if candidate.archived_at is None:
+        _require_unique_link(
+            person=candidate.person,
+            grave_site=candidate.grave_site,
+            role=candidate.role,
+            exclude_pk=candidate.pk,
+            include_archived=False,
+        )
+    return restore_trashed_record(record=candidate)
+
+
+@transaction.atomic
+def purge_trashed_grave_link(
+    *,
+    record: PersonGraveSite,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> None:
+    """Trvale smaž jen vazbu z koše; hrob, osoba i místo zůstávají."""
+
+    current_actor = _require_actor(
+        actor=actor, permission=GRAVE_LINK_CHANGE_PERMISSION
+    )
+    purge_record(record=load_trashed_record(record=record, actor=current_actor))

@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from common.choices import AccessLevel, Gender, VerificationStatus
 from events.models import Event, EventParticipant, EventType
@@ -22,6 +23,7 @@ from materials.models import (
     Vault,
 )
 from materials.services import get_or_create_owned_vault
+from places.models import GraveSite, PersonGraveSite, Place, Residence
 
 from . import services
 from .models import Person, PersonCategory, Relationship
@@ -388,6 +390,52 @@ class SeedDemoDataCommandTests(TestCase):
         self.assertIn("události nové 1", output)
         self.assertEqual(Event.objects.count(), 3)
 
+    def assert_demo_place_counts(self) -> None:
+        for model, count in (
+            (Place, 4),
+            (Residence, 2),
+            (GraveSite, 1),
+            (PersonGraveSite, 2),
+        ):
+            self.assertEqual(model.objects.count(), count, model)
+            self.assertEqual(
+                model.objects.filter(created_by=self.editor).count(), count
+            )
+
+    def test_seed_creates_places_residences_and_shared_grave(self) -> None:
+        output = self.run_command()
+
+        self.assertIn("místa, bydliště a hroby nové 7", output)
+        self.assert_demo_place_counts()
+        cemetery = Place.objects.get(name="Městský hřbitov Kolín")
+        self.assertEqual(cemetery.parent.parent.parent.name, "Středočeský kraj")
+        self.assertEqual(
+            PersonGraveSite.objects.values("person").distinct().count(), 2
+        )
+        self.assertIn(
+            "místa, bydliště a hroby nové 0", self.run_command("--dry-run")
+        )
+        self.assertIn(
+            "místa, bydliště a hroby existující 7", self.run_command()
+        )
+        self.assert_demo_place_counts()
+
+    def test_seed_leaves_archived_and_trashed_place_records_alone(self) -> None:
+        self.run_command()
+        now = timezone.now()
+        Place.objects.update(archived_at=now)
+        Residence.objects.update(deleted_at=now, address_text="Upraveno")
+        PersonGraveSite.objects.update(deleted_at=now)
+
+        self.run_command()
+
+        self.assert_demo_place_counts()
+        self.assertFalse(Place.objects.filter(archived_at=None).exists())
+        self.assertFalse(Residence.objects.filter(deleted_at=None).exists())
+        self.assertFalse(
+            PersonGraveSite.objects.filter(deleted_at=None).exists()
+        )
+
     def test_command_rejects_demo_attachment_with_changed_owner(self) -> None:
         self.run_command()
         foreign_owner = get_user_model().objects.create_user(
@@ -448,6 +496,9 @@ class SeedDemoDataCommandTests(TestCase):
         self.assertFalse(HealthRecord.objects.exists())
         self.assertFalse(Attachment.objects.exists())
         self.assertFalse(Source.objects.exists())
+        self.assertIn("místa, bydliště a hroby nové 7", output)
+        self.assertFalse(Place.objects.exists())
+        self.assertFalse(GraveSite.objects.exists())
 
     def test_missing_life_event_catalog_rolls_back_people(self) -> None:
         EventType.objects.filter(code="birth").update(code="missing-birth")

@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.16
+**Verze:** 1.17
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 30. 12. 2026
 
@@ -551,6 +551,11 @@ Databázové omezení nevzniká.
 aby se fakt neukládal dvakrát. Formulář nového hrobu jen předvyplní místo
 z viditelného aktivního pohřbu osoby, pokud ho uživatel vidí a není
 archivované; uživatel ho může změnit. Tím je uzavřená otázka z 30. 11. 2026.
+
+234. Koš vazeb na hrob (prosinec 2026). Schváleno: vazbu osoby na hrob smí do
+osobního Koše přesunout jen její autor a admin Koše (bod 213). Obnova ji vrátí
+do stavu před smazáním; mezi aktivní jen tehdy, když nevznikne aktivní
+duplicita (bod 232). Trvalé smazání a vysypání smaže jen vazbu, hrob zůstává.
 
 ## 2. Otevřené otázky
 

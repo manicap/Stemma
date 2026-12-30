@@ -1,8 +1,8 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.83
-**Stav:** zápis, archiv a Koš vztahů (rodičovské typy, partner, poručenství) implementovány
+**Verze:** 0.84
+**Stav:** zápis, archiv a Koš vztahů, událostí, bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 30. 12. 2026
 
 ## Fáze 1 – Konsolidace návrhu ✅
@@ -717,15 +717,15 @@ událostí nejsou součástí řezu.
   vertikály,
 - karta Vztahy ve full-page i HTMX režimu se zápisem rodičů a dětí (čtyři
   typy), partnerů a poručenství,
-- karta Bydliště ve full-page i HTMX režimu se zápisem, archivem, obnovou
-  a Košem,
-- karta Hrobová místa ve full-page i HTMX režimu se zápisem, archivem a
-  obnovou vazeb a úpravou společného hrobu,
+- karta Bydliště ve full-page i HTMX režimu se zápisem, archivem a Košem,
+- karta Hrobová místa ve full-page i HTMX režimu se zápisem, archivem a Košem
+  vazeb a úpravou společného hrobu,
 - karta Události ve full-page i HTMX režimu s úzkým vytvořením a úpravou
   narození a úmrtí, dalších životních událostí, read-only detail události
   s viditelnými účastníky a archivace s obnovou událostí osoby (samostatný
   Archiv), karta Vztahy s archivací a obnovou těchto vazeb
-  a osobní Koš smazaných událostí a vazeb s obnovou, trvalým smazáním a
+  a osobní Koš smazaných událostí, vazeb osob, bydlišť, vazeb na hrob a
+  zdravotních záznamů s obnovou, trvalým smazáním a
   vysypáním (Koš osob, příloh a zdrojů zůstává plánovaný),
 - sekce Místa v hlavní navigaci: seznam s hledáním, detail, vytvoření,
   úprava, archiv a obnova,
@@ -736,8 +736,8 @@ událostí nejsou součástí řezu.
 **Plánováno:**
 
 - připojování již existujících příloh, editace, lifecycle a management grantů,
-- obecný Event detail, formuláře ostatních typů a další uživatelské průchody
-  Events a Materials.
+- správa účastníků událostí, formuláře zbývajících typů (sňatek, rozvod,
+  stěhování, jiná) a další uživatelské průchody Materials.
 
 Fáze proto není prohlášena za kompletní v celém původně zamýšleném rozsahu,
 přestože její UI základ je skutečně používán.
@@ -752,39 +752,32 @@ přestože její UI základ je skutečně používán.
   filtrem existující kategorie a šesti stabilními volbami řazení včetně
   viditelného odvozeného narození,
 - bezpečná prezentace narození, úmrtí, věku a životního stavu z událostí,
-- modely, služby a actor-aware čtecí přehled základních vazeb,
-- read-only HTTP/UI přehled vztahů s bezpečným filtrováním protějšku,
-- read-only HTTP/UI přehled bydlišť s actor-aware filtrováním Residence,
-- read-only HTTP/UI přehled hrobových míst s actor-aware filtrováním vazby a
-  GraveSite.
-- read-only HTTP/UI přehled událostí s actor-aware filtrováním Event a
-  bezpečným textovým kontextem Place bez participantů,
-- úzké person-centric vytvoření a úprava narození a úmrtí přes actor-aware
-  use-cases, standardní Event permissions a existující agregátní služby.
+- karta Vztahy se zápisem rodičů a dětí (čtyři typy), partnerů a poručenství,
+  s archivem a Košem,
+- karta Události se zápisem životních událostí osoby (narození, úmrtí, křest,
+  pohřeb, vzdělání, absolvování, vojenská služba, zaměstnání), s detailem,
+  archivem a Košem,
+- sekce Místa se zápisem, hierarchií a archivem,
+- karta Bydliště se zápisem, archivem a Košem,
+- karta Hrobová místa se zápisem vazeb i společného hrobu, s archivem a Košem
+  vazeb; pohřeb a hrob se nepropojují (bod 233 v dokumentu 06).
 
 **Částečně dokončeno:**
 
-- vazby mají robustní backend a read-only HTTP/UI, ale nemají zápis, lifecycle
+- vztahy nemají zápis ostatních typů (sňatek, sourozenectví, kmotrovství aj.)
   ani Materials UI,
-- bydliště mají robustní backend a read-only HTTP/UI, ale nemají zápis,
-  lifecycle ani Materials UI,
-- hrobová místa mají robustní backend a read-only HTTP/UI, ale nemají zápis,
-  lifecycle ani Materials UI,
-- události mají agregátní backend a person-centric HTTP/UI včetně vytvoření a
-  úpravy narození a úmrtí, ale nemají obecný detail, zápis ostatních typů,
-  participant management, lifecycle ani Materials UI,
+- události nemají správu účastníků, zápis typů sňatek, rozvod, stěhování a jiná
+  ani Materials UI,
+- bydliště a hrobová místa nemají Materials UI; hrobové místo nemá samostatný
+  detail,
 - fotografie mají metadata, explicitní přílohovou infrastrukturu a backendové
-  doručení, nikoli produktové zobrazení nebo Materials UI.
+  doručení, nikoli produktové zobrazení nebo galerii.
 
 **Plánováno:**
 
 - širší globální vyhledávání mimo person-centric seznam a lifecycle filtr
   archivovaných osob,
-- write/lifecycle a Materials UI vazeb,
-- write/lifecycle a Materials UI bydlišť,
-- write/lifecycle a Materials UI hrobových míst a jejich vazeb; součástí
-  řezu je rozhodnutí o propojení pohřbu (`funeral`) s hrobovým místem (viz
-  `06`, Rozpracované řezy),
+- Materials UI vztahů, událostí, bydlišť a hrobových míst,
 - auditní historie změn.
 
 ## Fáze 6 – První použitelná verze — dílčí doménové vertikály
@@ -795,11 +788,11 @@ přestože její UI základ je skutečně používán.
   soft-delete/Koš/obnova odstraněného a bezpečná metadata příloh a zdrojů,
 - vztahy mají modely, služby, actor-aware čtení a person-centric UI se
   zápisem, archivem a Košem,
-- bydliště mají modely, služby, actor-aware čtení a read-only person-centric UI,
-- hrobová místa mají modely, služby, actor-aware čtení a read-only
-  person-centric UI.
-- události mají modely, agregátní služby, actor-aware čtení a person-centric
-  vytvoření a úpravu narození a úmrtí,
+- místa mají vlastní sekci se zápisem a archivem,
+- bydliště a vazby na hrob mají person-centric UI se zápisem, archivem a
+  Košem,
+- životní události osoby mají person-centric UI se zápisem, detailem, archivem
+  a Košem,
 - osoba má actor-aware serverový PDF/A4 export základních údajů a již
   implementovaných bezpečných person-centric přehledů.
 
@@ -812,8 +805,8 @@ přestože její UI základ je skutečně používán.
 **Plánováno nebo odloženo:**
 
 - produktové Materials UI a lifecycle orchestrace příloh,
-- obecný detail, zápis ostatních typů a lifecycle UI událostí, dokumentů a
-  zdrojů,
+- správa účastníků a zápis zbývajících typů událostí,
+- správa a lifecycle UI dokumentů a zdrojů,
 - rodokmen, časová osa, záloha a další produktové exportní formáty,
 - auditní historie a její UI.
 
