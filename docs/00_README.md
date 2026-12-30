@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.86
+**Verze dokumentace:** 0.87
 **Stav:** úzký zápis vztahů rodič, dítě a partner implementován
 **Datum revize:** 30. 12. 2026
 
@@ -60,6 +60,11 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.87
+
+Verze 0.87 přidává bydliště do osobního Koše: smazání, obnovu, trvalé smazání
+a vysypání včetně odpojení příloh a zdrojů (bod 229 v dokumentu 06).
 
 ## Stav verze 0.86
 

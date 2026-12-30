@@ -1,5 +1,11 @@
 # Historie změn dokumentace
 
+## Verze 1.39 – 30. 12. 2026
+
+- `02` 0.85, `04` 0.60, `06` 1.15 (bod 229), `07` 0.82, `10` 0.38,
+  `00_README` 0.87: bydliště v osobním Koši,
+- bez modelu a migrace.
+
 ## Verze 1.38 – 30. 12. 2026
 
 - `02` 0.84, `04` 0.59, `06` 1.14 (body 226–228), `07` 0.81, `10` 0.37,

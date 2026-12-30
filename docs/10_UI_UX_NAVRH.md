@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.37
+**Verze:** 0.38
 **Stav:** schválený pracovní základ  
 **Datum revize:** 30. 12. 2026
 
@@ -621,7 +621,7 @@ Každý záznam obsahuje:
 Název Place je pouze textový kontext bez odkazu na neexistující Place detail.
 Smazané ani skryté záznamy se nezobrazují a empty state jejich existenci
 nerozlišuje. Oprávněný uživatel má na kartě „Přidat bydliště“ a „Archiv (N)“,
-u záznamu „Upravit“ a „Archivovat“; potvrzení archivace nabízí nepovinný důvod.
+u záznamu „Upravit“, „Archivovat“ a pro autora „Smazat“; potvrzení archivace nabízí nepovinný důvod.
 Formulář má výběr místa a pod ním název a typ nového místa. Upozornění na
 shodný název se ukáže až po odeslání. Karta podporuje full-page i HTMX režim ve
 společném responzivním shellu. Materials UI není implementované.

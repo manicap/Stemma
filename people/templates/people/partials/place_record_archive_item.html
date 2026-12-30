@@ -5,5 +5,10 @@
   {% if entry.residence %}<p class="health-record-date">{% include "people/partials/residence_date.html" with residence=entry.residence %}</p>{% endif %}
   {% if entry.record.archive_reason %}<p>Důvod archivace: {{ entry.record.archive_reason }}</p>{% endif %}
   <p class="muted-copy">Archivováno {{ entry.record.archived_at|date:"j. n. Y" }}</p>
-  {% if entry.restore_url %}{% include "people/partials/detail_link.html" with url=entry.restore_url label="Obnovit" suffix=item_query_suffix %}{% endif %}
+  {% if entry.restore_url or entry.trash_url %}
+    <div class="form-actions">
+      {% if entry.restore_url %}{% include "people/partials/detail_link.html" with url=entry.restore_url label="Obnovit" suffix=item_query_suffix %}{% endif %}
+      {% if entry.trash_url %}{% include "people/partials/detail_link.html" with url=entry.trash_url label="Smazat" suffix=item_query_suffix %}{% endif %}
+    </div>
+  {% endif %}
 </article>

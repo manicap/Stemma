@@ -1,4 +1,4 @@
-"""Společné HTTP průchody bydlišť a hrobů: potvrzení, archiv a obnova."""
+"""Společné HTTP průchody bydlišť a hrobů: archiv, obnova a smazání."""
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -12,6 +12,7 @@ from places.place_selectors import (
     actor_has_permission,
     get_visible_access_levels,
 )
+from places.use_cases import require_trash_author
 
 from .models import Person
 from .place_record_cards import (
@@ -44,6 +45,16 @@ _CONFIRM_TEXTS = {
         "text": "se vrátí z archivu na kartu osoby.",
         "submit": "Obnovit",
         "done": "Záznam byl obnoven.",
+    },
+    "trash": {
+        "title": "Smazat {noun}",
+        "text": (
+            "se přesune do vašeho osobního koše. Kromě správce ho nikdo jiný "
+            "neuvidí. Z koše ho lze obnovit do stavu před smazáním, nebo "
+            "trvale smazat."
+        ),
+        "submit": "Přesunout do koše",
+        "done": "Záznam byl přesunut do koše.",
     },
 }
 
@@ -201,7 +212,7 @@ def place_record_lifecycle(
     kind: str,
     mode: str,
 ) -> HttpResponse:
-    """Potvrď a proveď archivaci nebo obnovu z archivu."""
+    """Potvrď a proveď archivaci, obnovu z archivu nebo přesun do koše."""
 
     record_kind = RECORD_KINDS[kind]
     model = record_kind.model
@@ -220,13 +231,15 @@ def place_record_lifecycle(
             person=person,
             record=model(pk=record_id),
             actor=request.user,
-            archived=mode == "restore",
+            archived=None if mode == "trash" else mode == "restore",
         )
+        if mode == "trash":
+            require_trash_author(record=record, actor=request.user)
     except (Person.DoesNotExist, model.DoesNotExist) as exc:
         raise Http404("Záznam nebyl nalezen.") from exc
     form = (
         ArchiveReasonForm(request.POST if request.method == "POST" else None)
-        if mode == "archive"
+        if mode != "restore"
         else None
     )
     errors: list[str] = []
@@ -234,12 +247,15 @@ def place_record_lifecycle(
     if request.method == "POST" and (form is None or form.is_valid()):
         values = {"person": person, "record": record, "actor": request.user}
         try:
-            if mode == "archive":
-                record_kind.archive(
-                    **values, reason=form.cleaned_data["reason"]
-                )
-            else:
+            if mode == "restore":
                 record_kind.restore(**values)
+            else:
+                action = (
+                    record_kind.archive
+                    if mode == "archive"
+                    else record_kind.trash
+                )
+                action(**values, reason=form.cleaned_data["reason"])
         except (Person.DoesNotExist, model.DoesNotExist) as exc:
             raise Http404("Záznam nebyl nalezen.") from exc
         except ValidationError as error:
@@ -250,7 +266,7 @@ def place_record_lifecycle(
                 kind=record_kind,
                 person_id=person_id,
                 message=texts["done"],
-                to_archive=mode == "restore",
+                to_archive=record.archived_at is not None,
             )
     return_url = _archive_return_url(request, person_id)
     cancel_url = return_url or (

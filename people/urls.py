@@ -24,7 +24,7 @@ def _life_event_paths():
 
 
 def _record_lifecycle_paths(prefix: str, kind: str):
-    """Archiv a obnova bydlišť, případně vazeb osoby na hrob."""
+    """Archiv, obnova a smazání bydlišť, případně vazeb osoby na hrob."""
 
     base = f"<int:person_id>/{prefix}/"
     yield path(
@@ -36,6 +36,7 @@ def _record_lifecycle_paths(prefix: str, kind: str):
     for mode, route in (
         ("archive", "<int:record_id>/archivovat/"),
         ("restore", "archiv/<int:record_id>/obnovit/"),
+        ("trash", "<int:record_id>/smazat/"),
     ):
         yield path(
             f"{base}{route}",

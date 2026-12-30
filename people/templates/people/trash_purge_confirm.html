@@ -10,6 +10,8 @@
     <h1>Smazat trvale</h1>
     {% if trash_item.kind_slug == "vazba" %}
       <p>Vazba <strong>{{ trash_item.title }}</strong> mezi {% for entry in trash_item.people %}<strong>{{ entry.person.first_name }} {{ entry.person.last_name }}{{ entry.suffix }}</strong>{% if forloop.first %} a {% endif %}{% endfor %} bude nenávratně smazána. Tuto akci nelze vrátit.</p>
+    {% elif trash_item.kind_slug == "bydliste" %}
+      <p>Bydliště <strong>{{ trash_item.title }}</strong> osoby {% for entry in trash_item.people %}<strong>{{ entry.person.first_name }} {{ entry.person.last_name }}{{ entry.suffix }}</strong>{% endfor %} bude nenávratně smazáno. Místo ze seznamu zůstane. Tuto akci nelze vrátit.</p>
     {% else %}
       <p>Událost <strong>{{ trash_item.title }}</strong>{% if trash_item.people %} – {% for entry in trash_item.people %}<strong>{{ entry.person.first_name }} {{ entry.person.last_name }}{{ entry.suffix }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %} bude nenávratně smazána včetně navázaných údajů (účastníci události, detail úmrtí). Tuto akci nelze vrátit.</p>
     {% endif %}

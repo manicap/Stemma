@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.59
+**Verze:** 0.60
 **Stav:** pracovní návrh  
 **Datum revize:** 30. 12. 2026
 
@@ -286,7 +286,8 @@ Pro místa mají skupiny Editor a Správce oprávnění `places.add_place` a
 Čtenář je nemá. Archivovaná místa vidí jen držitel `places.change_place`.
 Stejně mají obě skupiny `places.add_residence` a `places.change_residence`
 (migrace `accounts.0013`, bod 226). Archiv bydlišť vidí držitel
-`places.change_residence`.
+`places.change_residence`. Totéž oprávnění otevírá bydliště v Koši; smazat je
+smí jen autor záznamu a admin Koše (bod 229).
 
 Databázové skupiny jsou `Čtenář`, `Editor` a `Správce`.
 

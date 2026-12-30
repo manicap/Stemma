@@ -11,7 +11,11 @@ from dataclasses import dataclass
 from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import (
+    ObjectDoesNotExist,
+    PermissionDenied,
+    ValidationError,
+)
 from django.db.models import Q
 
 from common.choices import AccessLevel
@@ -25,10 +29,12 @@ from materials.selectors import (
     get_event_purge_links,
     get_relationship_purge_links,
 )
+from places.models import PersonGraveSite, Residence
 
 from .derived_selectors import get_visible_person_presentations
 from .identity import person_identity_suffix
 from .models import Person, Relationship
+from .place_record_cards import RECORD_KINDS, RecordKind
 from .use_cases import (
     PERSON_RELATIONSHIP_TYPE_CODES,
     purge_trashed_relationship,
@@ -58,7 +64,7 @@ _KIND_SLUGS = {
     TRASH_KIND_EVENT: "udalost",
     TRASH_KIND_RELATIONSHIP: "vazba",
     TRASH_KIND_HEALTH: "zdravotni-zaznam",
-}
+} | {slug: kind.trash_slug for slug, kind in RECORD_KINDS.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,11 +73,15 @@ class TrashAccess:
     events: bool
     relationships: bool
     health: bool
+    # Druhy z RECORD_KINDS (bydliště, vazby na hrob), které actor smí měnit.
+    records: tuple[RecordKind, ...]
     sees_all: bool
 
     @property
     def any(self) -> bool:
-        return self.events or self.relationships or self.health
+        return bool(
+            self.events or self.relationships or self.health or self.records
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +96,7 @@ class TrashPerson:
 class TrashItem:
     kind: str
     kind_label: str
-    object: Event | Relationship | HealthRecord
+    object: Event | Relationship | HealthRecord | Residence | PersonGraveSite
     title: str
     people: tuple[TrashPerson, ...]
     owner: AbstractBaseUser | None
@@ -146,6 +156,11 @@ def trash_access(
         events=current_actor.has_perm(EVENT_PERMISSION),
         relationships=current_actor.has_perm(RELATIONSHIP_PERMISSION),
         health=current_actor.has_perm(HEALTH_PERMISSION),
+        records=tuple(
+            kind
+            for kind in RECORD_KINDS.values()
+            if current_actor.has_perm(kind.change_permission)
+        ),
         sees_all=can_view_all_trash(actor=current_actor),
     )
     return access if access.any else None
@@ -308,6 +323,45 @@ def _health_items(
     return items
 
 
+def _record_items(
+    access: TrashAccess,
+    kind: RecordKind,
+    *,
+    own_only: bool,
+    suffixes: dict[int, str],
+) -> list[TrashItem]:
+    levels = _visible_levels(access.actor)
+    queryset = kind.model.objects.filter(
+        deleted_at__isnull=False,
+        access_level__in=levels,
+        person__access_level__in=levels,
+    ).select_related("person", "deleted_by", *kind.trash_relations)
+    if own_only or not access.sees_all:
+        queryset = queryset.filter(deleted_by=access.actor)
+    records = list(queryset.order_by("-deleted_at", "-pk"))
+    links = kind.purge_links(
+        actor=access.actor,
+        record_ids=[record.pk for record in records],
+    )
+    return [
+        TrashItem(
+            kind=kind.slug,
+            kind_label=kind.trash_label,
+            object=record,
+            title=kind.describe(record, levels)["title"],
+            people=(
+                TrashPerson(record.person, suffixes.get(record.person_id, "")),
+            ),
+            owner=record.deleted_by,
+            is_own=record.deleted_by_id == access.actor.pk,
+            purge_blocked=links[record.pk].blocked,
+            attachment_count=links[record.pk].attachments,
+            source_count=links[record.pk].sources,
+        )
+        for record in records
+    ]
+
+
 def get_trash_items(
     *,
     actor: AbstractBaseUser | AnonymousUser,
@@ -338,6 +392,10 @@ def get_trash_items(
     if access.health:
         items.extend(
             _health_items(access, own_only=own_only, suffixes=suffixes)
+        )
+    for kind in access.records:
+        items.extend(
+            _record_items(access, kind, own_only=own_only, suffixes=suffixes)
         )
     items.sort(key=lambda item: (item.deleted_at, item.pk), reverse=True)
     return items
@@ -383,12 +441,14 @@ def empty_own_trash(
         try:
             if item.kind == TRASH_KIND_EVENT:
                 purge_trashed_life_event(event=item.object, actor=actor)
+            elif item.kind in RECORD_KINDS:
+                RECORD_KINDS[item.kind].purge(record=item.object, actor=actor)
             else:
                 purge_trashed_relationship(
                     relationship=item.object,
                     actor=actor,
                 )
-        except (ValidationError, Event.DoesNotExist, Relationship.DoesNotExist):
+        except (ValidationError, ObjectDoesNotExist):
             failed += 1
         else:
             purged += 1

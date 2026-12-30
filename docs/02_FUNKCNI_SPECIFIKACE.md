@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.84
+**Verze:** 0.85
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 30. 12. 2026
 
@@ -684,7 +684,8 @@ po akci se uživatel vrací tam, odkud ji spustil. Karta osoby má odkaz
 v dokumentu 06). Karta zobrazuje typ, název Place jako kontext, adresní text,
 období a poznámku; Place detail neodkazuje. Skrytý Residence nezanechá Place
 data ani odlišný empty state. Karta a PDF ukazují jen nearchivované záznamy,
-ostatní jsou v Archivu pod kartou a v souhrnném archivu osoby. Residence
+ostatní jsou v Archivu pod kartou a v souhrnném archivu osoby. Smazané
+bydliště je v osobním Koši s obnovou a trvalým smazáním (bod 229). Residence
 Materials UI je plánované.
 
 Formulář obsahuje typ, místo (výběr, nebo název a typ nového), adresu, neúplné

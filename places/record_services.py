@@ -9,13 +9,19 @@ from typing import NoReturn, TypeVar
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.utils import timezone
+
+from materials.models import ResidenceAttachment, ResidenceSource
 
 from .models import PersonGraveSite, Residence
 
 __all__ = (
     "archive_record",
+    "purge_record",
     "restore_archived_record",
+    "restore_trashed_record",
+    "trash_record",
 )
 
 PersonPlaceRecord = TypeVar("PersonPlaceRecord", Residence, PersonGraveSite)
@@ -24,6 +30,12 @@ _ARCHIVE_FIELDS = (
     "archived_at",
     "archived_by",
     "archive_reason",
+    "updated_at",
+)
+_TRASH_FIELDS = (
+    "deleted_at",
+    "deleted_by",
+    "deletion_reason",
     "updated_at",
 )
 
@@ -88,3 +100,62 @@ def restore_archived_record(
     locked.archive_reason = ""
     locked.save(update_fields=_ARCHIVE_FIELDS)
     return locked
+
+
+@transaction.atomic
+def trash_record(
+    *,
+    record: PersonPlaceRecord,
+    deleted_by: AbstractBaseUser | None,
+    reason: str = "",
+) -> PersonPlaceRecord:
+    """Přesuň aktivní nebo archivovaný záznam do koše.
+
+    Stav archivace se nemění, takže obnova ho vrátí tam, odkud přišel.
+    """
+
+    locked = _lock_record(record, in_trash=False)
+    locked.deleted_at = timezone.now()
+    locked.deleted_by = deleted_by
+    locked.deletion_reason = (reason or "").strip()
+    locked.save(update_fields=_TRASH_FIELDS)
+    return locked
+
+
+@transaction.atomic
+def restore_trashed_record(
+    *,
+    record: PersonPlaceRecord,
+) -> PersonPlaceRecord:
+    """Vrať záznam z koše do stavu před smazáním."""
+
+    locked = _lock_record(record, in_trash=True)
+    locked.deleted_at = None
+    locked.deleted_by = None
+    locked.deletion_reason = ""
+    locked.save(update_fields=_TRASH_FIELDS)
+    return locked
+
+
+@transaction.atomic
+def purge_record(*, record: PersonPlaceRecord) -> None:
+    """Trvale smaž záznam z koše.
+
+    U bydliště zmizí i jeho napojení na přílohy a zdroje, ty samotné
+    zůstávají. Zda je actor smí odpojit, ověřuje use-case. Osoba, místo ani
+    hrob se nemění.
+    """
+
+    locked = _lock_record(record, in_trash=True)
+    try:
+        with transaction.atomic():
+            if isinstance(locked, Residence):
+                ResidenceAttachment.objects.filter(residence=locked).delete()
+                ResidenceSource.objects.filter(residence=locked).delete()
+            locked.delete()
+    except ProtectedError:
+        _raise_record_error(
+            "Záznam nelze trvale smazat, protože na něj vede jiný "
+            "chráněný záznam.",
+            "record_purge_protected",
+        )

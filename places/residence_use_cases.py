@@ -4,23 +4,36 @@ from dataclasses import replace
 
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from common.permissions import (
     can_view_access_level,
     require_active_actor_permission,
 )
+from materials.selectors import (
+    PURGE_BLOCKED_MESSAGE,
+    get_residence_purge_links,
+)
 from people.models import Person
 
 from .models import Residence
 from .place_selectors import RESIDENCE_CHANGE_PERMISSION
-from .record_services import archive_record, restore_archived_record
+from .record_services import (
+    archive_record,
+    purge_record,
+    restore_archived_record,
+    restore_trashed_record,
+    trash_record,
+)
 from .services import ResidenceInput, create_residence, update_residence
 from .use_cases import (
     NewPlaceInput,
     authorize_access_level,
     is_accessible_place,
     load_person_for_write,
+    load_trashed_record,
+    require_trash_author,
     resolve_record_place,
 )
 
@@ -29,7 +42,10 @@ __all__ = (
     "archive_person_residence",
     "create_person_residence",
     "get_person_residence_for_change",
+    "purge_trashed_residence",
     "restore_person_residence",
+    "restore_trashed_residence",
+    "trash_person_residence",
     "update_person_residence",
 )
 
@@ -201,3 +217,62 @@ def restore_person_residence(
         archived=True,
     )
     return restore_archived_record(record=candidate)
+
+
+@transaction.atomic
+def trash_person_residence(
+    *,
+    person: Person,
+    record: Residence,
+    actor: AbstractBaseUser | AnonymousUser,
+    reason: str = "",
+) -> Residence:
+    """Přesuň aktivní nebo archivované bydliště do osobního koše."""
+
+    candidate = get_person_residence_for_change(
+        person=person,
+        residence=record,
+        actor=actor,
+        archived=None,
+    )
+    current_actor = _require_actor(actor=actor, updating=True)
+    require_trash_author(record=candidate, actor=current_actor)
+    return trash_record(
+        record=candidate,
+        deleted_by=current_actor,
+        reason=reason,
+    )
+
+
+@transaction.atomic
+def restore_trashed_residence(
+    *,
+    record: Residence,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> Residence:
+    """Vrať bydliště z koše tam, odkud bylo smazáno."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    return restore_trashed_record(
+        record=load_trashed_record(record=record, actor=current_actor)
+    )
+
+
+@transaction.atomic
+def purge_trashed_residence(
+    *,
+    record: Residence,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> None:
+    """Trvale smaž bydliště z koše a odpoj jeho přílohy a zdroje."""
+
+    current_actor = _require_actor(actor=actor, updating=True)
+    candidate = load_trashed_record(record=record, actor=current_actor)
+    links = get_residence_purge_links(
+        actor=current_actor,
+        residence_ids=[candidate.pk],
+        lock=True,
+    )[candidate.pk]
+    if links.blocked:
+        raise ValidationError(PURGE_BLOCKED_MESSAGE, code="purge_blocked")
+    purge_record(record=candidate)

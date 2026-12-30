@@ -1426,3 +1426,21 @@ def get_relationship_purge_links(
         source_model=RelationshipSource,
         lock=lock,
     )
+
+
+def get_residence_purge_links(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+    residence_ids: list[int],
+    lock: bool = False,
+) -> dict[int, PurgeLinks]:
+    """Napojení bydlišť na přílohy a zdroje z pohledu actora."""
+
+    return _purge_links(
+        actor=actor,
+        owner_field="residence_id",
+        owner_ids=residence_ids,
+        attachment_model=ResidenceAttachment,
+        source_model=ResidenceSource,
+        lock=lock,
+    )

@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.14
+**Verze:** 1.15
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 30. 12. 2026
 
@@ -518,6 +518,13 @@ Pro vazby na hrob platí totéž od řezu, který přidá jejich zápis.
 
 228. Překryv bydlišť (prosinec 2026). Schváleno: časově se překrývající
 bydliště jsou dovolená a formulář na ně neupozorňuje.
+
+229. Koš bydlišť (prosinec 2026). Schváleno: aktivní i archivované bydliště
+smí do osobního Koše přesunout jen jeho autor a admin Koše (bod 213). Obnova
+ho vrátí do stavu před smazáním. Trvalé smazání a vysypání odpojí přílohy a
+zdroje podle bodu 215 a blokují je jen napojení, ke kterým uživatel nemá
+přístup. Místo ze seznamu zůstává. Název místa, které uživatel nevidí, Koš
+neukazuje.
 
 ## 2. Otevřené otázky
 

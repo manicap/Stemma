@@ -1,7 +1,11 @@
 """Stránka osobního koše: seznam, obnova, trvalé smazání, vysypání."""
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import (
+    ObjectDoesNotExist,
+    PermissionDenied,
+    ValidationError,
+)
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import (
@@ -11,8 +15,6 @@ from django.views.decorators.http import (
 )
 
 from common.text import czech_plural
-from events.models import Event
-from health.models import HealthRecord
 from health.use_cases import restore_soft_deleted_health_record
 from events.use_cases import (
     purge_trashed_life_event,
@@ -21,7 +23,7 @@ from events.use_cases import (
 
 from materials.selectors import PURGE_BLOCKED_MESSAGE
 
-from .models import Person, Relationship
+from .place_record_cards import RECORD_KINDS
 from .trash import (
     TRASH_KIND_EVENT,
     TRASH_KIND_HEALTH,
@@ -41,7 +43,7 @@ _KIND_SLUGS = {
     "udalost": TRASH_KIND_EVENT,
     "vazba": TRASH_KIND_RELATIONSHIP,
     "zdravotni-zaznam": TRASH_KIND_HEALTH,
-}
+} | {kind.trash_slug: slug for slug, kind in RECORD_KINDS.items()}
 # Zdravotní záznam trvalé smazání nemá (ACP-011, doplněk A).
 _PURGE_KIND_SLUGS = {
     slug: kind
@@ -128,18 +130,17 @@ def trash_restore(
                 person=item.object.person,
                 actor=request.user,
             )
+        elif item.kind in RECORD_KINDS:
+            RECORD_KINDS[item.kind].restore_trashed(
+                record=item.object,
+                actor=request.user,
+            )
         else:
             restore_trashed_person_relationship(
                 relationship=item.object,
                 actor=request.user,
             )
-    except (
-        Event.DoesNotExist,
-        Relationship.DoesNotExist,
-        HealthRecord.DoesNotExist,
-        Person.DoesNotExist,
-        PermissionDenied,
-    ) as exc:
+    except (ObjectDoesNotExist, PermissionDenied) as exc:
         raise Http404("Položka nebyla nalezena.") from exc
     except ValidationError as error:
         return _render_list(request, errors=_error_messages(error))
@@ -232,16 +233,17 @@ def trash_purge(
         try:
             if item.kind == TRASH_KIND_EVENT:
                 purge_trashed_life_event(event=item.object, actor=request.user)
+            elif item.kind in RECORD_KINDS:
+                RECORD_KINDS[item.kind].purge(
+                    record=item.object,
+                    actor=request.user,
+                )
             else:
                 purge_trashed_relationship(
                     relationship=item.object,
                     actor=request.user,
                 )
-        except (
-            Event.DoesNotExist,
-            Relationship.DoesNotExist,
-            PermissionDenied,
-        ) as exc:
+        except (ObjectDoesNotExist, PermissionDenied) as exc:
             raise Http404("Položka nebyla nalezena.") from exc
         except ValidationError as error:
             errors = _error_messages(error)

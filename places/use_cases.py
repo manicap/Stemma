@@ -8,13 +8,14 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from common.permissions import (
+    can_trash_item,
     can_view_access_level,
+    can_view_all_trash,
     require_active_actor_permission,
 )
-
 from people.models import Person
 
-from .models import Place, PlaceType
+from .models import PersonGraveSite, Place, PlaceType, Residence
 from .place_selectors import PLACE_CHANGE_PERMISSION, find_visible_places_by_name
 from .place_services import (
     PlaceInput,
@@ -36,6 +37,8 @@ __all__ = (
     "is_accessible_place",
     "load_person_for_write",
     "place_option_label",
+    "load_trashed_record",
+    "require_trash_author",
     "resolve_record_place",
     "restore_visible_place",
     "update_visible_place",
@@ -344,3 +347,51 @@ def resolve_record_place(
                 for field, errors in error.error_dict.items()
             }
         ) from None
+
+
+def require_trash_author(
+    *,
+    record: Residence | PersonGraveSite,
+    actor: AbstractBaseUser,
+) -> None:
+    """Do koše smí jen autor záznamu nebo admin koše (jinak 403)."""
+
+    if not can_trash_item(actor=actor, created_by_id=record.created_by_id):
+        raise PermissionDenied(
+            "Záznam smí smazat jen jeho autor nebo správce koše."
+        )
+
+
+def load_trashed_record(
+    *,
+    record: Residence | PersonGraveSite,
+    actor: AbstractBaseUser,
+) -> Residence | PersonGraveSite:
+    """Zamkni záznam v koši, který actor smí spravovat, jinak selži (404).
+
+    Koš je osobní: vlastník (``deleted_by``) a admin (``can_view_all_trash``).
+    """
+
+    model = type(record)
+    candidate = (
+        model.objects.select_for_update()
+        .select_related("person")
+        .filter(pk=record.pk, deleted_at__isnull=False)
+        .first()
+    )
+    if (
+        candidate is None
+        or not (
+            candidate.deleted_by_id == actor.pk
+            or can_view_all_trash(actor=actor)
+        )
+        or not all(
+            can_view_access_level(actor=actor, access_level=level)
+            for level in (
+                candidate.access_level,
+                candidate.person.access_level,
+            )
+        )
+    ):
+        raise model.DoesNotExist
+    return candidate

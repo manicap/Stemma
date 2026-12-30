@@ -10,7 +10,12 @@ from dataclasses import dataclass
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 
-from common.permissions import require_active_actor_permission
+from common.permissions import (
+    can_trash_item,
+    can_view_all_trash,
+    require_active_actor_permission,
+)
+from materials.selectors import get_residence_purge_links
 from places.models import Place, Residence
 from places.place_selectors import (
     RESIDENCE_CHANGE_PERMISSION,
@@ -21,7 +26,10 @@ from places.residence_use_cases import (
     RESIDENCE_ADD_PERMISSION,
     archive_person_residence,
     get_person_residence_for_change,
+    purge_trashed_residence,
     restore_person_residence,
+    restore_trashed_residence,
+    trash_person_residence,
 )
 from places.selectors import get_visible_person_residences
 
@@ -39,7 +47,7 @@ __all__ = (
 
 @dataclass(frozen=True, slots=True)
 class RecordKind:
-    """Popis jednoho druhu záznamu pro společný archiv a potvrzení."""
+    """Popis jednoho druhu záznamu pro společný archiv, koš a potvrzení."""
 
     slug: str
     model: type
@@ -55,6 +63,13 @@ class RecordKind:
     get_for_change: Callable
     archive: Callable
     restore: Callable
+    trash: Callable
+    restore_trashed: Callable
+    purge: Callable
+    purge_links: Callable
+    trash_slug: str
+    trash_label: str
+    trash_relations: tuple[str, ...]
     describe: Callable
     is_manageable: Callable
 
@@ -120,10 +135,37 @@ RESIDENCE_KIND = RecordKind(
     ),
     archive=archive_person_residence,
     restore=restore_person_residence,
+    trash=trash_person_residence,
+    restore_trashed=restore_trashed_residence,
+    purge=purge_trashed_residence,
+    purge_links=lambda *, actor, record_ids: get_residence_purge_links(
+        actor=actor, residence_ids=record_ids
+    ),
+    trash_slug="bydliste",
+    trash_label="Bydliště",
+    trash_relations=("residence_type", "place"),
     describe=_describe_residence,
     is_manageable=_residence_is_manageable,
 )
 RECORD_KINDS = {kind.slug: kind for kind in (RESIDENCE_KIND,)}
+
+
+def _trash_url(
+    *,
+    kind: RecordKind,
+    record,
+    actor,
+    is_trash_admin: bool,
+) -> str:
+    """Adresa smazání; smí ho jen autor záznamu a admin koše."""
+
+    if not can_trash_item(
+        actor=actor,
+        created_by_id=record.created_by_id,
+        is_trash_admin=is_trash_admin,
+    ):
+        return ""
+    return kind.url("trash", record.person_id, record.pk)
 
 
 def _archived_records(*, kind: RecordKind, person: Person, actor):
@@ -151,18 +193,32 @@ def archived_record_entries(
 
     records = _archived_records(kind=kind, person=person, actor=actor)
     levels = get_visible_access_levels(actor)
-    return [
-        kind.describe(record, levels)
-        | {
-            "record": record,
-            "restore_url": (
-                kind.url("restore", person.pk, record.pk)
-                if kind.is_manageable(record, levels)
-                else ""
-            ),
-        }
-        for record in records
-    ]
+    is_trash_admin = can_view_all_trash(actor=actor)
+    entries = []
+    for record in records:
+        manageable = kind.is_manageable(record, levels)
+        entries.append(
+            kind.describe(record, levels)
+            | {
+                "record": record,
+                "restore_url": (
+                    kind.url("restore", person.pk, record.pk)
+                    if manageable
+                    else ""
+                ),
+                "trash_url": (
+                    _trash_url(
+                        kind=kind,
+                        record=record,
+                        actor=actor,
+                        is_trash_admin=is_trash_admin,
+                    )
+                    if manageable
+                    else ""
+                ),
+            }
+        )
+    return entries
 
 
 def archived_record_sections(*, person: Person, actor) -> list[dict]:
@@ -209,6 +265,7 @@ def _card_context(
         actor=actor, permission=kind.change_permission
     )
     levels = get_visible_access_levels(actor) if can_change else ()
+    is_trash_admin = can_change and can_view_all_trash(actor=actor)
     for record in records:
         manageable = can_change and kind.is_manageable(record, levels)
         record.edit_url = (
@@ -216,6 +273,16 @@ def _card_context(
         )
         record.archive_url = (
             kind.url("archive", person.pk, record.pk) if manageable else ""
+        )
+        record.trash_url = (
+            _trash_url(
+                kind=kind,
+                record=record,
+                actor=actor,
+                is_trash_admin=is_trash_admin,
+            )
+            if manageable
+            else ""
         )
     return {
         "active_person_tab": kind.tab,

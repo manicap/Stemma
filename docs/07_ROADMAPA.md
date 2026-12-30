@@ -1,7 +1,7 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.81
+**Verze:** 0.82
 **Stav:** zápis, archiv a Koš vztahů (rodičovské typy, partner, poručenství) implementovány
 **Datum revize:** 30. 12. 2026
 
@@ -717,7 +717,8 @@ událostí nejsou součástí řezu.
   vertikály,
 - karta Vztahy ve full-page i HTMX režimu se zápisem rodičů a dětí (čtyři
   typy), partnerů a poručenství,
-- karta Bydliště ve full-page i HTMX režimu se zápisem, archivem a obnovou,
+- karta Bydliště ve full-page i HTMX režimu se zápisem, archivem, obnovou
+  a Košem,
 - read-only karta Hrobová místa ve full-page i HTMX režimu,
 - karta Události ve full-page i HTMX režimu s úzkým vytvořením a úpravou
   narození a úmrtí, dalších životních událostí, read-only detail události
