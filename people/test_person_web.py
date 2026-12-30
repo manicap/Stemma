@@ -173,6 +173,16 @@ class PersonWebFlowTests(TestCase):
         self.assertContains(response, "Anna")
         self.assertNotContains(response, "Skrytá")
 
+    def test_search_trigger_listens_only_to_the_search_form(self) -> None:
+        response = self.client.get(reverse("people:index"))
+
+        self.assertContains(
+            response,
+            'hx-trigger="input changed delay:250ms '
+            "from:find input[type='search'], "
+            "change[target.matches('select')]\"",
+        )
+
     def test_empty_index_has_usable_message(self) -> None:
         Person.objects.all().delete()
 

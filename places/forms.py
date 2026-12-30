@@ -367,6 +367,9 @@ class NewGraveSiteForm(GraveSiteForm):
 class GraveLinkForm(forms.ModelForm):
     """Vazba osoby na hrob; osobu i hrob určuje URL."""
 
+    # Šablona formuláře záznamu vynechává pole uvedená v tomto atributu.
+    hidden_field_names = ()
+
     class Meta:
         model = PersonGraveSite
         fields = ("role", "note", "access_level", "verification_status")

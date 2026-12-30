@@ -32,7 +32,7 @@
       hx-get="{% url 'people:search-results' %}"
       hx-target="#person-browser-results"
       hx-swap="outerHTML"
-      hx-trigger="input changed delay:250ms from:input[type='search'], change from:select"
+      hx-trigger="input changed delay:250ms from:find input[type='search'], change[target.matches('select')]"
       hx-indicator="#person-browser-loading"
       data-person-search-form
     >

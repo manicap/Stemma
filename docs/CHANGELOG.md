@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.42 – 31. 12. 2026
+
+- opravy: formuláře vazby na hrob znovu vykreslují pole; hledání osob už
+  nereaguje na selecty a hledací pole mimo svůj formulář; nadpisy sekcí se na
+  mobilu správně zalamují; `?v=20261231-fixes`,
+- bez modelu a migrace.
+
 ## Verze 1.41 – 30. 12. 2026
 
 - `02` 0.87, `04` 0.62, `06` 1.17 (bod 234), `07` 0.84, `10` 0.40,

@@ -349,7 +349,8 @@ h1, h2, h3, .brand, .app-sidebar-title {
   .person-tabs { display: flex; overflow-x: auto; }
   .person-tab { min-width: max-content; padding-inline: .75rem; }
   .person-tab small { display: inline; margin: 0 0 0 .25rem; }
-  .section-heading, .health-record-heading { display: block; }
+  .section-heading, .health-record-heading { flex-wrap: wrap; gap: .5rem; }
+  .section-heading > :first-child, .health-record-heading > :first-child { flex-basis: 100%; }
   .health-related-grid { grid-template-columns: 1fr; }
   .overview-page { padding: 1.25rem 1rem 2rem; }
   .overview-grid { grid-template-columns: 1fr; }
