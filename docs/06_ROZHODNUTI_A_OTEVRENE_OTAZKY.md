@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.15
+**Verze:** 1.16
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 30. 12. 2026
 
@@ -526,17 +526,37 @@ zdroje podle bodu 215 a blokují je jen napojení, ke kterým uživatel nemá
 přístup. Místo ze seznamu zůstává. Název místa, které uživatel nevidí, Koš
 neukazuje.
 
+230. Zápis hrobových míst (prosinec 2026). Schváleno: Editor a Správce
+připojují osobu k novému, nebo existujícímu viditelnému nearchivovanému hrobu,
+vždy s rolí (`accounts.0014`). Nový hrob, vazba a případné nové místo vznikají
+v jedné transakci se stejným přístupem a ověřením; dál se upravují zvlášť.
+Existující hrob se hledá bez diakritiky podle hřbitova, lokality, oddílu, řady
+a čísla. Vazba (role, poznámka, přístup, ověření) se upravuje odděleně od
+hrobu. Archivuje se jen vazba, hrob ne (bod 227).
+
+231. Společný hrob (prosinec 2026). Schváleno: údaje hrobu smí měnit držitel
+`places.change_gravesite`, který vidí všechny nesmazané osoby napojené
+nesmazanou vazbou; archivovanou osobu vidí jen držitel
+`people.view_archived_person`. Jinak se úprava odmítne obecnou hláškou bez
+počtu a jmen. Formulář upozorní, že změna platí pro všechny osoby u hrobu. Hrob
+s místem, které uživatel nevidí, upravit nelze (404).
+
+232. Duplicitní vazba na hrob (prosinec 2026). Schváleno: druhou aktivní vazbu
+téže osoby, hrobu a role odmítne use-case při vytvoření, změně role i obnově.
+Je-li stejná vazba v archivu, hláška při vytvoření a změně role doporučí
+obnovu. Kontrola nezávisí na viditelnosti vazby, stejně jako u vazeb osob.
+Databázové omezení nevzniká.
+
+233. Pohřeb a hrob (prosinec 2026). Schváleno: v databázi se nepropojují,
+aby se fakt neukládal dvakrát. Formulář nového hrobu jen předvyplní místo
+z viditelného aktivního pohřbu osoby, pokud ho uživatel vidí a není
+archivované; uživatel ho může změnit. Tím je uzavřená otázka z 30. 11. 2026.
+
 ## 2. Otevřené otázky
 
 ### Rozpracované řezy
 
-- Jak se pohřeb (`funeral`) propojí s hrobovým místem? Formulář pohřbu
-  záměrně nemá pole „hrobové místo“: hrob je samostatná doména
-  (`GraveSite`, `PersonGraveSite`) a pole přímo na události by uložilo týž fakt
-  podruhé (porušení pravidla „fakt jednou“). Do té doby se hřbitov zapisuje
-  jako strukturované místo nebo lokalizační detail pohřbu. Rozhodnutí
-  (vazba pohřeb ↔ hrobové místo, případně předvyplnění místa) padne v řezu
-  zápisu hrobových míst. Zaznamenáno 30. 11. 2026 na žádost uživatele.
+Žádná otevřená otázka. Propojení pohřbu s hrobem uzavírá bod 233.
 
 ### Deploy checklist (Koš)
 

@@ -2,7 +2,13 @@ from django.urls import path
 
 from events.life_events import LIFE_EVENT_KINDS
 
-from . import name_views, place_record_views, residence_views, views
+from . import (
+    grave_site_views,
+    name_views,
+    place_record_views,
+    residence_views,
+    views,
+)
 
 app_name = "people"
 
@@ -23,7 +29,7 @@ def _life_event_paths():
         )
 
 
-def _record_lifecycle_paths(prefix: str, kind: str):
+def _record_lifecycle_paths(prefix: str, kind: str, *, trash: bool = True):
     """Archiv, obnova a smazání bydlišť, případně vazeb osoby na hrob."""
 
     base = f"<int:person_id>/{prefix}/"
@@ -38,6 +44,8 @@ def _record_lifecycle_paths(prefix: str, kind: str):
         ("restore", "archiv/<int:record_id>/obnovit/"),
         ("trash", "<int:record_id>/smazat/"),
     ):
+        if mode == "trash" and not trash:
+            continue
         yield path(
             f"{base}{route}",
             place_record_views.place_record_lifecycle,
@@ -187,6 +195,32 @@ urlpatterns = [
         name="residence-edit",
     ),
     *_record_lifecycle_paths("bydliste", "residence"),
+    path(
+        "<int:person_id>/hrobova-mista/pridat/",
+        grave_site_views.person_grave_site_create,
+        name="grave-link-create",
+    ),
+    path(
+        "<int:person_id>/hrobova-mista/pripojit/",
+        grave_site_views.person_grave_site_picker,
+        name="grave-link-picker",
+    ),
+    path(
+        "<int:person_id>/hrobova-mista/pripojit/<int:grave_site_id>/",
+        grave_site_views.person_grave_site_attach,
+        name="grave-link-attach",
+    ),
+    path(
+        "<int:person_id>/hrobova-mista/<int:record_id>/upravit/",
+        grave_site_views.person_grave_link_edit,
+        name="grave-link-edit",
+    ),
+    path(
+        "<int:person_id>/hrobova-mista/<int:record_id>/hrob/upravit/",
+        grave_site_views.person_grave_site_edit,
+        name="grave-link-site-edit",
+    ),
+    *_record_lifecycle_paths("hrobova-mista", "grave-link", trash=False),
     path(
         "<int:person_id>/hrobova-mista/",
         views.person_grave_sites,

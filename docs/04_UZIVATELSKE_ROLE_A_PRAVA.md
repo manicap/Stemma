@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.60
+**Verze:** 0.61
 **Stav:** pracovní návrh  
 **Datum revize:** 30. 12. 2026
 
@@ -288,6 +288,10 @@ Stejně mají obě skupiny `places.add_residence` a `places.change_residence`
 (migrace `accounts.0013`, bod 226). Archiv bydlišť vidí držitel
 `places.change_residence`. Totéž oprávnění otevírá bydliště v Koši; smazat je
 smí jen autor záznamu a admin Koše (bod 229).
+Migrace `accounts.0014` přidává oběma skupinám `places.add_gravesite`,
+`places.change_gravesite`, `places.add_persongravesite` a
+`places.change_persongravesite` (bod 230). Údaje společného hrobu smí měnit jen
+uživatel, který vidí všechny jeho osoby (bod 231).
 
 Databázové skupiny jsou `Čtenář`, `Editor` a `Správce`.
 

@@ -1,0 +1,35 @@
+<article class="person-detail">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <section class="person-overview" aria-labelledby="grave-picker-heading">
+    {% include "people/partials/detail_link.html" with url=record_card_url label="← Zpět na kartu" css="back-link" %}
+    <p class="eyebrow">Hrobová místa</p>
+    <h3 id="grave-picker-heading">Připojit k existujícímu hrobu</h3>
+    <form class="person-form place-search" role="search" method="get" action="{{ grave_picker_url }}" hx-get="{{ grave_picker_url }}" hx-target="#grave-results" hx-select="#grave-results" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#detail-loading" hx-trigger="input changed delay:250ms from:#grave-search, submit">
+      <div class="form-field">
+        <label for="grave-search">Hledat podle hřbitova, lokality, oddílu, řady nebo čísla</label>
+        <input id="grave-search" name="hledat" type="search" maxlength="200" value="{{ grave_query }}" autocomplete="off">
+      </div>
+      <noscript><button class="secondary-button" type="submit">Hledat</button></noscript>
+    </form>
+    <section id="grave-results" aria-label="Nalezená hrobová místa">
+      {% if grave_results %}
+        <div class="related-list">
+          {% for entry in grave_results %}
+            <article class="related-card">
+              <small class="health-record-type">{{ entry.grave_site.grave_site_type.name }}</small>
+              <strong>{{ entry.title }}</strong>
+              {% for line in entry.lines %}<p>{{ line }}</p>{% endfor %}
+              <div class="form-actions">
+                {% include "people/partials/detail_link.html" with url=entry.url label="Vybrat" %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+        {% if grave_results_truncated %}<p class="muted-copy">Zobrazuje se jen začátek seznamu. Upřesněte hledání.</p>{% endif %}
+      {% else %}
+        <p class="empty-state">Žádné hrobové místo neodpovídá hledání.</p>
+      {% endif %}
+    </section>
+  </section>
+</article>

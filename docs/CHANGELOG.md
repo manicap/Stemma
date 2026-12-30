@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.40 – 30. 12. 2026
+
+- `02` 0.86, `04` 0.61, `06` 1.16 (body 230–233, uzavřená otázka pohřeb a
+  hrob), `07` 0.83, `10` 0.39, `00_README` 0.88: zápis, archiv a obnova
+  hrobových míst osoby,
+- datová migrace `accounts.0014` (oprávnění), bez změny modelu,
+- karta Hrobová místa a PDF ukazují jen nearchivované vazby (mění bod 195).
+
 ## Verze 1.39 – 30. 12. 2026
 
 - `02` 0.85, `04` 0.60, `06` 1.15 (bod 229), `07` 0.82, `10` 0.38,

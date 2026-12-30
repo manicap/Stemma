@@ -1,4 +1,4 @@
-"""Prezentace bydlišť osoby: akce na kartě a položky archivu.
+"""Prezentace bydlišť osoby a jejích vazeb na hrob: akce na kartě a položky archivu.
 
 Modul nezná HTTP. Pracuje nad actor-aware selektory aplikace ``places`` a
 počet jeho dotazů nezávisí na počtu záznamů.
@@ -16,7 +16,17 @@ from common.permissions import (
     require_active_actor_permission,
 )
 from materials.selectors import get_residence_purge_links
-from places.models import Place, Residence
+from places.grave_selectors import describe_grave_site
+from places.grave_use_cases import (
+    GRAVE_LINK_ADD_PERMISSION,
+    GRAVE_LINK_CHANGE_PERMISSION,
+    GRAVE_SITE_ADD_PERMISSION,
+    GRAVE_SITE_CHANGE_PERMISSION,
+    archive_person_grave_link,
+    get_person_grave_link_for_change,
+    restore_person_grave_link,
+)
+from places.models import PersonGraveSite, Place, Residence
 from places.place_selectors import (
     RESIDENCE_CHANGE_PERMISSION,
     actor_has_permission,
@@ -31,16 +41,22 @@ from places.residence_use_cases import (
     restore_trashed_residence,
     trash_person_residence,
 )
-from places.selectors import get_visible_person_residences
+from places.selectors import (
+    get_visible_person_grave_site_links,
+    get_visible_person_residences,
+)
 
 from .models import Person
 
 __all__ = (
+    "GRAVE_LINK_KIND",
     "RECORD_KINDS",
+    "RESIDENCE_KIND",
     "RecordKind",
     "archived_record_count",
     "archived_record_entries",
     "archived_record_sections",
+    "grave_link_card_context",
     "residence_card_context",
 )
 
@@ -63,15 +79,16 @@ class RecordKind:
     get_for_change: Callable
     archive: Callable
     restore: Callable
-    trash: Callable
-    restore_trashed: Callable
-    purge: Callable
-    purge_links: Callable
-    trash_slug: str
-    trash_label: str
-    trash_relations: tuple[str, ...]
     describe: Callable
     is_manageable: Callable
+    # Druh bez ``trash`` se do koše zatím nedává.
+    trash: Callable | None = None
+    restore_trashed: Callable | None = None
+    purge: Callable | None = None
+    purge_links: Callable | None = None
+    trash_slug: str = ""
+    trash_label: str = ""
+    trash_relations: tuple[str, ...] = ()
 
     def url(self, action: str, *args: object) -> str:
         return reverse(f"people:{self.slug}-{action}", args=args)
@@ -147,7 +164,42 @@ RESIDENCE_KIND = RecordKind(
     describe=_describe_residence,
     is_manageable=_residence_is_manageable,
 )
-RECORD_KINDS = {kind.slug: kind for kind in (RESIDENCE_KIND,)}
+
+
+def _describe_grave_link(
+    link: PersonGraveSite,
+    levels: tuple[str, ...],
+) -> dict[str, object]:
+    title, lines = describe_grave_site(link.grave_site, levels)
+    return {
+        "type_label": link.grave_site.grave_site_type.name,
+        "title": title,
+        "lines": (f"Role: {link.role.name}", *lines),
+    }
+
+
+GRAVE_LINK_KIND = RecordKind(
+    slug="grave-link",
+    model=PersonGraveSite,
+    tab="grave_sites",
+    card_url_name="people:grave-sites",
+    change_permission=GRAVE_LINK_CHANGE_PERMISSION,
+    noun="vazbu na hrob",
+    eyebrow="Hrobová místa",
+    archive_heading="Archiv hrobových míst",
+    archive_section="Archivované vazby na hrob",
+    archive_empty="Žádné archivované vazby na hrob",
+    visible_records=get_visible_person_grave_site_links,
+    get_for_change=get_person_grave_link_for_change,
+    archive=archive_person_grave_link,
+    restore=restore_person_grave_link,
+    describe=_describe_grave_link,
+    # Vazba místo hrobu nemění, takže ji skryté místo neblokuje.
+    is_manageable=lambda link, levels: True,
+)
+RECORD_KINDS = {
+    kind.slug: kind for kind in (RESIDENCE_KIND, GRAVE_LINK_KIND)
+}
 
 
 def _trash_url(
@@ -159,7 +211,7 @@ def _trash_url(
 ) -> str:
     """Adresa smazání; smí ho jen autor záznamu a admin koše."""
 
-    if not can_trash_item(
+    if kind.trash is None or not can_trash_item(
         actor=actor,
         created_by_id=record.created_by_id,
         is_trash_admin=is_trash_admin,
@@ -316,5 +368,47 @@ def residence_card_context(
                 actor=actor, permission=RESIDENCE_ADD_PERMISSION
             )
             else ""
+        ),
+    }
+
+
+def grave_link_card_context(
+    *,
+    person: Person,
+    actor,
+    links,
+) -> dict[str, object]:
+    """Kontext karty Hrobová místa nad již autorizovaným výběrem."""
+
+    records = list(links)
+    context = _card_context(
+        kind=GRAVE_LINK_KIND, person=person, actor=actor, records=records
+    )
+    can_change_site = actor_has_permission(
+        actor=actor, permission=GRAVE_SITE_CHANGE_PERMISSION
+    )
+    levels = get_visible_access_levels(actor) if can_change_site else ()
+    for link in records:
+        place = link.grave_site.place
+        link.edit_label = "Upravit vazbu"
+        link.site_edit_url = (
+            GRAVE_LINK_KIND.url("site-edit", person.pk, link.pk)
+            if can_change_site
+            and (place is None or _is_visible_place(place, levels))
+            else ""
+        )
+    can_add_link = actor_has_permission(
+        actor=actor, permission=GRAVE_LINK_ADD_PERMISSION
+    )
+    can_add_site = can_add_link and actor_has_permission(
+        actor=actor, permission=GRAVE_SITE_ADD_PERMISSION
+    )
+    return context | {
+        "grave_site_links": records,
+        "grave_create_url": (
+            GRAVE_LINK_KIND.url("create", person.pk) if can_add_site else ""
+        ),
+        "grave_picker_url": (
+            GRAVE_LINK_KIND.url("picker", person.pk) if can_add_link else ""
         ),
     }

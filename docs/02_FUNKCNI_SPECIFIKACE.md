@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.85
+**Verze:** 0.86
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 30. 12. 2026
 
@@ -16,7 +16,7 @@ filtrování, řazení a detail osob,
 omezená editace osoby, session autentizace a role, odvozené údaje osoby,
 karta Vztahy s vytvořením, úpravou, archivací a Košem vazeb rodičů (všechny
 čtyři typy), dětí, partnerů a poručenství,
-karta Bydliště se zápisem a archivem, read-only karta Hrobová místa, karta Události s úzkým
+karty Bydliště a Hrobová místa se zápisem a archivem, karta Události s úzkým
 vytvořením a úpravou narození a úmrtí, actor-aware PDF/A4
 export osoby, read-only karta Materiály osoby a kompletní Health vertikála
 včetně archivu a Koše. Webové
@@ -25,7 +25,7 @@ samostatný běžný GET odkaz na PDF.
 
 **Backendově implementováno, širší produktové UI plánováno:** modely a servisní
 nebo čtecí vrstvy vztahů, událostí, bydlišť a hrobových míst. Bydliště
-mají zápis a archiv, Hrobová místa jen read-only person-centric přehled;
+mají zápis a archiv;
 vlastní kontextové Materials UI chybí oběma. Vztahy dovolují oprávněný zápis a lifecycle rodičovských vazeb, `partner` a
 `guardian`; ostatní typy a Relationship Materials UI chybí. Události navíc dovolují oprávněné
 vytvoření a úpravu narození a úmrtí, ale nemají obecný detail, zápis ostatních
@@ -44,7 +44,7 @@ zobrazuje pouze dostupná metadata. Browser upload, request/grant UI a obecné
 management UI Materials neexistují.
 
 **Plánováno / cílový stav:** obecné vyhledávání a filtry, zápis ostatních typů vztahů (manželství, sourozenectví, kmotrovství aj.),
-write/lifecycle UI hrobových míst, obecný Event detail, zápis ostatních typů
+obecný Event detail, zápis ostatních typů
 událostí, event lifecycle a Materials UI, fotografie jako souborový
 průchod a auditní historie. Tyto požadavky zůstávají
 součástí návrhu, ale nejsou podmínkou již uzavřeného RC 0.1.
@@ -1124,14 +1124,16 @@ seznam u osoby a URL obnovy u osoby byly zrušeny.
 
 ## 13. Hrobová místa
 
-**Stav:** Modely hrobových míst a vazeb na osoby, doménové služby a actor-aware
-čtení jsou implementované. Endpoint `/osoby/<person_id>/hrobova-mista/`
-poskytuje read-only full-page i HTMX přehled vazeb. Zobrazuje typ a fyzický
-stav místa, roli osoby, bezpečný textový kontext hřbitova, lokality a Place,
-oddíl, řadu, číslo hrobu a poznámku vazby bez Place nebo GraveSite detailu.
-Archivované vazby a archivovaná či zaniklá místa zůstávají historicky
-viditelná; soft-deleted vazby a místa se nevydávají. Formuláře, write/lifecycle
-management a Materials UI jsou plánované.
+**Stav:** Implementováno čtení, přidání, úprava, archivace a obnova vazeb na
+`/osoby/<person_id>/hrobova-mista/` ve full-page i HTMX režimu (body 227 a 230
+až 233 v dokumentu 06). Karta ukazuje typ a stav místa, roli osoby, textový
+kontext hřbitova, lokality a Place, oddíl, řadu, číslo hrobu a poznámku vazby.
+Karta a PDF ukazují jen nearchivované vazby; zaniklá místa zůstávají viditelná,
+smazané vazby a místa se nevydávají.
+
+Osobu lze připojit k novému hrobu, nebo k existujícímu vybranému z hledání.
+Úprava vazby a úprava společného hrobu jsou oddělené formuláře. Samostatný
+GraveSite detail a Materials UI jsou plánované.
 
 Hrobové místo je samostatný objekt, nikoli událost.
 

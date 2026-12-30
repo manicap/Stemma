@@ -94,6 +94,7 @@ from .pdf_exports import build_person_pdf, get_person_pdf_export
 from .place_record_cards import (
     archived_record_count,
     archived_record_sections,
+    grave_link_card_context,
     residence_card_context,
 )
 from .archive_selectors import (
@@ -2166,21 +2167,29 @@ def _render_person_place_card(
 ) -> HttpResponse:
     """Aktuální pohled karty: historický selektor bez archivovaných záznamů."""
 
-    residences = get_visible_person_residences(
-        person=presentation.person,
-        actor=request.user,
-    ).filter(archived_at__isnull=True)
+    subject = {"person": presentation.person, "actor": request.user}
+    if tab == "residences":
+        template_name = "people/partials/person_residences.html"
+        context = residence_card_context(
+            **subject,
+            residences=get_visible_person_residences(**subject).filter(
+                archived_at__isnull=True
+            ),
+        )
+    else:
+        template_name = "people/partials/person_grave_sites.html"
+        context = grave_link_card_context(
+            **subject,
+            links=get_visible_person_grave_site_links(**subject).filter(
+                archived_at__isnull=True
+            ),
+        )
     return _render_person_content(
         request,
         presentations=presentations,
         presentation=presentation,
-        template_name="people/partials/person_residences.html",
-        context=residence_card_context(
-            person=presentation.person,
-            actor=request.user,
-            residences=residences,
-        )
-        | {"record_message": message},
+        template_name=template_name,
+        context=context | {"record_message": message},
     )
 
 
@@ -2205,22 +2214,14 @@ def person_grave_sites(
     request: HttpRequest,
     person_id: int,
 ) -> HttpResponse:
-    """Zobraz bezpečný read-only přehled hrobových míst osoby."""
+    """Zobraz bezpečný přehled hrobových míst osoby a povolené akce."""
 
     presentations, presentation = _visible_person_page(request, person_id)
-    grave_site_links = get_visible_person_grave_site_links(
-        person=presentation.person,
-        actor=request.user,
-    )
-    return _render_person_content(
+    return _render_person_place_card(
         request,
+        tab="grave_sites",
         presentations=presentations,
         presentation=presentation,
-        template_name="people/partials/person_grave_sites.html",
-        context={
-            "active_person_tab": "grave_sites",
-            "grave_site_links": grave_site_links,
-        },
     )
 
 

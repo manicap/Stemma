@@ -242,7 +242,7 @@ def get_person_pdf_export(
         for link in get_visible_person_grave_site_links(
             person=person,
             actor=actor,
-        )
+        ).filter(archived_at__isnull=True)
     )
     events = tuple(
         _event_item(event)

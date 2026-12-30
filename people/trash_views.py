@@ -43,7 +43,9 @@ _KIND_SLUGS = {
     "udalost": TRASH_KIND_EVENT,
     "vazba": TRASH_KIND_RELATIONSHIP,
     "zdravotni-zaznam": TRASH_KIND_HEALTH,
-} | {kind.trash_slug: slug for slug, kind in RECORD_KINDS.items()}
+} | {kind.trash_slug: slug for slug, kind in RECORD_KINDS.items()
+    if kind.trash
+}
 # Zdravotní záznam trvalé smazání nemá (ACP-011, doplněk A).
 _PURGE_KIND_SLUGS = {
     slug: kind

@@ -64,7 +64,9 @@ _KIND_SLUGS = {
     TRASH_KIND_EVENT: "udalost",
     TRASH_KIND_RELATIONSHIP: "vazba",
     TRASH_KIND_HEALTH: "zdravotni-zaznam",
-} | {slug: kind.trash_slug for slug, kind in RECORD_KINDS.items()}
+} | {slug: kind.trash_slug for slug, kind in RECORD_KINDS.items()
+    if kind.trash
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,7 +161,7 @@ def trash_access(
         records=tuple(
             kind
             for kind in RECORD_KINDS.values()
-            if current_actor.has_perm(kind.change_permission)
+            if kind.trash and current_actor.has_perm(kind.change_permission)
         ),
         sees_all=can_view_all_trash(actor=current_actor),
     )

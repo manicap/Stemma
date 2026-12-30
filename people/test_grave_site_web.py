@@ -295,7 +295,12 @@ class PersonGraveSiteWebTests(TestCase):
             location_text="Odstraněné hrobové místo",
             deleted_at=timezone.now(),
         )
-        archived_link = self.create_link(grave_site=archived_site)
+        self.create_link(grave_site=archived_site)
+        archived_link = self.create_link(
+            grave_site=self.create_grave_site(
+                location_text="Místo archivované vazby"
+            )
+        )
         self.create_link(grave_site=destroyed_site)
         self.create_link(grave_site=deleted_site)
         deleted_link_site = self.create_grave_site(
@@ -315,6 +320,8 @@ class PersonGraveSiteWebTests(TestCase):
 
         self.assertContains(response, "Archivované hrobové místo")
         self.assertContains(response, "Zaniklé hrobové místo")
+        # Karta ukazuje jen nearchivované vazby (docs/06 bod 227).
+        self.assertNotContains(response, "Místo archivované vazby")
         self.assertNotContains(response, "Odstraněné hrobové místo")
         self.assertNotContains(response, "Místo odstraněné vazby")
 

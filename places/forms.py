@@ -5,7 +5,16 @@ from django.db.models import Q
 
 from common.choices import AccessLevel
 
-from .models import Place, PlaceType, Residence, ResidenceType
+from .models import (
+    GraveSite,
+    GraveSiteType,
+    PersonGraveSite,
+    PersonGraveSiteRole,
+    Place,
+    PlaceType,
+    Residence,
+    ResidenceType,
+)
 from .place_selectors import (
     actor_has_permission,
     get_selectable_places,
@@ -194,6 +203,12 @@ class RecordWithPlaceForm(ConfirmDuplicateMixin, forms.ModelForm):
         return cleaned
 
 
+def _active_or_current(queryset, current_id: int | None):
+    """Aktivní hodnoty číselníku a hodnota, kterou záznam už má."""
+
+    return queryset.filter(Q(is_active=True) | Q(pk=current_id))
+
+
 class ResidenceForm(RecordWithPlaceForm):
     """Editovatelné údaje bydliště; osobu určuje URL."""
 
@@ -256,8 +271,8 @@ class ResidenceForm(RecordWithPlaceForm):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["residence_type"].queryset = ResidenceType.objects.filter(
-            Q(is_active=True) | Q(pk=self.instance.residence_type_id)
+        self.fields["residence_type"].queryset = _active_or_current(
+            ResidenceType.objects, self.instance.residence_type_id
         )
         self.fields["residence_type"].empty_label = "Vyberte typ"
 
@@ -271,3 +286,105 @@ class ArchiveReasonForm(forms.Form):
         strip=False,
         widget=forms.Textarea(attrs={"rows": 3}),
     )
+
+
+class GraveSiteForm(RecordWithPlaceForm):
+    """Údaje hrobu společné všem osobám, které u něj jsou."""
+
+    class Meta:
+        model = GraveSite
+        fields = (
+            "grave_site_type",
+            "status",
+            "place",
+            "cemetery_name",
+            "location_text",
+            "section",
+            "row",
+            "grave_number",
+            "inscription",
+            "latitude",
+            "longitude",
+            "note",
+            "access_level",
+            "verification_status",
+        )
+        labels = {
+            "grave_site_type": "Typ hrobového místa",
+            "status": "Stav",
+            "place": "Místo ze seznamu",
+            "cemetery_name": "Název hřbitova",
+            "location_text": "Lokalita",
+            "section": "Oddíl",
+            "row": "Řada",
+            "grave_number": "Číslo hrobu",
+            "inscription": "Přepis nápisu",
+            "latitude": "Zeměpisná šířka",
+            "longitude": "Zeměpisná délka",
+            "note": "Poznámka k hrobu",
+            "access_level": "Přístup",
+            "verification_status": "Ověření",
+        }
+        widgets = {
+            "inscription": forms.Textarea(attrs={"rows": 3}),
+            "note": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    field_order = (
+        "grave_site_type",
+        "status",
+        "place",
+        "new_place_name",
+        "new_place_type",
+        "confirm_duplicate",
+    )
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["grave_site_type"].queryset = _active_or_current(
+            GraveSiteType.objects, self.instance.grave_site_type_id
+        )
+        self.fields["grave_site_type"].empty_label = "Vyberte typ"
+
+
+class NewGraveSiteForm(GraveSiteForm):
+    """Nový hrob spolu s rolí osoby, pro kterou vzniká."""
+
+    role = forms.ModelChoiceField(
+        queryset=PersonGraveSiteRole.objects.filter(is_active=True),
+        label="Role osoby",
+        empty_label="Vyberte roli",
+    )
+    link_note = forms.CharField(
+        label="Poznámka k vazbě osoby",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    field_order = ("role", *GraveSiteForm.field_order)
+
+
+class GraveLinkForm(forms.ModelForm):
+    """Vazba osoby na hrob; osobu i hrob určuje URL."""
+
+    class Meta:
+        model = PersonGraveSite
+        fields = ("role", "note", "access_level", "verification_status")
+        labels = {
+            "role": "Role osoby",
+            "note": "Poznámka k vazbě osoby",
+            "access_level": "Přístup",
+            "verification_status": "Ověření",
+        }
+        widgets = {"note": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, actor, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["role"].queryset = _active_or_current(
+            PersonGraveSiteRole.objects, self.instance.role_id
+        )
+        self.fields["role"].empty_label = "Vyberte roli"
+        self.fields["access_level"].choices = visible_access_choices(actor)
+
+    def _post_clean(self) -> None:
+        """Model validuje až služba, která zná osobu a hrob."""

@@ -1,6 +1,7 @@
-{% if record.edit_url or record.archive_url or record.trash_url %}
+{% if record.edit_url or record.site_edit_url or record.archive_url or record.trash_url %}
   <div class="form-actions">
-    {% if record.edit_url %}{% include "people/partials/detail_link.html" with url=record.edit_url label="Upravit" %}{% endif %}
+    {% if record.edit_url %}{% include "people/partials/detail_link.html" with url=record.edit_url label=record.edit_label|default:"Upravit" %}{% endif %}
+    {% if record.site_edit_url %}{% include "people/partials/detail_link.html" with url=record.site_edit_url label="Upravit hrob" %}{% endif %}
     {% if record.archive_url %}{% include "people/partials/detail_link.html" with url=record.archive_url label="Archivovat" %}{% endif %}
     {% if record.trash_url %}{% include "people/partials/detail_link.html" with url=record.trash_url label="Smazat" %}{% endif %}
   </div>

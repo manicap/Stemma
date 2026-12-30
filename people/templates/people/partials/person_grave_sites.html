@@ -8,7 +8,13 @@
         <p class="eyebrow">Místa pohřbení a připomínky</p>
         <h3 id="grave-sites-heading">Hrobová místa</h3>
       </div>
+      {% if grave_create_url %}{% include "people/partials/detail_link.html" with url=grave_create_url label="Přidat nový hrob" css="primary-button" %}{% endif %}
+      {% if grave_picker_url %}{% include "people/partials/detail_link.html" with url=grave_picker_url label="Připojit k existujícímu hrobu" %}{% endif %}
+      {% if record_archive_url %}
+        <a class="secondary-button" data-person-browser-link href="{{ record_archive_url }}{{ person_browser_query_suffix }}" hx-get="{{ record_archive_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv ({{ record_archive_count }})</a>
+      {% endif %}
     </div>
+    {% if record_message %}<p class="success-message" role="status">{{ record_message }}</p>{% endif %}
 
     {% if grave_site_links %}
       <div class="related-list">
@@ -43,6 +49,7 @@
               {% endif %}
               <p>Stav: {{ grave_site.get_status_display }}</p>
               {% if link.note %}<p>{{ link.note }}</p>{% endif %}
+              {% include "people/partials/place_record_actions.html" with record=link %}
             </article>
           {% endwith %}
         {% endfor %}

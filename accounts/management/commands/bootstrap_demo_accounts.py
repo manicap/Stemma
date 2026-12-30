@@ -79,6 +79,10 @@ _PLACE_EDITOR_PERMISSIONS = (
     ("places", "change_place"),
     ("places", "add_residence"),
     ("places", "change_residence"),
+    ("places", "add_gravesite"),
+    ("places", "change_gravesite"),
+    ("places", "add_persongravesite"),
+    ("places", "change_persongravesite"),
 )
 _REQUIRED_PERMISSIONS = (
     _PERSON_EDITOR_PERMISSION,
