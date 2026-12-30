@@ -1,9 +1,9 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.17
+**Verze:** 1.18
 **Stav:** průběžně doplňovaný dokument  
-**Datum revize:** 30. 12. 2026
+**Datum revize:** 31. 12. 2026
 
 ## 1. Přijatá rozhodnutí
 
@@ -556,6 +556,13 @@ archivované; uživatel ho může změnit. Tím je uzavřená otázka z 30. 11. 
 osobního Koše přesunout jen její autor a admin Koše (bod 213). Obnova ji vrátí
 do stavu před smazáním; mezi aktivní jen tehdy, když nevznikne aktivní
 duplicita (bod 232). Trvalé smazání a vysypání smaže jen vazbu, hrob zůstává.
+
+235. Skryté místo na kartě osoby a v PDF (prosinec 2026). Schváleno: karta
+osoby ani PDF nesmí u viditelného bydliště nebo hrobu ukázat název místa,
+které uživatel nevidí (neviditelná úroveň přístupu nebo smazané místo). Název
+se vynechá beze stopy, stejně jako v Archivu a Koši; samotný záznam zůstává.
+Nahrazuje tu část bodu 194 a 195, podle které Place není samostatnou
+autorizační vrstvou. Archivované místo se dál zobrazuje (bod 224).
 
 ## 2. Otevřené otázky
 

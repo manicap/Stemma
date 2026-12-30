@@ -22,6 +22,7 @@ __all__ = (
     "get_selectable_places",
     "get_visible_access_levels",
     "get_visible_places",
+    "visible_place_name",
 )
 
 PLACE_CHANGE_PERMISSION = "places.change_place"
@@ -56,6 +57,21 @@ def get_visible_access_levels(
         for level in AccessLevel.values
         if can_view_access_level(actor=actor, access_level=level)
     )
+
+
+def visible_place_name(
+    place: Place | None,
+    levels: tuple[str, ...],
+) -> str:
+    """Název místa záznamu, nebo prázdný text, pokud ho actor nevidí."""
+
+    if (
+        place is None
+        or place.deleted_at is not None
+        or place.access_level not in levels
+    ):
+        return ""
+    return place.name
 
 
 def _present_places(

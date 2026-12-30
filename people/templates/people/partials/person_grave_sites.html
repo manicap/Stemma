@@ -26,8 +26,8 @@
                 <strong>{{ grave_site.cemetery_name }}</strong>
               {% elif grave_site.location_text %}
                 <strong>{{ grave_site.location_text }}</strong>
-              {% elif grave_site.place %}
-                <strong>{{ grave_site.place.name }}</strong>
+              {% elif link.place_name %}
+                <strong>{{ link.place_name }}</strong>
               {% else %}
                 <strong>Hrobové nebo pamětní místo</strong>
               {% endif %}
@@ -35,11 +35,11 @@
               {% if grave_site.cemetery_name and grave_site.location_text %}
                 <p>{{ grave_site.location_text }}</p>
               {% endif %}
-              {% if grave_site.place %}
-                {% if grave_site.cemetery_name and grave_site.place.name != grave_site.cemetery_name %}
-                  <p>{{ grave_site.place.name }}</p>
-                {% elif grave_site.location_text and grave_site.place.name != grave_site.location_text %}
-                  <p>{{ grave_site.place.name }}</p>
+              {% if link.place_name %}
+                {% if grave_site.cemetery_name and link.place_name != grave_site.cemetery_name %}
+                  <p>{{ link.place_name }}</p>
+                {% elif grave_site.location_text and link.place_name != grave_site.location_text %}
+                  <p>{{ link.place_name }}</p>
                 {% endif %}
               {% endif %}
               {% if grave_site.section or grave_site.row or grave_site.grave_number %}

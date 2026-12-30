@@ -337,12 +337,22 @@ class PersonGraveSiteWebTests(TestCase):
             location_text="Veřejné pamětní místo",
         )
         self.create_link(grave_site=grave_site)
+        archived_site = self.create_grave_site(
+            place=self.create_place(
+                "Zrušená osada", archived_at=timezone.now()
+            ),
+            location_text="Starý hřbitov",
+        )
+        self.create_link(grave_site=archived_site)
 
         response = self.client.get(
             reverse("people:grave-sites", args=(self.person.pk,))
         )
 
-        self.assertContains(response, "Soukromé historické místo")
+        # Archivované místo vidět je, skryté ne (docs/06 bod 235).
+        self.assertContains(response, "Zrušená osada")
+        self.assertContains(response, "Veřejné pamětní místo")
+        self.assertNotContains(response, "Soukromé historické místo")
         self.assertNotRegex(response.content.decode(), r"/mista/\d")
 
     @override_settings(DEBUG=False)

@@ -1,5 +1,11 @@
 # Historie změn dokumentace
 
+## Verze 1.43 – 31. 12. 2026
+
+- `06` 1.18 (bod 235): karta osoby a PDF neukazují název místa, které
+  uživatel nevidí,
+- bez modelu a migrace.
+
 ## Verze 1.42 – 31. 12. 2026
 
 - opravy: formuláře vazby na hrob znovu vykreslují pole; hledání osob už

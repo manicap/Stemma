@@ -28,6 +28,10 @@ from reportlab.platypus import (
 
 from common.choices import DatePrecision, DateQualifier
 from events.selectors import get_visible_person_events
+from places.place_selectors import (
+    get_visible_access_levels,
+    visible_place_name,
+)
 from places.selectors import (
     get_visible_person_grave_site_links,
     get_visible_person_residences,
@@ -142,10 +146,12 @@ def _format_partial_date(value: object, *, unknown: str) -> str:
     return f"{prefix}{start}–{end}" if end else f"{prefix}{start}"
 
 
-def _residence_item(residence: object) -> PdfListItem:
-    place = getattr(residence, "place", None)
+def _residence_item(
+    residence: object,
+    levels: tuple[str, ...],
+) -> PdfListItem:
     address = str(getattr(residence, "address_text", "") or "").strip()
-    place_name = str(getattr(place, "name", "") or "").strip()
+    place_name = visible_place_name(residence.place, levels).strip()
     title = place_name or address or "Bydliště"
     lines = [str(residence.residence_type.name)]
     if place_name and address:
@@ -157,9 +163,12 @@ def _residence_item(residence: object) -> PdfListItem:
     return PdfListItem(title=title, lines=tuple(lines))
 
 
-def _grave_site_item(link: object) -> PdfListItem:
+def _grave_site_item(
+    link: object,
+    levels: tuple[str, ...],
+) -> PdfListItem:
     site = link.grave_site
-    place_name = str(getattr(site.place, "name", "") or "").strip()
+    place_name = visible_place_name(site.place, levels).strip()
     cemetery = str(site.cemetery_name or "").strip()
     location = str(site.location_text or "").strip()
     title = cemetery or location or place_name or "Hrobové nebo pamětní místo"
@@ -230,15 +239,16 @@ def get_person_pdf_export(
             actor=actor,
         )
     )
+    levels = get_visible_access_levels(actor)
     residences = tuple(
-        _residence_item(residence)
+        _residence_item(residence, levels)
         for residence in get_visible_person_residences(
             person=person,
             actor=actor,
         ).filter(archived_at__isnull=True)
     )
     grave_sites = tuple(
-        _grave_site_item(link)
+        _grave_site_item(link, levels)
         for link in get_visible_person_grave_site_links(
             person=person,
             actor=actor,

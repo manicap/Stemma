@@ -34,6 +34,7 @@ from places.place_selectors import (
     RESIDENCE_CHANGE_PERMISSION,
     actor_has_permission,
     get_visible_access_levels,
+    visible_place_name,
 )
 from places.residence_use_cases import (
     RESIDENCE_ADD_PERMISSION,
@@ -378,6 +379,9 @@ def residence_card_context(
     """Kontext karty Bydliště nad již autorizovaným výběrem."""
 
     records = list(residences)
+    levels = get_visible_access_levels(actor)
+    for residence in records:
+        residence.place_name = visible_place_name(residence.place, levels)
     return _card_context(
         kind=RESIDENCE_KIND, person=person, actor=actor, records=records
     ) | {
@@ -407,9 +411,10 @@ def grave_link_card_context(
     can_change_site = actor_has_permission(
         actor=actor, permission=GRAVE_SITE_CHANGE_PERMISSION
     )
-    levels = get_visible_access_levels(actor) if can_change_site else ()
+    levels = get_visible_access_levels(actor)
     for link in records:
         place = link.grave_site.place
+        link.place_name = visible_place_name(place, levels)
         link.edit_label = "Upravit vazbu"
         link.site_edit_url = (
             GRAVE_LINK_KIND.url("site-edit", person.pk, link.pk)

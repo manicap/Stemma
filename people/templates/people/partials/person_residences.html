@@ -20,12 +20,12 @@
         {% for residence in residences %}
           <article class="related-card">
             <small class="health-record-type">{{ residence.residence_type.name }}</small>
-            {% if residence.place %}
-              <strong>{{ residence.place.name }}</strong>
+            {% if residence.place_name %}
+              <strong>{{ residence.place_name }}</strong>
             {% elif residence.address_text %}
               <strong>{{ residence.address_text }}</strong>
             {% endif %}
-            {% if residence.place and residence.address_text %}
+            {% if residence.place_name and residence.address_text %}
               <p>{{ residence.address_text }}</p>
             {% endif %}
             <p class="health-record-date">
