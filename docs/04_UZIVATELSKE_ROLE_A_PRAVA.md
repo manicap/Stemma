@@ -1,9 +1,9 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.62
+**Verze:** 0.63
 **Stav:** pracovní návrh  
-**Datum revize:** 30. 12. 2026
+**Datum revize:** 31. 12. 2026
 
 ## 1. Nepřihlášený návštěvník
 
@@ -352,6 +352,11 @@ viditelného společného rodiče a dvě viditelné hrany
 rodič se jako autorizační cesta nepoužije. Neaktivní actor se i při členství
 ve Správci nebo s příznakem superusera posuzuje jako anonymní; `is_staff`
 sám žádné z uvedených oprávnění neposkytuje.
+
+Manželství se odvozuje jen z událostí, jejichž úroveň přístupu actor vidí a
+které nejsou archivované ani smazané, a jen k osobě viditelné podle stejných
+pravidel jako ostatní výsledné osoby. Skrytý sňatek, rozvod ani manžel nezanechá
+stopu.
 
 ## 5.3 Autorizovaný přehled bydlišť
 

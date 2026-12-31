@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.19
+**Verze:** 1.20
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -596,6 +596,17 @@ zobrazují.
 mezi ní existuje viditelný rozvod a žádný její viditelný sňatek prokazatelně
 nenásleduje po posledním rozvodu. Nejisté (přibližně, před, po) nebo neznámé
 datum se za prokazatelné nepovažuje. Úmrtí na označení nemá vliv.
+
+243. Manželství se odvozuje ze sňatku (prosinec 2026). Schváleno: vztah manžel
+nebo manželka se neukládá, karta Vztahy a PDF ho odvodí u obou osob ze sňatku
+se dvěma účastníky v roli `spouse`. Typ vazby `spouse` se k zápisu nenabízí;
+už uložené vazby se dál zobrazují. Existuje-li vazba i sňatek, osoba se ukáže
+jednou. Více sňatků dvojice je jedna položka s více odkazy. Sňatek bez známého
+data se zapíše s neznámým datem.
+
+244. Odvozování jen z viditelného (prosinec 2026). Schváleno: vstupem jsou
+pouze viditelné, nearchivované a nesmazané události a viditelné osoby. Skrytý
+manžel nebo kmotr se vynechá beze stopy, skrytý rozvod se nijak nenaznačuje.
 
 ## 2. Otevřené otázky
 

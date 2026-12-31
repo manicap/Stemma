@@ -10,6 +10,8 @@ from django.db.models import Q, QuerySet, Subquery
 
 from common.choices import AccessLevel, Gender
 from common.permissions import can_view_access_level
+from events.family_facts import get_visible_spouse_facts
+from events.models import Event
 
 from .models import Person, Relationship
 
@@ -65,6 +67,8 @@ class RelationshipOverviewReason:
     label: str
     relationship_ids: tuple[int, ...]
     is_derived: bool
+    # Viditelné události, ze kterých je důvod odvozený (sňatky).
+    events: tuple[Event, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -562,12 +566,123 @@ def _visible_biological_sibling_ids(
     }
 
 
+@dataclass(frozen=True, slots=True)
+class _EventReason:
+    """Důvod vazby odvozený z viditelných událostí."""
+
+    person: Person
+    category: str
+    relationship_code: str
+    label: str
+    events: tuple[Event, ...]
+
+
+def _spouse_label(person: Person, *, is_former: bool) -> str:
+    current, former = {
+        Gender.MALE: ("manžel", "bývalý manžel"),
+        Gender.FEMALE: ("manželka", "bývalá manželka"),
+    }.get(
+        person.gender,
+        ("manžel nebo manželka", "bývalý manžel nebo bývalá manželka"),
+    )
+    return former if is_former else current
+
+
+def _spouse_reasons(
+    *,
+    person: Person,
+    access_levels: tuple[str, ...],
+    visible_people: QuerySet[Person],
+) -> list[_EventReason]:
+    return [
+        _EventReason(
+            person=facts.spouse,
+            category="partner",
+            relationship_code="spouse",
+            label=_spouse_label(facts.spouse, is_former=facts.is_former),
+            events=facts.marriages,
+        )
+        for facts in get_visible_spouse_facts(
+            person=person,
+            access_levels=access_levels,
+            visible_people=visible_people,
+        )
+    ]
+
+
+def _merge_event_reasons(
+    items: list[RelationshipOverviewItem],
+    derived: list[_EventReason],
+) -> tuple[RelationshipOverviewItem, ...]:
+    """Spoj uložené vazby s odvozenými tak, aby se žádná neopakovala.
+
+    Důvod bez událostí (je vidět jen rozvod) nic nepřidá, pouze upřesní
+    popisek už uložené vazby.
+    """
+
+    people = {item.person.pk: item.person for item in items}
+    reasons_by_person = {item.person.pk: list(item.reasons) for item in items}
+    for reason in derived:
+        reasons = reasons_by_person.get(reason.person.pk, [])
+        stored = next(
+            (
+                item
+                for item in reasons
+                if item.relationship_code == reason.relationship_code
+                and (
+                    reason.relationship_code == "spouse"
+                    or item.label == reason.label
+                )
+            ),
+            None,
+        )
+        if stored is None and not reason.events:
+            continue
+        merged = RelationshipOverviewReason(
+            category=reason.category,
+            relationship_code=reason.relationship_code,
+            label=reason.label,
+            relationship_ids=stored.relationship_ids if stored else (),
+            is_derived=stored is None,
+            events=reason.events,
+        )
+        if stored is not None:
+            reasons[reasons.index(stored)] = merged
+        else:
+            reasons.append(merged)
+            # Stabilní řazení: kategorie, uvnitř partnerských manželství první.
+            reasons.sort(
+                key=lambda item: (
+                    _RELATIONSHIP_CATEGORY_RANK.get(
+                        item.category, len(_RELATIONSHIP_CATEGORY_ORDER)
+                    ),
+                    item.category == "partner"
+                    and item.relationship_code != "spouse",
+                )
+            )
+        people[reason.person.pk] = reason.person
+        reasons_by_person[reason.person.pk] = reasons
+    return tuple(
+        RelationshipOverviewItem(
+            person=person,
+            reasons=tuple(reasons_by_person[person.pk]),
+        )
+        for person in sorted(
+            people.values(),
+            key=lambda item: (item.last_name, item.first_name, item.pk),
+        )
+    )
+
+
 def get_visible_relationship_overview(
     *,
     person: Person,
     actor: AbstractBaseUser | AnonymousUser,
 ) -> tuple[RelationshipOverviewItem, ...]:
-    """Vrať přehled vztahů bezpečně filtrovaný pro aktuálního actora."""
+    """Vrať přehled vztahů bezpečně filtrovaný pro aktuálního actora.
+
+    K uloženým vazbám doplní manželství odvozená z viditelných sňatků.
+    """
 
     visibility_by_access_level = {
         access_level: can_view_access_level(
@@ -680,4 +795,22 @@ def get_visible_relationship_overview(
                 )
             )
 
-    return tuple(result)
+    access_levels = tuple(
+        access_level
+        for access_level, is_visible in visibility_by_access_level.items()
+        if is_visible
+    )
+    visible_people = Person.objects.filter(
+        access_level__in=access_levels,
+        deleted_at__isnull=True,
+    )
+    if not can_view_archived_person:
+        visible_people = visible_people.filter(archived_at__isnull=True)
+    return _merge_event_reasons(
+        result,
+        _spouse_reasons(
+            person=current_person,
+            access_levels=access_levels,
+            visible_people=visible_people,
+        ),
+    )

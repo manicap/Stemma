@@ -9,13 +9,27 @@ from collections.abc import Iterable, Mapping
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
 
+from common.choices import DateQualifier
 from events.life_events import get_life_event_kind, principal_role_code
 from events.models import Event, EventParticipant
 
 from .models import Person
 from .selectors import get_visible_people
 
-__all__ = ("annotate_event_labels",)
+__all__ = ("annotate_event_labels", "event_year_text")
+
+
+def event_year_text(event: Event) -> str:
+    """Rok události („1950“, „asi 1950“), není-li znám, prázdný text."""
+
+    if event.start_year is None:
+        return ""
+    prefix = {
+        DateQualifier.APPROXIMATE: "asi ",
+        DateQualifier.BEFORE: "před ",
+        DateQualifier.AFTER: "po ",
+    }.get(event.date_qualifier, "")
+    return f"{prefix}{event.start_year}"
 
 
 def _join_names(names: list[str]) -> str:

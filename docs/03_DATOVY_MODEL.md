@@ -1,9 +1,9 @@
 # Návrh datového modelu
 
 **Dokument:** 03  
-**Verze:** 0.67
+**Verze:** 0.68
 **Stav:** koncept  
-**Datum revize:** 15. 10. 2026
+**Datum revize:** 31. 12. 2026
 
 ## 1. Základní pilíře
 
@@ -519,6 +519,11 @@ biologické cesty se načítají dávkově a počet dotazů neroste s počtem os
 důvodů, ID nebo rodičů. Nové položky zachovávají pořadí M2.5g a původní
 permissionless frozen objekty se nemění. M2.5h-2 nic nezapisuje a nevytváří
 modelovou změnu ani migraci.
+
+K uloženým vazbám tento přehled doplňuje manželství odvozené z událostí
+`marriage` a `divorce` s účastníky v roli `spouse`. Důvod má kód `spouse`,
+zdrojové sňatky v poli `events` a při sloučení s uloženou vazbou i její ID.
+Permissionless přehled z kapitoly 5.6 manželství z událostí neobsahuje.
 
 ## 6. Bydliště
 

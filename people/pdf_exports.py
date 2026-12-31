@@ -37,7 +37,7 @@ from places.selectors import (
     get_visible_person_residences,
 )
 
-from .event_labels import annotate_event_labels
+from .event_labels import annotate_event_labels, event_year_text
 from .identity import person_identity_suffix
 from .derived_selectors import get_visible_person_presentations
 from .models import Person
@@ -195,6 +195,17 @@ def _grave_site_item(
     return PdfListItem(title=title, lines=tuple(lines))
 
 
+def _relationship_line(reason: object) -> str:
+    """Popisek vazby; u odvozené z událostí i jejich známé roky."""
+
+    dated = ", ".join(
+        f"{event.event_type.name.lower()} {year}"
+        for event in reason.events
+        if (year := event_year_text(event))
+    )
+    return f"{reason.label} ({dated})" if dated else reason.label
+
+
 def _event_item(event: object) -> PdfListItem:
     title = str(event.card_title)
     # Typ se uvádí jen jednou: bez vlastního názvu je už v nadpisu.
@@ -235,7 +246,7 @@ def get_person_pdf_export(
     relationship_items = tuple(
         PdfListItem(
             title=_related_person_name(item.person),
-            lines=tuple(reason.label for reason in item.reasons),
+            lines=tuple(_relationship_line(reason) for reason in item.reasons),
         )
         for item in get_visible_relationship_overview(
             person=person,

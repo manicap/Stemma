@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.41
+**Verze:** 0.42
 **Stav:** schválený pracovní základ  
 **Datum revize:** 31. 12. 2026
 
@@ -482,6 +482,10 @@ Implementovaná karta zobrazuje jednoduchý seznam bezpečně dostupných
 propojených osob. U každé osoby se zobrazuje pouze jméno, příjmení a jeden nebo
 více směrových popisků, které vydal actor-aware overview. Pokud je protějšek
 dostupný i v běžném person detailu, karta na něj bezpečně odkazuje.
+
+Manžel, manželka a jejich „bývalé“ podoby jsou odvozené ze sňatku a rozvodu.
+Místo úprav vazby mají odkaz na detail sňatku se známým rokem („Sňatek 1950“);
+více sňatků téže dvojice je jedna položka s více odkazy.
 
 Full-page i HTMX režim zachovávají společný person header a navigaci. Skryté
 vztahy ani osoby nezanechávají jméno, odkaz, počet nebo odlišný prázdný stav.

@@ -2,18 +2,16 @@
 
 Modul závisí jen na modelech, aby ho mohly používat selectory ``people`` i
 use-cases ``events``. Vstupem jsou výhradně aktivní události, jejichž úroveň
-přístupu actor vidí, a osoby z předaného querysetu; nic skrytého se do
-výsledku nedostane ani nepřímo.
+přístupu je mezi předanými ``access_levels``, a osoby z předaného querysetu;
+obojí určuje actor-aware volající, takže nic skrytého se do výsledku nedostane.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 
-from django.contrib.auth.base_user import AbstractBaseUser
-from django.contrib.auth.models import AnonymousUser
 from django.db.models import QuerySet
 
-from common.choices import AccessLevel, DateQualifier
-from common.permissions import can_view_access_level
+from common.choices import DateQualifier
 from people.models import Person
 
 from .models import Event, EventParticipant
@@ -66,15 +64,10 @@ def _is_provably_after(later: Event, earlier: Event) -> bool:
 def _visible_family_events(
     *,
     person: Person,
-    actor: AbstractBaseUser | AnonymousUser,
+    access_levels: Collection[str],
     event_type_codes: tuple[str, ...],
     role_codes: tuple[str, ...],
 ) -> dict[int, Event]:
-    levels = [
-        level
-        for level in AccessLevel.values
-        if can_view_access_level(actor=actor, access_level=level)
-    ]
     return {
         event.pk: event
         for event in Event.objects.filter(
@@ -82,7 +75,7 @@ def _visible_family_events(
             participants__role__code__in=role_codes,
             event_type__code__in=event_type_codes,
             event_type__is_system=True,
-            access_level__in=levels,
+            access_level__in=access_levels,
             archived_at__isnull=True,
             deleted_at__isnull=True,
         )
@@ -94,7 +87,7 @@ def _visible_family_events(
 def get_visible_spouse_facts(
     *,
     person: Person,
-    actor: AbstractBaseUser | AnonymousUser,
+    access_levels: Collection[str],
     visible_people: QuerySet[Person],
 ) -> tuple[SpouseFacts, ...]:
     """Vrať manžele osoby z viditelných sňatků a rozvodů (dva dotazy).
@@ -105,7 +98,7 @@ def get_visible_spouse_facts(
 
     events = _visible_family_events(
         person=person,
-        actor=actor,
+        access_levels=access_levels,
         event_type_codes=("marriage", "divorce"),
         role_codes=("spouse",),
     )

@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.88
+**Verze:** 0.89
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 31. 12. 2026
 
@@ -463,6 +463,12 @@ srozumitelnou chybou. Archivace, Koš, obnova a trvalé smazání platí pro vš
 se kontroluje jen mezi rodičovskými typy, ne u poručenství. Sourozenci se
 odvozují jen z `biological_parent`. Ostatní typy vazeb a Relationship
 Materials UI jsou plánované.
+
+**Manželství.** Vztah manžel nebo manželka se neukládá;
+`get_visible_relationship_overview()` ho doplní z viditelných sňatků a rozvodů
+(`events/family_facts.py`, body 242 až 244). Důvod nese v poli `events` sňatky,
+karta z nich dělá odkazy na detail se známým rokem a PDF rok uvede v závorce.
+Uložená vazba `spouse` téže dvojice se s odvozenou sloučí.
 
 Vazby jsou univerzální a ukládají se pouze jednou.
 

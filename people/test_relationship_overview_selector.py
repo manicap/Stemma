@@ -58,6 +58,7 @@ class RelationshipOverviewApiTests(SimpleTestCase):
                 "label",
                 "relationship_ids",
                 "is_derived",
+                "events",
             ),
         )
         self.assertEqual(

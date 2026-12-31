@@ -14,6 +14,7 @@ from django.db import transaction
 from common.permissions import can_view_access_level
 from people.models import Person
 from people.selectors import get_visible_people
+from places.place_selectors import get_visible_access_levels
 
 from .family_facts import SpouseFacts, get_visible_spouse_facts
 from .models import Event
@@ -54,7 +55,7 @@ def get_married_people(
         facts
         for facts in get_visible_spouse_facts(
             person=person,
-            actor=actor,
+            access_levels=get_visible_access_levels(actor),
             visible_people=get_visible_people(actor=actor),
         )
         if facts.marriages

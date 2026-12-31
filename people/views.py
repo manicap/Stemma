@@ -86,7 +86,7 @@ from places.selectors import (
 from .derived_selectors import (
     PersonPresentation,
 )
-from .event_labels import annotate_event_labels
+from .event_labels import annotate_event_labels, event_year_text
 from .identity import person_identity_label, person_identity_suffix
 from .forms import PersonCreateForm, PersonForm, PersonRelationshipForm
 from .name_selectors import get_visible_person_names
@@ -531,6 +531,22 @@ def _relationship_context(
         reasons = tuple(
             {
                 "label": reason.label,
+                "events": tuple(
+                    {
+                        "label": " ".join(
+                            filter(
+                                None,
+                                (event.event_type.name, event_year_text(event)),
+                            )
+                        ),
+                        "url": reverse(
+                            "people:event-detail",
+                            args=(person.pk, event.pk),
+                        )
+                        + query_suffix,
+                    }
+                    for event in reason.events
+                ),
                 "periods": tuple(
                     relationship
                     for relationship in (
