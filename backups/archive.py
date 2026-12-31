@@ -3,6 +3,9 @@
 Archiv je ZIP bez komprese: ``soupis.json``, ``databaze.sqlite3`` a
 ``prilohy/…``. Fotografie a PDF se dál nezmenší a bez komprese nemůže být
 rozbalený obsah větší než samotný soubor.
+
+Každá položka je šifrovaná standardem WinZip AES-256 (AE-2). Názvy položek
+a jejich velikosti ZIP nešifruje; nesou jen náhodné klíče souborů.
 """
 
 from __future__ import annotations
@@ -13,9 +16,9 @@ import os
 import re
 import shutil
 import sqlite3
+import struct
 import tempfile
 import time
-import zipfile
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
@@ -23,8 +26,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, BinaryIO
 
+import pyzipper
 from django.conf import settings
 from django.utils import timezone
+from pyzipper.zipfile_aes import AESZipInfo
 
 from materials.choices import FileStatus
 from materials.storage import ProtectedStorageError, blob_relative_name
@@ -43,9 +48,10 @@ from .common import (
     storage_error,
     sync_directory,
 )
+from .keys import BackupKey, load_key
 
 FORMAT_NAME = "stemma-zaloha"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 MANIFEST_NAME = "soupis.json"
 DATABASE_NAME = "databaze.sqlite3"
 ATTACHMENT_PREFIX = "prilohy/"
@@ -61,6 +67,10 @@ _TEMPORARY_PREFIX = ".stemma-"
 _TEMPORARY_SUFFIX = ".cast"
 _STALE_TEMPORARY_AGE = timedelta(hours=24)
 _DATABASE_WAIT_SECONDS = 60
+_AES_256 = 3
+_AE_2 = 2
+# Sůl, ověření hesla a kontrolní kód kolem obsahu každé položky.
+_AES_OVERHEAD = 16 + 2 + 10
 
 
 class _AttachmentVanished(Exception):
@@ -126,9 +136,10 @@ def create_backup(
     """Vytvoř a ověř zálohu ve složce se značkou."""
 
     paths = paths or DataPaths.from_settings()
+    key = load_key()
     target = check_target(target)
     with translated_errors(), backup_lock(paths.work):
-        return _create_with_retry(paths, target)
+        return _create_with_retry(paths, target, key)
 
 
 def create_download(
@@ -141,10 +152,11 @@ def create_download(
     """
 
     paths = paths or DataPaths.from_settings()
+    key = load_key()
     with translated_errors(), backup_lock(paths.work):
         folder = paths.work / "stazeni"
         make_private_dir(folder)
-        backup = _create_with_retry(paths, folder)
+        backup = _create_with_retry(paths, folder, key)
         return backup, open(backup.path, "rb")
 
 
@@ -162,14 +174,16 @@ def translated_errors() -> Iterator[None]:
         ) from None
 
 
-def _create_with_retry(paths: DataPaths, target: Path) -> VerifiedBackup:
+def _create_with_retry(
+    paths: DataPaths, target: Path, key: BackupKey
+) -> VerifiedBackup:
     _remove_leftovers(paths.work, target)
     try:
-        return _create(paths, target)
+        return _create(paths, target, key)
     except _AttachmentVanished:
         pass
     try:
-        return _create(paths, target)
+        return _create(paths, target, key)
     except _AttachmentVanished as error:
         raise BackupError(
             f"Soubor přílohy č. {error.attachment_id} na disku chybí.",
@@ -203,7 +217,9 @@ def remove_quietly(path: Path) -> None:
         pass
 
 
-def _create(paths: DataPaths, target: Path) -> VerifiedBackup:
+def _create(
+    paths: DataPaths, target: Path, key: BackupKey
+) -> VerifiedBackup:
     if not paths.database.is_file():
         raise BackupError("Databáze neexistuje.", "database_missing")
     require_space(paths.work, 2 * _database_size(paths.database))
@@ -233,9 +249,10 @@ def _create(paths: DataPaths, target: Path) -> VerifiedBackup:
                     attachments=attachments,
                     migrations=migrations,
                     root=paths.attachments,
+                    key=key,
                 )
                 flush_to_disk(handle)
-            verified = verify_backup(temporary, work=paths.work)
+            verified = verify_backup(temporary, work=paths.work, key=key)
             os.rename(temporary, final)
         except BaseException:
             remove_quietly(temporary)
@@ -350,9 +367,17 @@ def _write_archive(
     attachments: list[_AttachmentRow],
     migrations: frozenset[tuple[str, str]],
     root: Path,
+    key: BackupKey,
 ) -> None:
     files = []
-    with zipfile.ZipFile(handle, "w", zipfile.ZIP_STORED) as archive:
+    with pyzipper.AESZipFile(
+        handle,
+        "w",
+        pyzipper.ZIP_STORED,
+        encryption=pyzipper.WZ_AES,
+        encryption_kwargs={"nbits": 256, "force_wz_aes_version": _AE_2},
+    ) as archive:
+        archive.setpassword(key.password)
         files.append(
             _add_file(archive, DATABASE_NAME, snapshot, created_at)
         )
@@ -392,14 +417,14 @@ def _write_archive(
         )
 
 
-def _zip_info(name: str, created_at: datetime) -> zipfile.ZipInfo:
-    info = zipfile.ZipInfo(name, date_time=created_at.timetuple()[:6])
+def _zip_info(name: str, created_at: datetime) -> AESZipInfo:
+    info = AESZipInfo(name, date_time=created_at.timetuple()[:6])
     info.external_attr = 0o600 << 16
     return info
 
 
 def _add_file(
-    archive: zipfile.ZipFile,
+    archive: pyzipper.AESZipFile,
     name: str,
     source: Path,
     created_at: datetime,
@@ -440,9 +465,15 @@ def damaged_error() -> BackupError:
     )
 
 
-def verify_backup(path: Path, *, work: Path) -> VerifiedBackup:
-    """Přečti celou zálohu z cíle a ověř obsah i shodu s databází."""
+def verify_backup(
+    path: Path, *, work: Path, key: BackupKey | None = None
+) -> VerifiedBackup:
+    """Přečti celou zálohu z cíle a ověř obsah i shodu s databází.
 
+    Bez ``key`` se použije klíč uložený na serveru.
+    """
+
+    key = key or load_key()
     with translated_errors():
         if not path.is_file():
             raise BackupError("Soubor zálohy neexistuje.", "backup_missing")
@@ -451,7 +482,7 @@ def verify_backup(path: Path, *, work: Path) -> VerifiedBackup:
             _forget_cached_pages(handle)
             size, sha256 = copy_and_hash(handle, None)
             handle.seek(0)
-            with readable_archive(handle, size) as archive:
+            with readable_archive(handle, size, key) as archive:
                 manifest = _read_manifest(archive)
                 _verify_content(archive, manifest, work)
     return VerifiedBackup(
@@ -468,13 +499,18 @@ def _forget_cached_pages(handle: BinaryIO) -> None:
 
 @contextmanager
 def readable_archive(
-    handle: BinaryIO, size: int
-) -> Iterator[zipfile.ZipFile]:
+    handle: BinaryIO, size: int, key: BackupKey
+) -> Iterator[pyzipper.AESZipFile]:
     """Otevři nedůvěryhodný archiv a pusť dál jen očekávanou strukturu."""
 
     try:
-        with zipfile.ZipFile(handle) as archive:
+        with pyzipper.AESZipFile(handle) as archive:
             entries = archive.infolist()
+            if any(not info.is_encrypted for info in entries):
+                raise BackupError(
+                    "Záloha není šifrovaná, takovou Stemma nepřijímá.",
+                    "backup_not_encrypted",
+                )
             names = {info.filename for info in entries}
             if (
                 len(names) != len(entries)
@@ -482,13 +518,16 @@ def readable_archive(
                 or not all(_is_expected_entry(info) for info in entries)
                 # Bez komprese se obsah nemůže vejít do menšího souboru;
                 # odmítne to i položky, které se v archivu překrývají.
-                or sum(info.file_size for info in entries) > size
+                or sum(info.compress_size for info in entries) > size
             ):
                 raise damaged_error()
+            archive.setpassword(key.password)
+            _check_key(archive)
             yield archive
     except (
-        zipfile.BadZipFile,
-        zipfile.LargeZipFile,
+        pyzipper.BadZipFile,
+        pyzipper.LargeZipFile,
+        struct.error,
         NotImplementedError,
         RuntimeError,
         EOFError,
@@ -497,11 +536,36 @@ def readable_archive(
         raise damaged_error() from None
 
 
-def _is_expected_entry(info: zipfile.ZipInfo) -> bool:
+def _check_key(archive: pyzipper.AESZipFile) -> None:
+    """Rozliš cizí klíč od poškozeného souboru.
+
+    Každá položka nese dva bajty k ověření hesla. Nesouhlasí-li u soupisu ani
+    u databáze, jde o jiný klíč; jediný neúspěch znamená poškození.
+    """
+
+    refused = 0
+    for name in (MANIFEST_NAME, DATABASE_NAME):
+        try:
+            archive.open(name).close()
+        except RuntimeError:
+            refused += 1
+    if refused == 2:
+        raise BackupError(
+            "Šifrovací klíč k této záloze nepatří.", "wrong_key"
+        )
+    if refused:
+        raise damaged_error()
+
+
+def _is_expected_entry(info: AESZipInfo) -> bool:
     if (
-        info.compress_type != zipfile.ZIP_STORED
-        or info.file_size != info.compress_size
-        or info.flag_bits & 0x1
+        info.compress_type != pyzipper.ZIP_STORED
+        # Jiné druhy ZIP šifrování a záplat Stemma nikdy nezapisuje.
+        or info.flag_bits & 0x60
+        or info.wz_aes_vendor_id != b"AE"
+        or info.wz_aes_version != _AE_2
+        or info.wz_aes_strength != _AES_256
+        or info.compress_size != info.file_size + _AES_OVERHEAD
         or info.orig_filename != info.filename
     ):
         return False
@@ -515,7 +579,7 @@ def _is_content_name(name: str) -> bool:
     return match is not None and match[2].startswith(match[1])
 
 
-def _read_manifest(archive: zipfile.ZipFile) -> Manifest:
+def _read_manifest(archive: pyzipper.AESZipFile) -> Manifest:
     if archive.getinfo(MANIFEST_NAME).file_size > _MAXIMUM_MANIFEST_SIZE:
         raise damaged_error()
     try:
@@ -523,7 +587,7 @@ def _read_manifest(archive: zipfile.ZipFile) -> Manifest:
         if data["format"] != FORMAT_NAME:
             raise damaged_error()
         version = data["format_version"]
-        if type(version) is not int or version < 1:
+        if type(version) is not int or version < FORMAT_VERSION:
             raise damaged_error()
         if version > FORMAT_VERSION:
             raise newer_version_error()
@@ -571,7 +635,7 @@ def newer_version_error() -> BackupError:
 
 
 def extract_entry(
-    archive: zipfile.ZipFile,
+    archive: pyzipper.AESZipFile,
     entry: ArchiveFile,
     writer: BinaryIO | None,
 ) -> None:
@@ -584,7 +648,7 @@ def extract_entry(
 
 
 def _verify_content(
-    archive: zipfile.ZipFile, manifest: Manifest, work: Path
+    archive: pyzipper.AESZipFile, manifest: Manifest, work: Path
 ) -> None:
     require_space(work, manifest.files[DATABASE_NAME].size)
     with tempfile.TemporaryDirectory(

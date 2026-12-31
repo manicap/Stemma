@@ -28,6 +28,8 @@ hodnota() {
     sed -n "s/^$1=//p" .env | tail -n 1 | tr -d '\r'
 }
 
+PRIKAZ_KLICE="docker compose exec stemma python manage.py create_backup_key"
+
 prikaz() {
     docker compose run --rm --no-deps -T stemma python manage.py "$@"
 }
@@ -104,9 +106,28 @@ zkontroluj() {
     OLD_COMMIT=$(git rev-parse HEAD)
     if [ -s "$data/db.sqlite3" ]; then
         FIRST=0
+        zkontroluj_klic
     else
         FIRST=1
     fi
+}
+
+zkontroluj_klic() {
+    local state
+    # Cesta ke klíči platí uvnitř kontejneru, proto se ptá kontejner.
+    # shellcheck disable=SC2016
+    state=$(docker compose run --rm --no-deps -T stemma sh -c \
+        'if [ -s "$STEMMA_BACKUP_KEY_FILE" ]; then echo klic-je; else echo klic-neni; fi') ||
+        skonci "Nepodařilo se ověřit, jestli existuje šifrovací klíč záloh."
+    case "$state" in
+        *klic-je*) ;;
+        *)
+            skonci "Chybí šifrovací klíč záloh. Bez něj nejde před aktualizací zálohovat.
+Vytvořte ho při běžící aplikaci a opište mimo Funbox i NAS:
+  $PRIKAZ_KLICE
+Po havárii místo toho uložte svůj opsaný klíč: docs/13_NASAZENI_A_ZALOHY.md, kapitola 6."
+            ;;
+    esac
 }
 
 zalohuj() {
@@ -166,6 +187,9 @@ nasad() {
             if [ "$FIRST" = 1 ]; then
                 echo "Založte superusera:"
                 echo "  docker compose exec stemma python manage.py createsuperuser"
+                echo "Vytvořte šifrovací klíč záloh a opište ho mimo Funbox i NAS."
+                echo "Bez klíče se nezálohuje ani neaktualizuje:"
+                echo "  $PRIKAZ_KLICE"
             fi
             return
         fi

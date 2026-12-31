@@ -148,6 +148,7 @@ if not PRODUCTION:
 # Zálohy: pracovní složka patří na místní disk, cíl je připojený NAS.
 BACKUP_WORK_DIR = BASE_DIR / "private_data" / "zalohy-pracovni"
 BACKUP_TARGET_DIR = None
+BACKUP_KEY_FILE = BASE_DIR / "private_data" / "zaloha.klic"
 APP_COMMIT = ""
 
 # Default primary key field type

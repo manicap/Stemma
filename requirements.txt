@@ -1,7 +1,9 @@
 Django==5.2.16
 font-roboto==0.0.1
 Pillow==12.3.0
+pycryptodomex==3.24.2
 pypdf==6.10.0
+pyzipper==0.4.0
 reportlab==4.4.9
 
 # Testy: tblib přenáší výjimky z paralelních test workerů (test --parallel).

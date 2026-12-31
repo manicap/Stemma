@@ -43,6 +43,7 @@ from .common import (
     stopped_application,
     sync_directory,
 )
+from .keys import BackupKey, load_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,9 +57,14 @@ def restore_backup(
     *,
     replace_existing: bool = False,
     paths: DataPaths | None = None,
+    key: BackupKey | None = None,
 ) -> RestoreResult:
-    """Ověř zálohu a nahraď jí data; původní data zůstanou stranou."""
+    """Ověř zálohu a nahraď jí data; původní data zůstanou stranou.
 
+    Bez ``key`` se použije klíč uložený na serveru.
+    """
+
+    key = key or load_key()
     paths = paths or DataPaths.from_settings()
     with (
         translated_errors(),
@@ -73,7 +79,7 @@ def restore_backup(
                 "přesunou stranou.",
                 "target_not_empty",
             )
-        backup = verify_backup(source, work=paths.work)
+        backup = verify_backup(source, work=paths.work, key=key)
         _check_version(backup.manifest)
         stamp = f"{timezone.localtime():%Y-%m-%d_%H%M%S}"
         database_stage = paths.database.with_name(
@@ -83,7 +89,9 @@ def restore_backup(
             f".obnova-{stamp}-{paths.attachments.name}"
         )
         try:
-            _prepare(backup, paths, database_stage, attachments_stage)
+            _prepare(
+                backup, paths, database_stage, attachments_stage, key
+            )
             previous = _swap(
                 paths, database_stage, attachments_stage, stamp
             )
@@ -129,6 +137,7 @@ def _prepare(
     paths: DataPaths,
     database_stage: Path,
     attachments_stage: Path,
+    key: BackupKey,
 ) -> None:
     """Rozbal vše vedle ostrých dat a každý soubor znovu porovnej."""
 
@@ -139,7 +148,7 @@ def _prepare(
     make_private_dir(attachments_stage)
     with (
         open(backup.path, "rb") as handle,
-        readable_archive(handle, backup.size) as archive,
+        readable_archive(handle, backup.size, key) as archive,
     ):
         for entry in manifest.files.values():
             if entry.path == DATABASE_NAME:

@@ -1,7 +1,7 @@
 # Nasazení a zálohy
 
 **Dokument:** 13  
-**Verze:** 0.1
+**Verze:** 0.2
 **Stav:** návod připravený k prvnímu použití; v Dockeru zatím nevyzkoušený  
 **Datum revize:** 31. 12. 2026
 
@@ -18,6 +18,7 @@ repozitáře, je veřejný.
 | Databáze a přílohy | `/srv/stemma/data`, v kontejneru `/data` |
 | NAS | `/mnt/stemma-nas/zalohy`, v kontejneru `/nas/zalohy` |
 | Nastavení | `/srv/stemma/kod/.env` |
+| Šifrovací klíč záloh | `/srv/stemma/data/zaloha.klic` a váš opis jinde |
 
 ## 1. První nasazení
 
@@ -43,9 +44,10 @@ Datová složka musí být na místním disku. Databáze nesmí běžet z NASu.
 
 ### 1.2 Připojení NASu přes SMB
 
-Na NASu založte sdílenou složku pro zálohy. **Přístup k ní má mít jen majitel:**
-záloha není šifrovaná a obsahuje všechno včetně soukromých příloh a otisků
-hesel.
+Na NASu založte sdílenou složku pro zálohy. Záloha je vždy šifrovaná, takže její
+obsah nikdo bez klíče nepřečte. Přístup ke složce přesto dejte jen majiteli: kdo
+do ní může zapisovat, může zálohy smazat, a kdo ji vidí, pozná počet a velikost
+příloh.
 
 ```bash
 sudo apt install cifs-utils
@@ -133,6 +135,29 @@ Příkaz vytvoří na NASu značku `.stemma-zalohy`. Bez ní Stemma nezálohuje.
 že složka leží na stejném disku jako data, NAS není připojený: vraťte se
 k `findmnt`. Přepínač `--local-disk` tu nepoužívejte.
 
+### 1.6 Šifrovací klíč záloh
+
+Bez klíče Stemma nezálohuje a `nasadit.sh` neaktualizuje. Vytvořte ho jednou:
+
+```bash
+docker compose exec stemma python manage.py create_backup_key
+```
+
+Klíč má 13 skupin po 4 znacích. Vypíše se **jen teď**. Opište ho na papír nebo do
+správce hesel, **mimo Funbox i NAS**, nejlépe na dvě místa. Nikdy ho neukládejte
+vedle záloh. Písmena I, L, O a U v něm nejsou, `0` a `1` jsou tedy vždy číslice.
+
+Opis hned zkontrolujte. Psaný text se neukazuje; na velikosti písmen,
+mezerách a pomlčkách nezáleží:
+
+```bash
+docker compose exec stemma python manage.py check_backup_key
+```
+
+**Ztratíte-li Funbox i opis klíče, žádnou zálohu už nikdo neotevře.** Dokud
+Funbox běží, ztracený opis nahradíte: klíč je v souboru
+`/srv/stemma/data/zaloha.klic`. Existující klíč příkaz nikdy nepřepíše.
+
 ## 2. Účty a první nastavení
 
 Přihlaste se jako superuser a otevřete `/admin/`.
@@ -159,7 +184,8 @@ cd /srv/stemma/kod
 ./nasadit.sh
 ```
 
-Skript nejdřív vytvoří a ověří zálohu na NAS. Když se nepovede, skončí a nic
+Skript nejdřív zkontroluje, že existuje šifrovací klíč (kapitola 1.6), a potom
+vytvoří a ověří zálohu na NAS. Když se nepovede, skončí a nic
 nezmění. Není-li NAS k dispozici, `./nasadit.sh --mistni-zaloha` uloží zálohu do
 `/srv/stemma/data/mistni-zalohy`. Taková záloha nechrání před poruchou disku.
 Během aktualizace do Stemmy nic nezapisujte.
@@ -213,13 +239,22 @@ Velikost písmen nerozhoduje. Nesouhlasí-li, soubor smažte a stáhněte znovu.
 docker compose exec stemma python manage.py verify_backup /nas/zalohy/NÁZEV.zip
 ```
 
+S přepínačem `--ask-key` se příkaz místo uloženého klíče zeptá na opsaný.
+
+**Otevření v 7-Zipu.** Zálohu otevře i 7-Zip bez Stemmy. Heslem je celý klíč
+velkými písmeny **včetně pomlček**, přesně jak byl vypsaný. Průzkumník Windows
+toto šifrování neumí. V `databaze.sqlite3` je databáze, v `prilohy/` soubory
+s náhodnými názvy bez přípony. Rozbalené soubory už šifrované nejsou, po použití
+je smažte.
+
 **Mazání.** Stemma žádnou zálohu nesmaže. Staré mažte ručně na NASu a vždy si
-nechte aspoň dvě ověřené. V záloze není `.env` ani tajný klíč.
+nechte aspoň dvě ověřené. V záloze není `.env`, tajný klíč ani šifrovací klíč.
 
 ## 5. Zkouška obnovy
 
 Udělejte ji po prvním nasazení a potom aspoň jednou ročně. Ostrých dat se
-nedotkne: používá vlastní složku, port i název projektu.
+nedotkne: používá vlastní složku, port i název projektu. Zároveň ověří váš opis
+klíče, protože zkušební složka soubor s klíčem nemá.
 
 ```bash
 cd /srv/stemma/kod
@@ -241,7 +276,7 @@ pokračujte:
 
 ```bash
 docker compose -p stemma-zkouska --env-file .env.zkouska config | grep -E "zkouska|8096"
-docker compose -p stemma-zkouska --env-file .env.zkouska run --rm --no-deps stemma python manage.py restore_backup /nas/zalohy/NÁZEV.zip
+docker compose -p stemma-zkouska --env-file .env.zkouska run --rm --no-deps stemma python manage.py restore_backup /nas/zalohy/NÁZEV.zip --ask-key
 docker compose -p stemma-zkouska --env-file .env.zkouska run --rm --no-deps stemma python manage.py migrate
 docker compose -p stemma-zkouska --env-file .env.zkouska up -d --no-build
 ```
@@ -260,11 +295,21 @@ rm -r /srv/stemma/zkouska
 
 ## 6. Obnova po havárii na čistém stroji
 
+Potřebujete soubor zálohy a **opsaný šifrovací klíč**.
+
 1. Projděte kroky 1.1 až 1.3. Tajný klíč vytvořte nový. `nasadit.sh` ani
    `prepare_backup_target` zatím nespouštějte.
 2. Máte-li zálohu jen v počítači, zkopírujte ji do `/srv/stemma/data/obnova/`.
    V kontejneru bude v `/data/obnova/`.
-3. Sestavte obraz, zálohu ověřte a obnovte do prázdné složky:
+3. Uložte opsaný klíč. Po prvním příkazu ho napište, stiskněte Enter
+   a Ctrl+D. `create_backup_key` nepoužívejte, vytvořil by jiný klíč:
+
+   ```bash
+   ( umask 077; cat > /srv/stemma/data/zaloha.klic )
+   clear
+   ```
+
+4. Sestavte obraz, zálohu ověřte a obnovte do prázdné složky:
 
    ```bash
    docker compose build
@@ -273,9 +318,14 @@ rm -r /srv/stemma/zkouska
    ./nasadit.sh
    ```
 
+   Hlásí-li ověření, že klíč k záloze nepatří, je v opisu chyba: zopakujte krok 3.
+   Nechcete-li klíč na stroji nechat, krok 3 vynechte a k `verify_backup`
+   i `restore_backup` přidejte `--ask-key`; `nasadit.sh` ale bez uloženého klíče
+   dál nepokračuje.
+
    `nasadit.sh` před migrací vytvoří novou zálohu. Není-li NAS připojený,
    přidejte `--mistni-zaloha`.
-4. Přihlaste se původním jménem a heslem, zkontrolujte data a přílohy.
+5. Přihlaste se původním jménem a heslem, zkontrolujte data a přílohy.
 
 **Obnova do existující instalace:** nejdřív `docker compose down`, potom
 `restore_backup` s přepínačem `--replace-existing` a `./nasadit.sh`. Původní data
@@ -294,10 +344,15 @@ zůstanou v `/srv/stemma/data/puvodni-…`; smažte je ručně, až si budete ji
 | Na disku není dost volného místa | Uvolněte místo na NASu nebo Funboxu. Příprava potřebuje místo i na Funboxu, stažení asi jako celá záloha. |
 | Jiná záloha nebo obnova právě běží | Počkejte. Zámek po spadlé záloze zmizí sám. |
 | Soubor přílohy č. … chybí nebo je poškozený | Viz kapitola 7.1. Záloha se do té doby nedokončí. |
+| Chybí šifrovací klíč záloh | Vytvořte ho podle kapitoly 1.6. Po havárii místo toho uložte svůj opis podle kapitoly 6. |
+| Soubor se šifrovacím klíčem je poškozený | Zapište do něj opsaný klíč, kapitola 6, krok 3. |
+| Šifrovací klíč k této záloze nepatří | V opisu je chyba, nebo zálohu vytvořil jiný klíč. Zkuste `--ask-key` s jiným opisem. |
+| Záloha není šifrovaná | Soubor nevytvořila tato verze Stemmy. Nepoužívejte ho. |
+| Záloha je poškozená | Kopírujte nebo stáhněte soubor znovu, případně použijte jinou zálohu. |
 | Aplikace ještě běží | Před obnovou `docker compose down`. |
 | Záloha pochází z novější verze | Nejdřív aktualizujte kód, pak obnovujte. |
 | V produkční databázi existuje demo účet | Databáze pochází z vývoje. Začněte s prázdnou. |
-| První nasazení selhalo při migraci a další hlásí nečitelnou databázi | Jen pokud v databázi ještě žádná data nejsou: přesuňte `/srv/stemma/data/db.sqlite3*` stranou a skript spusťte znovu. |
+| První nasazení selhalo při migraci a další hlásí nečitelnou databázi nebo chybějící šifrovací klíč | Jen pokud v databázi ještě žádná data nejsou: přesuňte `/srv/stemma/data/db.sqlite3*` stranou a skript spusťte znovu. |
 | Kód zůstal na starém commitu | `git switch agent/rc-0.2-dev` |
 
 ### 7.1 Chybějící nebo poškozená příloha
@@ -308,8 +363,8 @@ Zjistěte umístění souboru, `ČÍSLO` je z chybového hlášení:
 docker compose exec stemma python manage.py shell -c "from materials.models import Attachment as A; a = A.objects.get(pk=ČÍSLO); print(f'vaults/{a.vault_id}/{a.storage_key[:2]}/{a.storage_key}')"
 ```
 
-Ve starší záloze je týž soubor pod `prilohy/` a vypsanou cestou. Rozbalte ho a
-zkopírujte do `/srv/stemma/data/attachments/` na stejnou cestu. Není-li v žádné
+Ve starší záloze je týž soubor pod `prilohy/` a vypsanou cestou. Rozbalte ho
+v 7-Zipu (kapitola 4) a zkopírujte do `/srv/stemma/data/attachments/` na stejnou cestu. Není-li v žádné
 záloze, označte přílohu jako nedostupnou; záznam o ní zůstane a zálohy budou zase
 fungovat:
 

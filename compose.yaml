@@ -22,6 +22,7 @@ services:
       STEMMA_HTTPS: ${STEMMA_HTTPS:-0}
       STEMMA_DATA_DIR: /data
       STEMMA_BACKUP_DIR: /nas/${STEMMA_NAS_SUBDIR:-zalohy}
+      STEMMA_BACKUP_KEY_FILE: ${STEMMA_BACKUP_KEY_FILE:-/data/zaloha.klic}
     ports:
       - "${STEMMA_BIND:-0.0.0.0}:${STEMMA_PORT:-8095}:8000"
     volumes:

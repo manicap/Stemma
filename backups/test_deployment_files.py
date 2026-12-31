@@ -42,6 +42,7 @@ class DeploymentFileTests(SimpleTestCase):
             ".git",
             ".env",
             ".env.*",
+            "**/*.klic",
             "**/*.sqlite3*",
             "private_data",
             "config/settings_local.py",
@@ -53,6 +54,15 @@ class DeploymentFileTests(SimpleTestCase):
         exec(read("gunicorn.conf.py"), values)
         self.assertGreaterEqual(values["timeout"], 3600)
         self.assertEqual(values["worker_class"], "gthread")
+
+    def test_script_checks_the_key_before_any_change(self) -> None:
+        script = read("nasadit.sh")
+        self.assertIn("create_backup_key", script)
+        check = script.split("zkontroluj() {")[1].split("\n}\n")[0]
+        self.assertIn("zkontroluj_klic", check)
+        main = script.split("main() {")[1]
+        self.assertLess(main.index("zkontroluj\n"), main.index("zalohuj\n"))
+        self.assertLess(main.index("zalohuj\n"), main.index("nasad\n"))
 
     def test_script_has_unix_line_endings(self) -> None:
         self.assertNotIn(b"\r", (ROOT / "nasadit.sh").read_bytes())

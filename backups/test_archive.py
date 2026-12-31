@@ -5,13 +5,13 @@ import sqlite3
 import subprocess
 import sys
 import time
-import zipfile
 from contextlib import closing
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pyzipper
 from django.conf import settings
 from django.core.management import CommandError, call_command
 
@@ -24,7 +24,14 @@ from .common import (
     backup_lock,
 )
 from .targets import prepare_target
-from .testing import PRIVATE_NAME, BackupTestCase, change_manifest, rewrite_zip
+from .testing import (
+    PRIVATE_NAME,
+    BackupTestCase,
+    change_manifest,
+    read_zip,
+    rewrite_zip,
+    write_zip,
+)
 
 
 class CreateBackupTests(BackupTestCase):
@@ -47,15 +54,14 @@ class CreateBackupTests(BackupTestCase):
             backup.name, r"^stemma-\d{4}-\d\d-\d\d_\d{6}\.zip$"
         )
         self.assertEqual(self.nas_files(), [backup.name])
-        with zipfile.ZipFile(backup.path) as archive:
-            names = set(archive.namelist())
-            manifest = json.loads(archive.read("soupis.json"))
-            for name, content in self.contents.items():
-                key = self.attachments[name].storage_key
-                stored = next(item for item in names if item.endswith(key))
-                self.assertEqual(archive.read(stored), content)
-        self.assertEqual(len(names), 4)
-        self.assertEqual(manifest["format_version"], 1)
+        stored = read_zip(backup.path, self.key)
+        manifest = json.loads(stored["soupis.json"])
+        for name, content in self.contents.items():
+            key = self.attachments[name].storage_key
+            entry = next(item for item in stored if item.endswith(key))
+            self.assertEqual(stored[entry], content)
+        self.assertEqual(len(stored), 4)
+        self.assertEqual(manifest["format_version"], 2)
         self.assertEqual(manifest["app_commit"], "abc1234")
         self.assertIn("0001_initial", manifest["migrations"]["accounts"])
         self.assertEqual(len(manifest["files"]), 3)
@@ -64,9 +70,11 @@ class CreateBackupTests(BackupTestCase):
         )
 
     def test_secret_key_is_not_in_the_backup(self) -> None:
-        self.assertNotIn(
-            settings.SECRET_KEY.encode(), self.create().path.read_bytes()
-        )
+        backup = self.create()
+        content = b"".join(read_zip(backup.path, self.key).values())
+        for secret in (settings.SECRET_KEY, self.key.text):
+            self.assertNotIn(secret.encode(), content)
+            self.assertNotIn(secret.encode(), backup.path.read_bytes())
 
     def test_backup_during_open_write_transaction_is_consistent(self) -> None:
         self.execute("PRAGMA journal_mode=WAL")
@@ -80,8 +88,9 @@ class CreateBackupTests(BackupTestCase):
             writer.execute("COMMIT")
         self.assertEqual(backup.manifest.attachment_count, 2)
         copy = self.root / "kopie.sqlite3"
-        with zipfile.ZipFile(backup.path) as archive:
-            copy.write_bytes(archive.read("databaze.sqlite3"))
+        copy.write_bytes(
+            read_zip(backup.path, self.key)["databaze.sqlite3"]
+        )
         self.assertEqual(
             self.query("SELECT first_name FROM people_person", copy),
             [("Anna",)],
@@ -96,9 +105,10 @@ class CreateBackupTests(BackupTestCase):
                 Path(f"{self.paths.database}-wal").stat().st_size, 0
             )
             backup = self.create()
-        with zipfile.ZipFile(backup.path) as archive:
-            copy = self.root / "kopie.sqlite3"
-            copy.write_bytes(archive.read("databaze.sqlite3"))
+        copy = self.root / "kopie.sqlite3"
+        copy.write_bytes(
+            read_zip(backup.path, self.key)["databaze.sqlite3"]
+        )
         self.assertEqual(
             self.query("SELECT first_name FROM people_person", copy),
             [("Z WALu",)],
@@ -264,7 +274,7 @@ class VerifyBackupTests(BackupTestCase):
 
     def assert_rejected(self, code: str, change) -> None:
         self.changed.unlink(missing_ok=True)
-        rewrite_zip(self.backup.path, self.changed, change)
+        rewrite_zip(self.backup.path, self.changed, change, self.key)
         with self.assertRaises(BackupError) as caught:
             self.verify(self.changed)
         self.assertEqual(caught.exception.code, code)
@@ -273,12 +283,17 @@ class VerifyBackupTests(BackupTestCase):
         return next(name for name in content if name.startswith("prilohy/"))
 
     def test_untouched_copy_is_valid(self) -> None:
-        rewrite_zip(self.backup.path, self.changed, lambda content: None)
+        rewrite_zip(
+            self.backup.path, self.changed, lambda content: None, self.key
+        )
         self.assertEqual(self.verify(self.changed).manifest.attachment_count, 2)
 
     def test_not_a_zip_truncated_and_flipped_byte(self) -> None:
         data = self.backup.path.read_bytes()
-        position = data.index(self.contents[PRIVATE_NAME]) + 10
+        with pyzipper.AESZipFile(self.backup.path) as archive:
+            entry = archive.infolist()[1]
+        # Za hlavičkou, názvem a šifrovací hlavičkou, uvnitř obsahu.
+        position = entry.header_offset + 30 + len(entry.filename) + 60
         for damaged in (
             b"",
             b"neni to zip",
@@ -340,14 +355,16 @@ class VerifyBackupTests(BackupTestCase):
                 )
 
     def test_compressed_bomb_is_rejected_before_reading(self) -> None:
-        with zipfile.ZipFile(
-            self.changed, "w", zipfile.ZIP_DEFLATED
-        ) as archive:
-            archive.writestr("soupis.json", "{}")
-            archive.writestr("databaze.sqlite3", b"\0" * 50_000_000)
+        write_zip(
+            self.changed,
+            {"soupis.json": b"{}", "databaze.sqlite3": b"\0" * 50_000_000},
+            self.key,
+            pyzipper.ZIP_DEFLATED,
+        )
         with patch.object(archive_module, "_read_manifest") as read:
-            with self.assertRaises(BackupError):
+            with self.assertRaises(BackupError) as caught:
                 self.verify(self.changed)
+        self.assertEqual(caught.exception.code, "backup_damaged")
         read.assert_not_called()
 
     def test_malformed_manifest(self) -> None:
@@ -359,7 +376,8 @@ class VerifyBackupTests(BackupTestCase):
                 )
         for change in (
             {"format": "jine"},
-            {"format_version": "1"},
+            {"format_version": "2"},
+            {"format_version": 1},
             {"created_at": "2026-01-01"},
             {"migrations": []},
             {"migrations": {"people": ["0001_initial"]}},
@@ -377,7 +395,7 @@ class VerifyBackupTests(BackupTestCase):
         self.assert_rejected(
             "backup_newer",
             lambda content: change_manifest(
-                content, lambda manifest: manifest.update(format_version=2)
+                content, lambda manifest: manifest.update(format_version=3)
             ),
         )
 

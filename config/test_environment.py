@@ -79,6 +79,7 @@ class ProductionSettingsTests(SimpleTestCase):
         )
         self.assertEqual(values["STATIC_ROOT"], BASE_DIR / "staticfiles")
         self.assertIsNone(values["BACKUP_TARGET_DIR"])
+        self.assertEqual(values["BACKUP_KEY_FILE"], DATA_DIR / "zaloha.klic")
         other = DATA_DIR / "jinam"
         values = load(
             STEMMA_DATABASE_PATH=str(other / "a.sqlite3"),
@@ -86,7 +87,9 @@ class ProductionSettingsTests(SimpleTestCase):
             STEMMA_STATIC_ROOT=str(other / "c"),
             STEMMA_BACKUP_DIR=str(other / "d"),
             STEMMA_BACKUP_WORK_DIR=str(other / "e"),
+            STEMMA_BACKUP_KEY_FILE=str(other / "f"),
         )
+        self.assertEqual(values["BACKUP_KEY_FILE"], other / "f")
         self.assertEqual(
             (
                 values["DATABASES"]["default"]["NAME"],

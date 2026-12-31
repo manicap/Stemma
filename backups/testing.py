@@ -4,11 +4,11 @@ import json
 import shutil
 import sqlite3
 import tempfile
-import zipfile
 from contextlib import closing
 from io import BytesIO
 from pathlib import Path
 
+import pyzipper
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import TestCase, override_settings
@@ -20,6 +20,7 @@ from materials.upload_services import AttachmentUploadInput, upload_attachment
 from people.models import Person
 
 from .common import MARKER_NAME, DataPaths
+from .keys import BackupKey, create_key
 
 PRIVATE_NAME = "tajna-zavet-babicky.png"
 
@@ -40,16 +41,40 @@ def tree(folder: Path) -> dict[str, bytes]:
     }
 
 
-def rewrite_zip(source: Path, destination: Path, change) -> Path:
-    """Přepiš archiv; ``change`` dostane slovník název → obsah."""
+def read_zip(source, key: BackupKey) -> dict[str, bytes]:
+    with pyzipper.AESZipFile(source) as archive:
+        archive.setpassword(key.password)
+        return {name: archive.read(name) for name in archive.namelist()}
 
-    with zipfile.ZipFile(source) as archive:
-        content = {name: archive.read(name) for name in archive.namelist()}
-    change(content)
-    with zipfile.ZipFile(destination, "w", zipfile.ZIP_STORED) as archive:
+
+def write_zip(
+    destination: Path,
+    content: dict[str, bytes],
+    key: BackupKey,
+    compression: int = pyzipper.ZIP_STORED,
+    **encryption,
+) -> Path:
+    with pyzipper.AESZipFile(
+        destination,
+        "w",
+        compression,
+        encryption=pyzipper.WZ_AES,
+        encryption_kwargs=encryption,
+    ) as archive:
+        archive.setpassword(key.password)
         for name, data in content.items():
             archive.writestr(name, data)
     return destination
+
+
+def rewrite_zip(
+    source: Path, destination: Path, change, key: BackupKey
+) -> Path:
+    """Přepiš archiv; ``change`` dostane slovník název → obsah."""
+
+    content = read_zip(source, key)
+    change(content)
+    return write_zip(destination, content, key)
 
 
 def change_manifest(content: dict[str, bytes], change) -> None:
@@ -77,10 +102,12 @@ class BackupTestCase(TestCase):
             PROTECTED_ATTACHMENTS_ROOT=self.paths.attachments,
             BACKUP_WORK_DIR=self.paths.work,
             BACKUP_TARGET_DIR=self.nas,
+            BACKUP_KEY_FILE=self.root / "data" / "zaloha.klic",
             APP_COMMIT="abc1234",
         )
         overrides.enable()
         self.addCleanup(overrides.disable)
+        self.key = create_key()
 
         self.owner = get_user_model().objects.create_user(username="babicka")
         self.person = Person.objects.create(

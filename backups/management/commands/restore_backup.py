@@ -3,6 +3,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from backups.common import BackupError
+from backups.keys import add_key_argument, requested_key
 from backups.restore import restore_backup
 
 
@@ -11,6 +12,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser) -> None:
         parser.add_argument("backup", type=Path)
+        add_key_argument(parser)
         parser.add_argument(
             "--replace-existing",
             action="store_true",
@@ -22,6 +24,7 @@ class Command(BaseCommand):
             result = restore_backup(
                 options["backup"],
                 replace_existing=options["replace_existing"],
+                key=requested_key(options),
             )
         except BackupError as error:
             raise CommandError(str(error)) from None

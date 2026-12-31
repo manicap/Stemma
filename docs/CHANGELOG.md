@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.54 – 31. 12. 2026
+
+- `06` 1.27 (body 262 a 263, mění bod 255), `13` 0.2, `02` 0.96, `04` 0.69,
+  `07` 0.90, `00_README` 0.99: zálohy jsou vždy šifrované (ZIP s WinZip
+  AES-256), správa klíče a obnova s opsaným klíčem,
+- nové závislosti `pyzipper` 0.4.0 a `pycryptodomex` 3.24.2,
+- bez modelu, migrace a nového oprávnění.
+
 ## Verze 1.53 – 31. 12. 2026
 
 - nový `13_NASAZENI_A_ZALOHY.md` 0.1; `02` 0.95, `04` 0.68, `06` 1.26 (body 260

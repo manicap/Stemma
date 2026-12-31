@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.98
+**Verze dokumentace:** 0.99
 **Stav:** příprava prvního nasazení dokončena, nasazení provede majitel
 **Datum revize:** 31. 12. 2026
 
@@ -62,6 +62,16 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
 
+## Stav verze 0.99
+
+Verze 0.99 šifruje každou zálohu (body 262 a 263 v dokumentu 06):
+
+- `create_backup_key` jednou vytvoří a vypíše klíč,
+- `check_backup_key` porovná opsaný klíč s uloženým,
+- `verify_backup` a `restore_backup` se s `--ask-key` zeptají na opsaný klíč.
+
+Do `requirements.txt` přibyly `pyzipper` a `pycryptodomex`.
+
 ## Stav verze 0.98
 
 Verze 0.98 přidává `Dockerfile`, `compose.yaml`, `.env.example`, skript
@@ -107,6 +117,7 @@ Viz body 250 až 253 v dokumentu 06.
 | `STEMMA_STATIC_ROOT` | výchozí `staticfiles` u kódu |
 | `STEMMA_BACKUP_DIR` | cílová složka záloh na NASu |
 | `STEMMA_BACKUP_WORK_DIR` | výchozí `zalohy-pracovni` v datové složce |
+| `STEMMA_BACKUP_KEY_FILE` | šifrovací klíč záloh, výchozí `zaloha.klic` v datové složce |
 | `STEMMA_COMMIT` | commit aplikace zapsaný do zálohy |
 | `STEMMA_HTTPS` | `1` za reverzní proxy s HTTPS, jinak `0` |
 

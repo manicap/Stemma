@@ -8,7 +8,7 @@ from backups.services import back_up
 
 
 class Command(BaseCommand):
-    help = "Vytvoří a ověří zálohu databáze a příloh ve složce se značkou."
+    help = "Vytvoří a ověří šifrovanou zálohu databáze a příloh ve složce se značkou."
 
     def add_arguments(self, parser) -> None:
         parser.add_argument(

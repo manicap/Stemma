@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.68
+**Verze:** 0.69
 **Stav:** pracovní návrh  
 **Datum revize:** 31. 12. 2026
 
@@ -72,7 +72,9 @@ Může:
 - spravovat omezený obsah.
 
 Zálohu role Správce provádět nesmí: obsahuje i soukromé přílohy a otisky hesel.
-Vytváří a stahuje ji jen superuser (bod 258 v dokumentu 06). Superuser není
+Vytváří a stahuje ji jen superuser (bod 258 v dokumentu 06). Záloha je vždy
+šifrovaná a klíč spravuje majitel na serveru, v aplikaci se neukazuje (body 262
+a 263). Superuser není
 čtvrtá role: je to účet majitele. Ten zakládá účty v `/admin/` podle
 dokumentu 13.
 

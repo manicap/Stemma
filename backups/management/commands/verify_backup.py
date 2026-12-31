@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from backups.archive import BACKUP_NAME_PATTERN, verify_backup
 from backups.common import BackupError
+from backups.keys import add_key_argument, requested_key
 from backups.services import save_state
 from backups.state import is_configured_target, record_nas_backup
 
@@ -14,11 +15,14 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser) -> None:
         parser.add_argument("backup", type=Path)
+        add_key_argument(parser)
 
     def handle(self, *args, **options) -> None:
         try:
             backup = verify_backup(
-                options["backup"], work=Path(settings.BACKUP_WORK_DIR)
+                options["backup"],
+                work=Path(settings.BACKUP_WORK_DIR),
+                key=requested_key(options),
             )
         except BackupError as error:
             raise CommandError(str(error)) from None

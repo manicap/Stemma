@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.26
+**Verze:** 1.27
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -662,8 +662,7 @@ Zálohy se samy nemažou, mazání je na majiteli.
 255. Obsah zálohy (prosinec 2026). Schváleno: jeden ZIP s konzistentní kopií
 databáze, všemi přílohami, které databáze eviduje, a soupisem (verze formátu,
 čas, commit aplikace, stav migrací, SHA-256 každého souboru). Tajný klíč ani
-`.env` v záloze nejsou. Záloha není šifrovaná, protože ztracené heslo by
-znamenalo ztracenou zálohu; přístup ke složce na NASu má mít jen majitel.
+`.env` v záloze nejsou. Původní rozhodnutí zálohu nešifrovat nahradil bod 262.
 Příloha ve stavu „Dostupný“ musí v záloze být; chybí-li na disku její soubor
 nebo nesouhlasí-li jeho otisk, záloha skončí chybou s číslem přílohy.
 
@@ -701,6 +700,21 @@ dokumentu 13; bod 145 jinak platí dál.
 soubory záloh leží mimo kontejner na místním disku Funboxu. Databáze nikdy
 neběží přímo z NASu. NAS připojuje hostitel a jeho výpadek nebrání běhu
 aplikace.
+
+262. Šifrování záloh (prosinec 2026). Schváleno: každá záloha je šifrovaná, na
+NAS, na místní disk i při stažení. Mění to bod 255. Důvod: přístupová práva
+cílového NASu data neochrání. Formát je ZIP bez komprese s WinZip AES-256
+(verze formátu 2), šifrovaná je každá položka včetně soupisu. Názvy položek
+a velikosti ZIP nešifruje; prozradí počet příloh a náhodné klíče souborů, ne
+názvy ani obsah. Nešifrovanou zálohu Stemma odmítne.
+
+263. Šifrovací klíč (prosinec 2026). Schváleno: klíč je náhodný, 256 bitů, a jeho
+zapsaný text je heslem ZIPu. Leží v datové složce v `zaloha.klic` s právy 0600
+(cestu mění `STEMMA_BACKUP_KEY_FILE`). `create_backup_key` ho jednou vypíše
+a existující nepřepíše, `check_backup_key` porovná opis. Majitel drží opis mimo
+Funbox i NAS; bez klíče nejde zálohu otevřít. Bez klíče se nezálohuje
+a `nasadit.sh` neaktualizuje. Ověření a obnova se na klíč zeptají
+s přepínačem `--ask-key`.
 
 ## 2. Otevřené otázky
 

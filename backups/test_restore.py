@@ -288,7 +288,7 @@ class RestoreTests(BackupTestCase):
             )
             json.loads(content["soupis.json"])
 
-        rewrite_zip(self.backup.path, changed, change)
+        rewrite_zip(self.backup.path, changed, change, self.key)
         self.backup = SimpleNamespace(path=changed)
         self.assert_fails("backup_damaged")
 

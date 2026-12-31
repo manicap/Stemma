@@ -1,7 +1,6 @@
 import json
 import logging
 import shutil
-import zipfile
 from datetime import timedelta
 from io import BytesIO, StringIO
 from pathlib import Path
@@ -16,7 +15,7 @@ from django.test import Client
 from .archive import create_backup, verify_backup
 from .common import MARKER_NAME, backup_lock
 from .state import STATE_NAME, get_reminder, read_state
-from .testing import PRIVATE_NAME, BackupTestCase
+from .testing import PRIVATE_NAME, BackupTestCase, read_zip
 
 PASSWORD = "Heslo-Majitele-481"
 INDEX = "/zalohy/"
@@ -218,11 +217,11 @@ class DownloadTests(BackupWebTestCase):
         content = b"".join(response.streaming_content)
         response.close()
         self.assertEqual(len(content), int(response["Content-Length"]))
-        with zipfile.ZipFile(BytesIO(content)) as archive:
-            self.assertIn(
-                self.contents[PRIVATE_NAME],
-                [archive.read(name) for name in archive.namelist()],
-            )
+        self.assertNotIn(self.contents[PRIVATE_NAME], content)
+        self.assertIn(
+            self.contents[PRIVATE_NAME],
+            read_zip(BytesIO(content), self.key).values(),
+        )
         self.assertEqual(self.temporary_files(), [])
         self.assertEqual(self.nas_files(), [])
 

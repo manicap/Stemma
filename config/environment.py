@@ -85,6 +85,11 @@ def load_production_settings(
             data_dir / "zalohy-pracovni",
         ),
         "BACKUP_TARGET_DIR": _path(environ, "STEMMA_BACKUP_DIR", None),
+        "BACKUP_KEY_FILE": _path(
+            environ,
+            "STEMMA_BACKUP_KEY_FILE",
+            data_dir / "zaloha.klic",
+        ),
         "APP_COMMIT": environ.get("STEMMA_COMMIT", "").strip(),
         "SESSION_COOKIE_SECURE": https,
         "CSRF_COOKIE_SECURE": https,
