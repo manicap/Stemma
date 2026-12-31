@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.53 – 31. 12. 2026
+
+- nový `13_NASAZENI_A_ZALOHY.md` 0.1; `02` 0.95, `04` 0.68, `06` 1.26 (body 260
+  a 261), `07` 0.89, `00_README` 0.98: soubory pro Docker, skript `nasadit.sh`
+  a návod k nasazení, zálohám a obnově,
+- bez modelu, migrace a nového oprávnění.
+
 ## Verze 1.52 – 31. 12. 2026
 
 - `02` 0.94, `04` 0.67, `06` 1.25 (body 258 a 259), `07` 0.88, `10` 0.47,

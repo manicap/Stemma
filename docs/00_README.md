@@ -1,7 +1,7 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.97
-**Stav:** zápis, archiv a Koš bydlišť a vazeb na hrob a sekce Místa implementovány
+**Verze dokumentace:** 0.98
+**Stav:** příprava prvního nasazení dokončena, nasazení provede majitel
 **Datum revize:** 31. 12. 2026
 
 ## Účel balíčku
@@ -27,7 +27,8 @@ GitHub; tento dokument zůstává detailním indexem a zdrojem projektového sta
 10. `10_UI_UX_NAVRH.md`
 11. `11_DATABAZOVY_NAVRH.md`
 12. `12_ARCHITEKTONICKA_ROZHODNUTI.md`
-13. `CHANGELOG.md`
+13. `13_NASAZENI_A_ZALOHY.md`
+14. `CHANGELOG.md`
 
 Přehledové výstupy:
 
@@ -60,6 +61,12 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.98
+
+Verze 0.98 přidává `Dockerfile`, `compose.yaml`, `.env.example`, skript
+`nasadit.sh` a návod `13_NASAZENI_A_ZALOHY.md` (body 260 a 261 v dokumentu 06).
+V Dockeru soubory zatím spuštěné nebyly.
 
 ## Stav verze 0.97
 
@@ -1359,6 +1366,8 @@ Materials UI.
 
 ## Aktuální fáze projektu
 
+- Připraveno je první nasazení do domácí sítě včetně záloh a obnovy. Provede ho
+  majitel podle `13_NASAZENI_A_ZALOHY.md`; do té doby aplikace v produkci neběží.
 - Návrh UI/UX je uzavřen jako schválený pracovní základ.
 - Databázový a technický návrh je dokončen jako schválený pracovní základ.
 - M0, M1 a M2 jsou na uzavřeném `agent/rc-0.1` skutečně dokončené; `feature/mvp`
@@ -1378,8 +1387,7 @@ Materials UI.
   blockeru. Historický post-RC baseline před zahájením RC 0.2 byl 1 514/1 514.
 - Kompletní uživatelský vertikální průchod má vedle základního UI osoby doména
   Health. Vztahy, životní události, bydliště a vazby na hrob mají zápis, archiv
-  a Koš; chybí ostatní typy vztahů, správa účastníků událostí, typy sňatek,
-  rozvod, stěhování a jiná a Materials UI těchto domén. Materials poskytují
+  a Koš, události i správu účastníků; chybí Materials UI těchto domén. Materials poskytují
   metadata, explicitní vazby, chráněný upload/storage, granty a backendové
   kontextově autorizované doručení; karta osoby navíc umí bezpečný seznam a
   oprávněný upload nové přílohy přímo k osobě, nikoli obecnou správu Materials.

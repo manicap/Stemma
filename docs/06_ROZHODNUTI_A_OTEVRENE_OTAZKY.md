@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.25
+**Verze:** 1.26
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -692,13 +692,25 @@ Upozornění se zvýrazní, když záloha na NAS chybí nebo je starší než 14
 Údaj se bere ze souboru se stavem v datové složce, ne z NASu. Zálohu smazanou
 z NASu stav zapomene při otevření stránky Zálohy.
 
+260. Místo provozu (prosinec 2026). Schváleno: Stemma poběží na Funboxu
+(Kubuntu, Docker Compose) jen v domácí síti. Vystavení do internetu schváleno
+není. Schválena je příprava nasazení, samotné nasazení provede majitel podle
+dokumentu 13; bod 145 jinak platí dál.
+
+261. Umístění dat (prosinec 2026). Schváleno: databáze, přílohy a pracovní
+soubory záloh leží mimo kontejner na místním disku Funboxu. Databáze nikdy
+neběží přímo z NASu. NAS připojuje hostitel a jeho výpadek nebrání běhu
+aplikace.
+
 ## 2. Otevřené otázky
 
 ### Rozpracované řezy
 
 Žádná otevřená otázka. Propojení pohřbu s hrobem uzavírá bod 233.
 
-### Deploy checklist (Koš)
+### Kontrola před nasazením
+
+Postup popisuje `13_NASAZENI_A_ZALOHY.md`.
 
 - V produkci nesmí existovat demo účty (`bootstrap_demo_accounts`) ani
   demo data.
@@ -711,8 +723,6 @@ z NASu stav zapomene při otevření stránky Zálohy.
 
 ### Implementace a provoz
 
-- Kde budou fyzicky ukládány fotografie a dokumenty v prvním nasazení?
-- Kde bude aplikace nasazena?
 - Jak dlouho se bude uchovávat auditní historie?
 - Bude podporován offline režim?
 
@@ -729,6 +739,7 @@ z NASu stav zapomene při otevření stránky Zálohy.
 
 - Podporovaným základem jsou Python 3.14 a Django 5.2 LTS; M0 byl ověřen na Pythonu 3.14.6 a Django 5.2.16.
 
+- Aplikace, databáze i přílohy budou na Funboxu v domácí síti (body 260 a 261).
 - Zálohování a obnova databáze i příloh jsou určeny (body 254 až 257); jednotlivé verze příloh se neuchovávají.
 - První nasazení používá přihlášení jménem a heslem; heslo si uživatel mění sám (bod 253).
 - Zdravotní záznam je samostatná entita.

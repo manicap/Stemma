@@ -1,7 +1,7 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.88
+**Verze:** 0.89
 **Stav:** zápis, archiv a Koš všech nabízených vztahů a událostí, bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 31. 12. 2026
 
@@ -809,7 +809,9 @@ přestože její UI základ je skutečně používán.
 
 **Příprava provozu:** produkční režim, kontrola běhu a změna vlastního hesla
 jsou hotové (body 250 až 253 v dokumentu 06), stejně jako záloha a obnova
-z příkazové řádky a stránka Zálohy (body 254 až 259).
+z příkazové řádky a stránka Zálohy (body 254 až 259)
+a soubory pro Docker s návodem (dokument 13). Zbývá samotné nasazení, které
+provede majitel, a zkouška obnovy na Funboxu.
 
 ## Fáze 7 – Testování v rodině
 

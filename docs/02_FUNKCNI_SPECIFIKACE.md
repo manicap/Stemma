@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.94
+**Verze:** 0.95
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 31. 12. 2026
 
@@ -105,7 +105,7 @@ v nastavené složce, **Stáhnout zálohu do počítače** po zadání hesla ode
 dočasnou zálohu a její kopii na serveru smaže. Stránka ukazuje zálohy na NASu
 s velikostí a stavem ověření, volné místo, SHA-256 posledního odeslaného souboru
 a důvod posledního neúspěchu. Obnova je jen v příkazové řádce (body 254 až 259
-v dokumentu 06).
+v dokumentu 06). Postup popisuje dokument 13.
 
 ## 2. Seznam osob
 

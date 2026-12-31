@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.67
+**Verze:** 0.68
 **Stav:** pracovní návrh  
 **Datum revize:** 31. 12. 2026
 
@@ -72,7 +72,9 @@ Může:
 - spravovat omezený obsah.
 
 Zálohu role Správce provádět nesmí: obsahuje i soukromé přílohy a otisky hesel.
-Vytváří a stahuje ji jen superuser (bod 258 v dokumentu 06).
+Vytváří a stahuje ji jen superuser (bod 258 v dokumentu 06). Superuser není
+čtvrtá role: je to účet majitele. Ten zakládá účty v `/admin/` podle
+dokumentu 13.
 
 Administrátorský bod „export“ označuje širší správní a hromadné
 exporty. Implementovaný PDF/A4 profil jedné osoby je read-only projekce bez

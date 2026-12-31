@@ -1,0 +1,55 @@
+name: stemma
+
+services:
+  stemma:
+    image: stemma:latest
+    build:
+      context: .
+      args:
+        STEMMA_COMMIT: ${STEMMA_COMMIT:-}
+    user: "${STEMMA_UID:?Chybí STEMMA_UID v .env}:${STEMMA_GID:?Chybí STEMMA_GID v .env}"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      STEMMA_ENV: production
+      STEMMA_SECRET_KEY: ${STEMMA_SECRET_KEY:?Chybí STEMMA_SECRET_KEY v .env}
+      STEMMA_ALLOWED_HOSTS: ${STEMMA_ALLOWED_HOSTS:?Chybí STEMMA_ALLOWED_HOSTS v .env}
+      STEMMA_HTTPS: ${STEMMA_HTTPS:-0}
+      STEMMA_DATA_DIR: /data
+      STEMMA_BACKUP_DIR: /nas/${STEMMA_NAS_SUBDIR:-zalohy}
+    ports:
+      - "${STEMMA_BIND:-0.0.0.0}:${STEMMA_PORT:-8095}:8000"
+    volumes:
+      - type: bind
+        source: ${STEMMA_HOST_DATA_DIR:?Chybí STEMMA_HOST_DATA_DIR v .env}
+        target: /data
+        bind:
+          create_host_path: false
+      # Nadřazená složka místního disku. NAS je připojený až v její podsložce,
+      # rslave ho do kontejneru promítne i po startu.
+      - type: bind
+        source: ${STEMMA_HOST_NAS_PARENT:?Chybí STEMMA_HOST_NAS_PARENT v .env}
+        target: /nas
+        bind:
+          create_host_path: false
+          propagation: rslave
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen('http://127.0.0.1:8000/stav/', timeout=5)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
