@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.48 – 31. 12. 2026
+
+- `02` 0.92, `03` 0.70, `07` 0.85, `10` 0.45, `00_README` 0.94: stav rodinných
+  událostí a vazeb srovnaný se skutečností,
+- `seed_demo_data` doplňuje sňatek se svědkem, křest s kmotrem, rozvedenou
+  dvojici a ruční sourozeneckou vazbu, vše s autorem demo Editor,
+- bez modelu a migrace.
+
 ## Verze 1.47 – 31. 12. 2026
 
 - `02` 0.91, `04` 0.65, `06` 1.22 (body 247 až 249), `10` 0.44, `00_README`

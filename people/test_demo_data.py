@@ -27,6 +27,7 @@ from places.models import GraveSite, PersonGraveSite, Place, Residence
 
 from . import services
 from .models import Person, PersonCategory, Relationship
+from .selectors import get_visible_relationship_overview
 from .services import archive_relationship, purge_relationship, trash_relationship
 from .services import BasicPersonInput, PersonInput, create_person
 
@@ -143,10 +144,10 @@ class SeedDemoDataCommandTests(TestCase):
     def test_command_creates_synthetic_visibility_examples(self) -> None:
         output = self.run_command()
 
-        self.assertIn("osoby nové 5", output)
-        self.assertIn("události nové 3", output)
+        self.assertIn("osoby nové 6", output)
+        self.assertIn("události nové 7", output)
         self.assertIn("health ukázky nové 1", output)
-        self.assertEqual(Person.objects.count(), 5)
+        self.assertEqual(Person.objects.count(), 6)
         self.assertEqual(
             set(Person.objects.values_list("access_level", flat=True)),
             {
@@ -155,8 +156,8 @@ class SeedDemoDataCommandTests(TestCase):
                 AccessLevel.RESTRICTED,
             },
         )
-        self.assertEqual(Event.objects.count(), 3)
-        self.assertEqual(EventParticipant.objects.count(), 3)
+        self.assertEqual(Event.objects.count(), 7)
+        self.assertEqual(EventParticipant.objects.count(), 12)
         self.assertEqual(HealthRecord.objects.count(), 1)
         self.assertEqual(Attachment.objects.count(), 1)
         self.assertEqual(Source.objects.count(), 1)
@@ -188,6 +189,11 @@ class SeedDemoDataCommandTests(TestCase):
             {
                 ("birth", "born_person"),
                 ("death", "deceased_person"),
+                ("marriage", "spouse"),
+                ("marriage", "witness"),
+                ("divorce", "spouse"),
+                ("baptism", "baptized_person"),
+                ("baptism", "godparent"),
             },
         )
 
@@ -211,13 +217,13 @@ class SeedDemoDataCommandTests(TestCase):
         output = self.run_command()
 
         self.assertIn("osoby nové 0", output)
-        self.assertIn("osoby existující 5", output)
+        self.assertIn("osoby existující 6", output)
         self.assertIn("události nové 0", output)
-        self.assertIn("události existující 3", output)
+        self.assertIn("události existující 7", output)
         self.assertIn("health ukázky nové 0", output)
         self.assertIn("health ukázky existující 1", output)
-        self.assertEqual(Person.objects.count(), 5)
-        self.assertEqual(Event.objects.count(), 3)
+        self.assertEqual(Person.objects.count(), 6)
+        self.assertEqual(Event.objects.count(), 7)
         self.assertEqual(HealthRecord.objects.count(), 1)
         self.assertEqual(HealthRecordAttachment.objects.count(), 1)
         self.assertEqual(HealthRecordSource.objects.count(), 1)
@@ -264,7 +270,7 @@ class SeedDemoDataCommandTests(TestCase):
             "stemma-demo:derived:younger",
         )
         self.assertEqual(
-            Event.objects.filter(created_by=self.editor).count(), 2
+            Event.objects.filter(created_by=self.editor).count(), 6
         )
 
     def test_command_requires_demo_editor_account(self) -> None:
@@ -281,7 +287,8 @@ class SeedDemoDataCommandTests(TestCase):
             person.notes = f"Starý popis. [stemma-demo:{key}]"
             person.biography = ""
             person.save(update_fields=("notes", "biography"))
-        Event.objects.update(
+        # Starší seed znal jen narození a úmrtí.
+        Event.objects.filter(event_type__code__in=("birth", "death")).update(
             title="[stemma-demo-event:x]", created_by=None
         )
         HealthRecord.objects.update(note="[stemma-demo-health:checkup]")
@@ -291,8 +298,8 @@ class SeedDemoDataCommandTests(TestCase):
         self.assertIn("osoby nové 0", output)
         self.assertIn("události nové 0", output)
         self.assertIn("health ukázky nové 0", output)
-        self.assertEqual(Person.objects.count(), 5)
-        self.assertEqual(Event.objects.count(), 3)
+        self.assertEqual(Person.objects.count(), 6)
+        self.assertEqual(Event.objects.count(), 7)
         self.assertEqual(HealthRecord.objects.count(), 1)
         for person in Person.objects.all():
             self.assertTrue(person.biography.startswith("stemma-demo:"))
@@ -302,7 +309,7 @@ class SeedDemoDataCommandTests(TestCase):
             Person.objects.get(biography="stemma-demo:derived:older").notes,
             "Starý popis.",
         )
-        self.assertEqual(Event.objects.filter(title="").count(), 3)
+        self.assertEqual(Event.objects.filter(title="").count(), 7)
         self.assertEqual(
             Event.objects.filter(created_by__isnull=True).count(), 1
         )
@@ -314,13 +321,13 @@ class SeedDemoDataCommandTests(TestCase):
     def test_seed_creates_demo_relationships_with_editor_author(self) -> None:
         output = self.run_command()
 
-        self.assertIn("vazby nové 3", output)
+        self.assertIn("vazby nové 4", output)
         older, younger, anna = (
             self.demo("derived:older"),
             self.demo("derived:younger"),
             self.demo("public"),
         )
-        self.assertEqual(Relationship.objects.count(), 3)
+        self.assertEqual(Relationship.objects.count(), 4)
         self.assertTrue(
             Relationship.objects.filter(
                 relationship_type__code="biological_parent",
@@ -344,12 +351,50 @@ class SeedDemoDataCommandTests(TestCase):
         )
         again = self.run_command()
         self.assertIn("vazby nové 0", again)
-        self.assertIn("vazby existující 3", again)
-        self.assertEqual(Relationship.objects.count(), 3)
+        self.assertIn("vazby existující 4", again)
+        self.assertEqual(Relationship.objects.count(), 4)
+
+    def test_seed_family_events_show_on_relationship_cards(self) -> None:
+        self.run_command()
+        root = get_user_model().objects.create_superuser(username="root")
+        labels = {
+            (item.person.biography, reason.label)
+            for item in get_visible_relationship_overview(
+                person=self.demo("authenticated"), actor=root
+            )
+            for reason in item.reasons
+        }
+        self.assertEqual(
+            labels,
+            {
+                ("stemma-demo:former-spouse", "bývalá manželka"),
+                ("stemma-demo:derived:younger", "kmotřenec"),
+                ("stemma-demo:public", "sestra"),
+            },
+        )
+        # Anonym vidí veřejné manžele, ale ne svědka s vyšším přístupem.
+        anna = self.demo("public")
+        card = self.client.get(
+            reverse("people:relationships", args=(anna.pk,))
+        ).content.decode()
+        self.assertIn("Sňatek 1948", card)
+        self.assertNotIn("Jan", card)
+        self.assertFalse(
+            Relationship.objects.exclude(created_by=self.editor).exists()
+        )
+
+    def test_seed_leaves_removed_family_events_alone(self) -> None:
+        self.run_command()
+        marriages = Event.objects.filter(event_type__code="marriage")
+        archive_event(event=marriages[0], archived_by=self.editor)
+        trash_event(event=marriages[1], deleted_by=self.editor)
+
+        self.assertIn("události nové 0", self.run_command())
+        self.assertEqual(marriages.count(), 2)
 
     def test_seed_leaves_archived_and_trashed_relationships_alone(self) -> None:
         self.run_command()
-        archived, trashed, purged = Relationship.objects.order_by("pk")
+        archived, trashed, purged = Relationship.objects.order_by("pk")[:3]
         archive_relationship(relationship=archived, archived_by=self.editor)
         trash_relationship(relationship=trashed, deleted_by=self.editor)
         purge_target = purged
@@ -357,7 +402,7 @@ class SeedDemoDataCommandTests(TestCase):
 
         self.run_command()
 
-        self.assertEqual(Relationship.objects.count(), 3)
+        self.assertEqual(Relationship.objects.count(), 4)
         archived.refresh_from_db()
         trashed.refresh_from_db()
         self.assertIsNotNone(archived.archived_at)
@@ -368,11 +413,11 @@ class SeedDemoDataCommandTests(TestCase):
         output = self.run_command()
 
         self.assertIn("vazby nové 1", output)
-        self.assertEqual(Relationship.objects.count(), 3)
+        self.assertEqual(Relationship.objects.count(), 4)
 
     def test_seed_leaves_archived_and_trashed_events_alone(self) -> None:
         self.run_command()
-        archived, trashed, purged = Event.objects.order_by("pk")
+        archived, trashed, purged = Event.objects.order_by("pk")[:3]
         archive_event(event=archived, archived_by=self.editor)
         trash_event(event=trashed, deleted_by=self.editor)
         trash_event(event=purged, deleted_by=self.editor)
@@ -380,7 +425,7 @@ class SeedDemoDataCommandTests(TestCase):
         output = self.run_command()
 
         self.assertIn("události nové 0", output)
-        self.assertEqual(Event.objects.count(), 3)
+        self.assertEqual(Event.objects.count(), 7)
         trashed.refresh_from_db()
         self.assertIsNotNone(trashed.deleted_at)
 
@@ -388,7 +433,7 @@ class SeedDemoDataCommandTests(TestCase):
         output = self.run_command()
 
         self.assertIn("události nové 1", output)
-        self.assertEqual(Event.objects.count(), 3)
+        self.assertEqual(Event.objects.count(), 7)
 
     def assert_demo_place_counts(self) -> None:
         for model, count in (
@@ -458,10 +503,10 @@ class SeedDemoDataCommandTests(TestCase):
 
         output = self.run_command()
 
-        self.assertIn("osoby nové 4", output)
+        self.assertIn("osoby nové 5", output)
         self.assertIn("osoby existující 1", output)
-        self.assertEqual(Person.objects.count(), 5)
-        self.assertEqual(Event.objects.count(), 3)
+        self.assertEqual(Person.objects.count(), 6)
+        self.assertEqual(Event.objects.count(), 7)
 
     def test_command_rolls_back_the_batch_when_later_creation_fails(
         self,
@@ -488,8 +533,8 @@ class SeedDemoDataCommandTests(TestCase):
     def test_dry_run_describes_plan_without_writes(self) -> None:
         output = self.run_command("--dry-run")
 
-        self.assertIn("Plán: osoby nové 5", output)
-        self.assertIn("události nové 3", output)
+        self.assertIn("Plán: osoby nové 6", output)
+        self.assertIn("události nové 7", output)
         self.assertIn("health ukázky nové 1", output)
         self.assertFalse(Person.objects.exists())
         self.assertFalse(Event.objects.exists())

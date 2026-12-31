@@ -1,9 +1,9 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.84
-**Stav:** zápis, archiv a Koš vztahů, událostí, bydlišť a vazeb na hrob a sekce Místa implementovány
-**Datum revize:** 30. 12. 2026
+**Verze:** 0.85
+**Stav:** zápis, archiv a Koš všech nabízených vztahů a událostí, bydlišť a vazeb na hrob a sekce Místa implementovány
+**Datum revize:** 31. 12. 2026
 
 ## Fáze 1 – Konsolidace návrhu ✅
 
@@ -601,9 +601,10 @@ vyhledávání, úzké vytvoření a úpravu narození a úmrtí a úzký zápis
 rodič, dítě a partner, read-only detail události a zápis dalších životních
 událostí (křest, pohřeb, vzdělání, absolvování, vojenská služba, zaměstnání).
 Pozdější řezy doplnily archiv a osobní Koš událostí a vztahů, adoptivní,
-nevlastní a pěstounské rodiče a poručenství. Typy událostí marriage, divorce,
-relocation a other, participant management a ostatní typy vztahů (manželství,
-sourozenectví, kmotrovství, přátelství, jiná vazba) zatím nevznikly.
+nevlastní a pěstounské rodiče a poručenství. Prosincové řezy 2026
+přidaly sňatek, rozvod a jinou událost, správu účastníků, manželství a
+kmotrovství odvozené z událostí, sourozenecké vazby, rodinné přátelství a jinou
+vazbu (body 236 až 249 v dokumentu 06). Stěhování se nenabízí.
 
 Tento milestone sám nepovoluje další Relationship, Residence, GraveSite ani
 PersonGraveSite write/lifecycle UI, obecný Event detail nebo obecné Event a
@@ -715,14 +716,15 @@ událostí nejsou součástí řezu.
 - základ person-centric záložek, responzivní shell a světlý i tmavý motiv,
 - formuláře a uživatelské průchody vytvoření a editace osoby a kompletní Health
   vertikály,
-- karta Vztahy ve full-page i HTMX režimu se zápisem rodičů a dětí (čtyři
-  typy), partnerů a poručenství,
+- karta Vztahy ve full-page i HTMX režimu se zápisem rodičů, dětí,
+  partnerů, poručenství, sourozenců, přátel a jiných vazeb a s manželstvím a
+  kmotrovstvím odvozeným z událostí,
 - karta Bydliště ve full-page i HTMX režimu se zápisem, archivem a Košem,
 - karta Hrobová místa ve full-page i HTMX režimu se zápisem, archivem a Košem
   vazeb a úpravou společného hrobu,
 - karta Události ve full-page i HTMX režimu s úzkým vytvořením a úpravou
-  narození a úmrtí, dalších životních událostí, read-only detail události
-  s viditelnými účastníky a archivace s obnovou událostí osoby (samostatný
+  narození a úmrtí, dalších životních událostí, sňatku a rozvodu, detail
+  události se správou účastníků a archivace s obnovou událostí osoby (samostatný
   Archiv), karta Vztahy s archivací a obnovou těchto vazeb
   a osobní Koš smazaných událostí, vazeb osob, bydlišť, vazeb na hrob a
   zdravotních záznamů s obnovou, trvalým smazáním a
@@ -736,8 +738,7 @@ událostí nejsou součástí řezu.
 **Plánováno:**
 
 - připojování již existujících příloh, editace, lifecycle a management grantů,
-- správa účastníků událostí, formuláře zbývajících typů (sňatek, rozvod,
-  stěhování, jiná) a další uživatelské průchody Materials.
+- další uživatelské průchody Materials.
 
 Fáze proto není prohlášena za kompletní v celém původně zamýšleném rozsahu,
 přestože její UI základ je skutečně používán.
@@ -752,11 +753,11 @@ přestože její UI základ je skutečně používán.
   filtrem existující kategorie a šesti stabilními volbami řazení včetně
   viditelného odvozeného narození,
 - bezpečná prezentace narození, úmrtí, věku a životního stavu z událostí,
-- karta Vztahy se zápisem rodičů a dětí (čtyři typy), partnerů a poručenství,
-  s archivem a Košem,
+- karta Vztahy se zápisem všech nabízených vazeb, s odvozeným manželstvím a
+  kmotrovstvím, s archivem a Košem,
 - karta Události se zápisem životních událostí osoby (narození, úmrtí, křest,
-  pohřeb, vzdělání, absolvování, vojenská služba, zaměstnání), s detailem,
-  archivem a Košem,
+  pohřeb, vzdělání, absolvování, vojenská služba, zaměstnání, sňatek,
+  rozvod, jiná událost), s detailem, správou účastníků, archivem a Košem,
 - sekce Místa se zápisem, hierarchií a archivem,
 - karta Bydliště se zápisem, archivem a Košem,
 - karta Hrobová místa se zápisem vazeb i společného hrobu, s archivem a Košem
@@ -764,10 +765,7 @@ přestože její UI základ je skutečně používán.
 
 **Částečně dokončeno:**
 
-- vztahy nemají zápis ostatních typů (sňatek, sourozenectví, kmotrovství aj.)
-  ani Materials UI,
-- události nemají správu účastníků, zápis typů sňatek, rozvod, stěhování a jiná
-  ani Materials UI,
+- vztahy a události nemají Materials UI,
 - bydliště a hrobová místa nemají Materials UI; hrobové místo nemá samostatný
   detail,
 - fotografie mají metadata, explicitní přílohovou infrastrukturu a backendové
@@ -805,7 +803,6 @@ přestože její UI základ je skutečně používán.
 **Plánováno nebo odloženo:**
 
 - produktové Materials UI a lifecycle orchestrace příloh,
-- správa účastníků a zápis zbývajících typů událostí,
 - správa a lifecycle UI dokumentů a zdrojů,
 - rodokmen, časová osa, záloha a další produktové exportní formáty,
 - auditní historie a její UI.

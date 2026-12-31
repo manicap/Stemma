@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.44
+**Verze:** 0.45
 **Stav:** schválený pracovní základ  
 **Datum revize:** 31. 12. 2026
 
@@ -626,7 +626,7 @@ odvozovat) a na kartě odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
 typ, název, datum, místo, důvod a datum archivace a akci **Obnovit**
 (potvrzovací stránka; obnova se odmítne, pokud osoba už má aktivní událost
 téhož typu „jednou na osobu“). Archivovaná událost nemá detail ani úpravu.
-Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace vztahů, soft-delete a Koš, hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího.
+Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího.
 
 ## 13. Karta Bydliště
 

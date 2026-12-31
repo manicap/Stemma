@@ -1,7 +1,7 @@
 # Návrh datového modelu
 
 **Dokument:** 03  
-**Verze:** 0.69
+**Verze:** 0.70
 **Stav:** koncept  
 **Datum revize:** 31. 12. 2026
 
@@ -232,6 +232,10 @@ Systémový katalog obsahuje kódy `biological_parent`, `adoptive_parent`,
 `family_friend` a `other`. Pouze biologické sourozenectví `sibling` je
 v této etapě označeno jako odvoditelné. Samotný algoritmus odvození ani
 konkrétní model `Relationship` nejsou součástí M2.5a.
+
+K zápisu se nenabízejí `spouse` a `godparent`: manželství a kmotrovství se
+odvozují z událostí (kapitola 5.7). Už uložené vazby těchto typů zůstávají
+platné a zobrazují se.
 
 ### 5.1 Konkrétní vazba
 

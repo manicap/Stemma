@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.91
+**Verze:** 0.92
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 31. 12. 2026
 
@@ -15,10 +15,12 @@ uživatelsky dostupný.
 filtrování, řazení a detail osob,
 omezená editace osoby, session autentizace a role, odvozené údaje osoby,
 karta Vztahy s vytvořením, úpravou, archivací a Košem vazeb rodičů (všechny
-čtyři typy), dětí, partnerů a poručenství,
+čtyři typy), dětí, partnerů, poručenství, sourozenců, rodinného přátelství a
+jiné vazby a s manželstvím a kmotrovstvím odvozeným z událostí,
 sekce Místa se zápisem a archivem, karty Bydliště a Hrobová místa se zápisem,
 archivem a Košem, karta Události se zápisem životních událostí (narození, úmrtí,
-křest, pohřeb, vzdělání, absolvování, vojenská služba, zaměstnání), detailem,
+křest, pohřeb, vzdělání, absolvování, vojenská služba, zaměstnání, sňatek, rozvod,
+jiná událost), detailem, správou vedlejších účastníků,
 archivem a Košem, actor-aware PDF/A4
 export osoby, read-only karta Materiály osoby a kompletní Health vertikála
 včetně archivu a Koše. Webové
@@ -346,7 +348,7 @@ novou; obnova je odmítnuta, pokud osoba už má aktivní událost téhož typu
 podle času archivace sestupně, s důvodem a datem archivace bez jména
 archivujícího. Potvrzení archivace a obnovy:
 `/osoby/<id>/udalosti/<event_id>/archivovat/` a
-`/osoby/<id>/udalosti/archiv/<event_id>/obnovit/`. Nezahrnuto: archivace vztahů, soft-delete a Koš, samostatná souhrnná stránka Archiv, hromadné operace a zobrazení autora archivace. Dříve platilo, že archivované narození nebo úmrtí duplicitu stále blokuje; toto pravidlo se mění.
+`/osoby/<id>/udalosti/archiv/<event_id>/obnovit/`. Nezahrnuto: samostatná souhrnná stránka Archiv, hromadné operace a zobrazení autora archivace. Dříve platilo, že archivované narození nebo úmrtí duplicitu stále blokuje; toto pravidlo se mění.
 
 Dále nezahrnuto (zápis událostí): ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího.
 
@@ -655,7 +657,7 @@ vytvořila cyklus v rodičovských vazbách; nejdřív archivujte konfliktní va
 protistrana musí být viditelná, řazení podle času archivace sestupně, zobrazuje
 důvod a datum archivace bez jména archivujícího. Potvrzení:
 `/osoby/<id>/vztahy/<relationship_id>/archivovat/` a
-`/osoby/<id>/vztahy/archiv/<relationship_id>/obnovit/`. Nezahrnuto: soft-delete a Koš (vazeb i událostí), ostatní typy vztahů, samostatná souhrnná stránka Archiv a hromadné operace.
+`/osoby/<id>/vztahy/archiv/<relationship_id>/obnovit/`. Nezahrnuto: samostatná souhrnná stránka Archiv a hromadné operace.
 
 **Smazání a osobní Koš událostí a vazeb.** Smazání je nezávislé na archivaci
 a lze ho provést u aktivní i archivované události či vazby (`trash_event`,

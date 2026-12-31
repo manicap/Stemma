@@ -104,6 +104,17 @@ class _DemoLifeEvent:
     authorless: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class _DemoFamilyEvent:
+    """Demo událost více osob; dohledává se přes typ a hlavní osoby."""
+
+    event_type_code: str
+    year: int
+    # (osoba, role); první ``principal_count`` osob je hlavních.
+    participants: tuple[tuple[str, str], ...]
+    principal_count: int = 1
+
+
 _DEMO_EDITOR_USERNAME = "stemma-demo-editor"
 _DEMO_PEOPLE = (
     _DemoPerson(
@@ -146,6 +157,14 @@ _DEMO_PEOPLE = (
         access_level=AccessLevel.PUBLIC,
         description="Ukázková osoba pro test jmenovců (mladší).",
     ),
+    _DemoPerson(
+        key="former-spouse",
+        first_name="Marie",
+        last_name="Novotná",
+        gender=Gender.FEMALE,
+        access_level=AccessLevel.PUBLIC,
+        description="Ukázka bývalého manželství.",
+    ),
 )
 _DEMO_LIFE_EVENTS = (
     _DemoLifeEvent(
@@ -168,11 +187,44 @@ _DEMO_LIFE_EVENTS = (
         authorless=True,
     ),
 )
+_DEMO_FAMILY_EVENTS = (
+    _DemoFamilyEvent(
+        "marriage",
+        1948,
+        (
+            ("derived:older", "spouse"),
+            ("public", "spouse"),
+            ("authenticated", "witness"),
+        ),
+        principal_count=2,
+    ),
+    _DemoFamilyEvent(
+        "baptism",
+        1950,
+        (
+            ("derived:younger", "baptized_person"),
+            ("authenticated", "godparent"),
+        ),
+    ),
+    _DemoFamilyEvent(
+        "marriage",
+        1955,
+        (("authenticated", "spouse"), ("former-spouse", "spouse")),
+        principal_count=2,
+    ),
+    _DemoFamilyEvent(
+        "divorce",
+        1965,
+        (("authenticated", "spouse"), ("former-spouse", "spouse")),
+        principal_count=2,
+    ),
+)
 # (typ vazby, person_a, person_b); u rodičovské vazby je person_a rodič.
 _DEMO_RELATIONSHIPS = (
     ("biological_parent", "derived:older", "derived:younger"),
     ("biological_parent", "public", "derived:younger"),
     ("partner", "derived:older", "public"),
+    ("sibling", "public", "authenticated"),
 )
 # (název, typ, nadřazené místo); nadřazené místo je v seznamu vždy dřív.
 _DEMO_PLACES = (
@@ -245,11 +297,70 @@ def _find_demo_relationship(
     """Dohledá vazbu včetně archivovaných a smazaných (v koši)."""
 
     query = Q(person_a=person_a, person_b=person_b)
-    if relationship_type.code == "partner":
+    if relationship_type.is_symmetric:
         query |= Q(person_a=person_b, person_b=person_a)
     return Relationship.objects.filter(
         query, relationship_type=relationship_type
     ).first()
+
+
+def _seed_demo_family_events(
+    *, people: dict, editor, dry_run: bool
+) -> list[int]:
+    """Doplň sňatky, rozvod a křest; vrať [nové, existující].
+
+    Událost se dohledá i v archivu a v koši a seed ji nechá být.
+    """
+
+    codes = {item.event_type_code for item in _DEMO_FAMILY_EVENTS}
+    role_codes = {
+        code for item in _DEMO_FAMILY_EVENTS for _key, code in item.participants
+    }
+    event_types = {
+        item.code: item for item in EventType.objects.filter(code__in=codes)
+    }
+    roles = {
+        item.code: item
+        for item in ParticipantRole.objects.filter(code__in=role_codes)
+    }
+    if set(event_types) != codes or set(roles) != role_codes:
+        raise CommandError(
+            "Chybí systémové typy nebo role událostí. "
+            "Nejdříve spusťte migrace."
+        )
+    if dry_run:
+        return [len(_DEMO_FAMILY_EVENTS), 0]
+
+    counts = [0, 0]
+    for item in _DEMO_FAMILY_EVENTS:
+        existing = Event.objects.filter(
+            event_type=event_types[item.event_type_code]
+        )
+        for key, role_code in item.participants[: item.principal_count]:
+            existing = existing.filter(
+                participants__person=people[key],
+                participants__role=roles[role_code],
+            )
+        if existing.exists():
+            counts[1] += 1
+            continue
+        create_event(
+            data=EventInput(
+                event_type=event_types[item.event_type_code],
+                date_precision=DatePrecision.YEAR,
+                start_year=item.year,
+                access_level=AccessLevel.PUBLIC,
+                verification_status=VerificationStatus.UNCONFIRMED,
+            ),
+            participants=tuple(
+                EventParticipantInput(person=people[key], role=roles[role_code])
+                for key, role_code in item.participants
+            ),
+            require_complete=True,
+            created_by=editor,
+        )
+        counts[0] += 1
+    return counts
 
 
 def _find_demo_health_record(person: Person) -> HealthRecord | None:
@@ -671,6 +782,14 @@ class Command(BaseCommand):
                     created_by=author,
                 )
                 created_event_count += 1
+
+            created, existing = _seed_demo_family_events(
+                people=people_by_key,
+                editor=editor,
+                dry_run=dry_run,
+            )
+            created_event_count += created
+            existing_event_count += existing
 
             relationship_types = {
                 item.code: item
