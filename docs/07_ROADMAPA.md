@@ -1,7 +1,7 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.86
+**Verze:** 0.87
 **Stav:** zápis, archiv a Koš všech nabízených vztahů a událostí, bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 31. 12. 2026
 
@@ -804,11 +804,12 @@ přestože její UI základ je skutečně používán.
 
 - produktové Materials UI a lifecycle orchestrace příloh,
 - správa a lifecycle UI dokumentů a zdrojů,
-- rodokmen, časová osa, záloha a další produktové exportní formáty,
+- rodokmen, časová osa a další produktové exportní formáty,
 - auditní historie a její UI.
 
 **Příprava provozu:** produkční režim, kontrola běhu a změna vlastního hesla
-jsou hotové (body 250 až 253 v dokumentu 06).
+jsou hotové (body 250 až 253 v dokumentu 06), stejně jako záloha a obnova
+z příkazové řádky (body 254 až 257).
 
 ## Fáze 7 – Testování v rodině
 

@@ -20,6 +20,21 @@ class ProtectedStorageError(Exception):
     """Sanitized failure raised by the protected storage boundary."""
 
 
+def blob_relative_name(vault_id: int, storage_key: str) -> str:
+    """Vrať umístění blobu pod kořenem úložiště (sdílí ho i zálohy)."""
+
+    if type(vault_id) is not int or vault_id < 1:
+        raise ProtectedStorageError("Vault není platný.")
+    if (
+        not isinstance(storage_key, str)
+        or not _OPAQUE_KEY_PATTERN.fullmatch(storage_key)
+    ):
+        raise ProtectedStorageError("Storage key není platný.")
+    return PurePosixPath(
+        "vaults", str(vault_id), storage_key[:2], storage_key
+    ).as_posix()
+
+
 def validate_protected_storage_root() -> None:
     """Reject any overlap with a directory intended for public delivery."""
 
@@ -145,20 +160,7 @@ class ProtectedAttachmentStorage:
             or not Vault.objects.filter(pk=vault.pk).exists()
         ):
             raise ProtectedStorageError("Vault není platný.")
-        if (
-            not isinstance(storage_key, str)
-            or not _OPAQUE_KEY_PATTERN.fullmatch(storage_key)
-        ):
-            raise ProtectedStorageError("Storage key není platný.")
-        name = PurePosixPath(
-            "vaults",
-            str(vault.pk),
-            storage_key[:2],
-            storage_key,
-        ).as_posix()
-        if name.startswith("/") or ".." in PurePosixPath(name).parts:
-            raise ProtectedStorageError("Neplatný interní název blobu.")
-        return name
+        return blob_relative_name(vault.pk, storage_key)
 
     def _safe_delete(self, name: str) -> None:
         try:

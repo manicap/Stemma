@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.23
+**Verze:** 1.24
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -655,6 +655,30 @@ chybou `common.E002`, existuje-li v produkční databázi účet s předponou
 si smí změnit heslo na `/ucet/heslo/` po zadání současného. Ostatní přihlášení
 téhož účtu tím skončí. Nová role ani oprávnění nevzniká.
 
+254. Zálohy na vyžádání (prosinec 2026). Schváleno: hlavní záloha jde na NAS,
+vedlejší se stáhne do počítače prohlížečem. Automatické spouštění nevzniká.
+Zálohy se samy nemažou, mazání je na majiteli.
+
+255. Obsah zálohy (prosinec 2026). Schváleno: jeden ZIP s konzistentní kopií
+databáze, všemi přílohami, které databáze eviduje, a soupisem (verze formátu,
+čas, commit aplikace, stav migrací, SHA-256 každého souboru). Tajný klíč ani
+`.env` v záloze nejsou. Záloha není šifrovaná, protože ztracené heslo by
+znamenalo ztracenou zálohu; přístup ke složce na NASu má mít jen majitel.
+Příloha ve stavu „Dostupný“ musí v záloze být; chybí-li na disku její soubor
+nebo nesouhlasí-li jeho otisk, záloha skončí chybou s číslem přílohy.
+
+256. Ověření a cíl zálohy (prosinec 2026). Schváleno: každá záloha se po zápisu
+celá přečte z cíle. Dokud ověřená není, nemá platný název. Cílová složka musí
+obsahovat značku `.stemma-zalohy`, kterou jednou vytvoří
+`prepare_backup_target`; ten odmítne složku na stejném disku, jako jsou data,
+pokud to majitel výslovně nedovolí. Bez značky záloha skončí chybou, protože
+odpojený NAS by jinak vypadal jako úspěch.
+
+257. Obnova (prosinec 2026). Schváleno: jen z příkazové řádky a při zastavené
+aplikaci, v prohlížeči není. Do neprázdného cíle jde jen s přepínačem
+a původní data přesune stranou. Zálohu z novější verze aplikace odmítne.
+Přihlášení uložená v záloze se neobnovují, uživatelé se přihlásí znovu.
+
 ## 2. Otevřené otázky
 
 ### Rozpracované řezy
@@ -676,8 +700,6 @@ téhož účtu tím skončí. Nová role ani oprávnění nevzniká.
 
 - Kde budou fyzicky ukládány fotografie a dokumenty v prvním nasazení?
 - Kde bude aplikace nasazena?
-- Jak bude řešeno zálohování databáze a souborů?
-- Jak bude řešeno verzování a obnova příloh?
 - Jak dlouho se bude uchovávat auditní historie?
 - Bude podporován offline režim?
 
@@ -694,6 +716,7 @@ téhož účtu tím skončí. Nová role ani oprávnění nevzniká.
 
 - Podporovaným základem jsou Python 3.14 a Django 5.2 LTS; M0 byl ověřen na Pythonu 3.14.6 a Django 5.2.16.
 
+- Zálohování a obnova databáze i příloh jsou určeny (body 254 až 257); jednotlivé verze příloh se neuchovávají.
 - První nasazení používá přihlášení jménem a heslem; heslo si uživatel mění sám (bod 253).
 - Zdravotní záznam je samostatná entita.
 - Typy částečných a nejistých dat pro první verzi jsou určeny.

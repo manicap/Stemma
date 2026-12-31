@@ -1,5 +1,11 @@
 # Historie změn dokumentace
 
+## Verze 1.51 – 31. 12. 2026
+
+- `06` 1.24 (body 254 až 257), `07` 0.87, `00_README` 0.96: záloha, ověření
+  a obnova z příkazové řádky, nová aplikace `backups` bez modelů,
+- bez modelu, migrace a nového oprávnění.
+
 ## Verze 1.50 – 31. 12. 2026
 
 - `02` 0.93, `04` 0.66, `06` 1.23 (body 250 až 253), `07` 0.86, `10` 0.46,

@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "events.apps.EventsConfig",
     "materials.apps.MaterialsConfig",
     "health.apps.HealthConfig",
+    "backups.apps.BackupsConfig",
 ]
 
 MIDDLEWARE = [

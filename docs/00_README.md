@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.95
+**Verze dokumentace:** 0.96
 **Stav:** zápis, archiv a Koš bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 31. 12. 2026
 
@@ -60,6 +60,20 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.96
+
+Verze 0.96 přidává zálohu a obnovu z příkazové řádky (body 254 až 257
+v dokumentu 06):
+
+- `prepare_backup_target SLOŽKA` jednou označí cílovou složku,
+- `create_backup [--target SLOŽKA]` vytvoří a ověří zálohu,
+- `verify_backup SOUBOR` ověří existující zálohu,
+- `restore_backup SOUBOR [--replace-existing]` obnoví data při zastavené
+  aplikaci.
+
+Ukázková data z `seed_demo_data` obsahují přílohu bez fyzického souboru, takže
+záloha vývojové databáze s nimi skončí chybou o chybějící příloze.
 
 ## Stav verze 0.95
 
