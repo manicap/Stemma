@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.44 – 31. 12. 2026
+
+- `02` 0.88, `06` 1.19 (body 236–242), `10` 0.41, `00_README` 0.90: zápis,
+  úprava, archiv a Koš sňatku a rozvodu; popisky účastníků na kartě, v detailu,
+  archivu a PDF,
+- bez modelu a migrace.
+
 ## Verze 1.43 – 31. 12. 2026
 
 - `06` 1.18 (bod 235): karta osoby a PDF neukazují název místa, které

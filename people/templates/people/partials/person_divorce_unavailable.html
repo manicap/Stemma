@@ -1,0 +1,15 @@
+<article class="person-detail" aria-labelledby="divorce-unavailable-heading">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  <section class="person-overview">
+    <p class="eyebrow">Události</p>
+    <h3 id="divorce-unavailable-heading">Přidat rozvod</h3>
+    <p>Rozvod lze zapsat jen k manželovi nebo manželce ze zapsaného sňatku. Nejdřív proto zapište sňatek.</p>
+    {% url 'people:marriage-create' selected_person.pk as marriage_url %}
+    {% url 'people:events' selected_person.pk as events_url %}
+    <div class="form-actions">
+      <a class="primary-button" data-person-browser-link href="{{ marriage_url }}{{ person_browser_query_suffix }}" hx-get="{{ marriage_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Přidat sňatek</a>
+      <a class="secondary-button" data-person-browser-link href="{{ events_url }}{{ person_browser_query_suffix }}" hx-get="{{ events_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zpět na události</a>
+    </div>
+  </section>
+</article>

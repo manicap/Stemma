@@ -17,7 +17,6 @@ from django.views.decorators.http import require_GET, require_http_methods
 from common.choices import AccessLevel
 from common.permissions import (
     can_trash_item,
-    can_view_access_level,
     can_view_all_trash,
 )
 from events.forms import (
@@ -78,6 +77,7 @@ from materials.upload_services import (
     upload_person_attachment,
 )
 from places.models import Place
+from places.place_selectors import get_visible_access_levels
 from places.selectors import (
     get_visible_person_grave_site_links,
     get_visible_person_residences,
@@ -86,6 +86,7 @@ from places.selectors import (
 from .derived_selectors import (
     PersonPresentation,
 )
+from .event_labels import annotate_event_labels
 from .identity import person_identity_label, person_identity_suffix
 from .forms import PersonCreateForm, PersonForm, PersonRelationshipForm
 from .name_selectors import get_visible_person_names
@@ -1293,11 +1294,16 @@ def person_event_detail(
     )
 
 
-def _actor_can_write_event(actor: AbstractBaseUser, event: Event) -> bool:
-    if not can_view_access_level(
-        actor=actor,
-        access_level=event.access_level,
-    ):
+def _actor_can_write_event(
+    actor: AbstractBaseUser,
+    event: Event,
+    levels: tuple[str, ...] | None = None,
+) -> bool:
+    """Smí actor událost měnit? Seznam předá ``levels`` zjištěné jednou."""
+
+    if levels is None:
+        levels = get_visible_access_levels(actor)
+    if event.access_level not in levels:
         return False
     if event.place_id is None:
         return True
@@ -1305,13 +1311,7 @@ def _actor_can_write_event(actor: AbstractBaseUser, event: Event) -> bool:
         place = event.place
     except Place.DoesNotExist:
         return False
-    return (
-        place.deleted_at is None
-        and can_view_access_level(
-            actor=actor,
-            access_level=place.access_level,
-        )
-    )
+    return place.deleted_at is None and place.access_level in levels
 
 
 def _can_write_life_event(
@@ -1366,6 +1366,12 @@ def _life_event_context(
                 actor=request.user,
             ).select_related("place")
         )
+    annotate_event_labels(
+        events,
+        person=person,
+        actor=request.user,
+        suffixes=_identity_suffixes(request),
+    )
     owned = _owned_life_event_kind_codes(person=person, events=events)
     change_actor = _current_actor_with_permission(
         request,
@@ -1376,6 +1382,11 @@ def _life_event_context(
         if change_actor is not None
         else False
     )
+    change_levels = (
+        get_visible_access_levels(change_actor)
+        if change_actor is not None
+        else ()
+    )
     for event in events:
         event.life_edit_url = None
         event.life_edit_label = ""
@@ -1385,7 +1396,7 @@ def _life_event_context(
         if (
             kind is not None
             and change_actor is not None
-            and _actor_can_write_event(change_actor, event)
+            and _actor_can_write_event(change_actor, event, change_levels)
         ):
             event.life_edit_url = reverse(
                 f"people:{kind.url_name}-edit",
@@ -1515,6 +1526,13 @@ def _render_life_event_form(
     event: Event | None = None,
 ) -> HttpResponse:
     _prepare_accessible_form_errors(form)
+    if event is not None:
+        annotate_event_labels(
+            [event],
+            person=presentation.person,
+            actor=request.user,
+            suffixes=_identity_suffixes(request),
+        )
     return _render_person_content(
         request,
         presentations=presentations,
@@ -1568,6 +1586,12 @@ def _event_archive_context(
 ) -> dict[str, object]:
     archived_events = list(
         get_archived_person_events(person=person, actor=request.user)
+    )
+    annotate_event_labels(
+        archived_events,
+        person=person,
+        actor=request.user,
+        suffixes=_identity_suffixes(request),
     )
     trash_admin = can_view_all_trash(actor=request.user)
     for event in archived_events:
@@ -1799,6 +1823,12 @@ def _render_event_lifecycle_confirmation(
 ) -> HttpResponse:
     _prepare_accessible_form_errors(form)
     kind = get_life_event_kind(event.event_type.code)
+    annotate_event_labels(
+        [event],
+        person=presentation.person,
+        actor=request.user,
+        suffixes=_identity_suffixes(request),
+    )
     return _render_person_content(
         request,
         presentations=presentations,

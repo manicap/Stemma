@@ -247,7 +247,8 @@ def get_visible_archived_life_events(
     current_actor = _require_event_manager(
         actor, "K archivu událostí nemáte oprávnění."
     )
-    return _archived_life_events(current_actor)
+    # Společná událost má dvě hlavní osoby; bez distinct by se opakovala.
+    return _archived_life_events(current_actor).distinct()
 
 
 def get_trashed_life_events(

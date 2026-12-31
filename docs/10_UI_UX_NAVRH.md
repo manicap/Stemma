@@ -1,9 +1,9 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.40
+**Verze:** 0.41
 **Stav:** schválený pracovní základ  
-**Datum revize:** 30. 12. 2026
+**Datum revize:** 31. 12. 2026
 
 ## 1. Účel dokumentu
 
@@ -555,7 +555,10 @@ Implementovaná karta zobrazuje bezpečně dostupné události v
 jednoduchých responzivních kartách podle řazení actor-aware selectoru. Každá
 karta může obsahovat typ, datum nebo období bez falešné přesnosti, název,
 stručný popis, lokalizační detail a bezpečný textový název Place bez odkazu.
-Jiní participanti, jejich počet, přílohy a zdroje se na kartě nezobrazují.
+U sňatku a rozvodu je v nadpisu jméno druhého manžela („Sňatek · Jan Novák“).
+Vedlejší účastník vidí svou roli a hlavní osoby („Svědek · Sňatek: Jan Novák a
+Anna Nováková“). Skrytá osoba se vynechá beze stopy. Počet účastníků, přílohy a
+zdroje se na kartě nezobrazují.
 Název každé položky odkazuje na read-only detail události.
 
 **Detail události.** Zobrazí se pod záhlavím a záložkami osoby (aktivní
@@ -595,7 +598,14 @@ pořadí. Chyby zůstávají ve formuláři a přímé URL jsou znovu autorizova
 serveru; neexistující, skrytý nebo jinak nesprávný kontext nesmí prozradit
 událost.
 
-**Plánovaný cílový stav:** svislá časová osa, zápis typů marriage, divorce, relocation a other, participant management, lifecycle a Materials.
+**Sňatek a rozvod.** Formulář navíc nabízí druhého manžela stejným výběrem s
+hledáním jako u vztahů. Už zapsaný sňatek dvojice vyvolá upozornění a volbu
+**Přesto vytvořit**. Rozvod nabízí jen manžele ze zapsaných sňatků; bez sňatku
+je místo formuláře vysvětlení a odkaz **Přidat sňatek**. Úprava ukazuje druhého
+manžela jen jako text. Potvrzení archivace, smazání a obnovy upozorní, že akce
+platí i pro druhého manžela.
+
+**Plánovaný cílový stav:** svislá časová osa, zápis typu other, participant management, lifecycle a Materials.
 Úzké formuláře životních událostí tyto obecné funkce nepředstavují.
 
 **Archiv událostí.** Uživatel s `events.change_event` vidí u každé události na
@@ -605,7 +615,7 @@ odvozovat) a na kartě odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
 typ, název, datum, místo, důvod a datum archivace a akci **Obnovit**
 (potvrzovací stránka; obnova se odmítne, pokud osoba už má aktivní událost
 téhož typu „jednou na osobu“). Archivovaná událost nemá detail ani úpravu.
-Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace vztahů, soft-delete a Koš, hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
+Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace vztahů, soft-delete a Koš, hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typ other.
 
 ## 13. Karta Bydliště
 

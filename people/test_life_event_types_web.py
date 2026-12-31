@@ -106,7 +106,7 @@ class LifeEventTypesWebTests(TestCase):
         )
         self.assertEqual(
             {k.code for k in LIFE_EVENT_KINDS if k.repeatable},
-            set(REPEATABLE),
+            {*REPEATABLE, "marriage", "divorce"},
         )
         for code in NEW_CODES:
             self.assertIsNotNone(get_life_event_kind(code))

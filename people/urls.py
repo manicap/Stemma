@@ -4,6 +4,7 @@ from events.life_events import LIFE_EVENT_KINDS
 
 from . import (
     grave_site_views,
+    marriage_views,
     name_views,
     place_record_views,
     residence_views,
@@ -17,7 +18,9 @@ def _life_event_paths():
     for kind in LIFE_EVENT_KINDS:
         yield path(
             f"<int:person_id>/udalosti/{kind.slug}/pridat/",
-            views.person_life_event_create,
+            marriage_views.person_shared_event_create
+            if kind.shared
+            else views.person_life_event_create,
             {"event_type_code": kind.code},
             name=f"{kind.url_name}-create",
         )

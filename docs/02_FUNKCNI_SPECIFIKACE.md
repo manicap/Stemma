@@ -1,9 +1,9 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.87
+**Verze:** 0.88
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
-**Datum revize:** 30. 12. 2026
+**Datum revize:** 31. 12. 2026
 
 ## 0. Jak číst stav funkcí
 
@@ -288,9 +288,23 @@ v dokumentu 12).
 a úmrtí i actor-aware person-centric seznam jsou implementované. Karta navíc
 umožňuje oprávněné vytvoření a úpravu životních událostí narození, úmrtí,
 křest, pohřeb, vzdělání, absolvování, vojenská služba a zaměstnání. Read-only
-detail jedné události pod osobou je implementovaný (viz níže). Zápis typů
-marriage, divorce, relocation a other, správa účastníků a lifecycle UI
-zůstávají plánované.
+detail jedné události pod osobou je implementovaný (viz níže). Sňatek a rozvod
+mají vlastní založení s oběma manžely. Typ `relocation` se k zápisu nenabízí
+(bod 241). Zápis typu other a správa účastníků zůstávají plánované.
+
+**Sňatek a rozvod.** Jsou to společné události dvou hlavních osob v roli
+`spouse` (`LifeEventKind.shared`). Zakládají je `create_person_marriage()` a
+`create_person_divorce()` v `events/marriage_use_cases.py`, vždy s oběma
+účastníky v jedné transakci; adresy `/osoby/<id>/udalosti/snatek/pridat/` a
+`/osoby/<id>/udalosti/rozvod/pridat/`. Další sňatek dvojice vyžaduje potvrzení,
+rozvod jen viditelný sňatek a nerozvedenou dvojici (body 236 a 237). Úprava,
+archiv, Koš a obnova používají obecné use-cases životních událostí a platí pro
+oba manžele; manžele vyměnit nelze. Viditelné sňatky a rozvody čte
+`get_visible_spouse_facts()` v `events/family_facts.py`.
+
+**Popisky.** `annotate_event_labels()` v `people/event_labels.py` doplní jedním
+dotazem nadpis podle role osoby (bod 239) pro kartu, detail, archiv, potvrzení
+i PDF. Jména jsou jen z osob viditelných pro uživatele.
 
 **Zápis životních událostí osoby.** Jediná konfigurace typů je v
 `events/life_events.py` (kód typu, role, český název, URL slug, opakovatelnost,
@@ -330,13 +344,13 @@ archivujícího. Potvrzení archivace a obnovy:
 `/osoby/<id>/udalosti/<event_id>/archivovat/` a
 `/osoby/<id>/udalosti/archiv/<event_id>/obnovit/`. Nezahrnuto: archivace vztahů, soft-delete a Koš, samostatná souhrnná stránka Archiv, hromadné operace a zobrazení autora archivace. Dříve platilo, že archivované narození nebo úmrtí duplicitu stále blokuje; toto pravidlo se mění.
 
-Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typy marriage, divorce, relocation a other.
+Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typ other.
 
 Čtecí část karty používá `get_visible_person_events(*, person, actor)` a
 zobrazuje jen aktivní viditelné události propojené účastí vybrané osoby. Typ,
 neúplné datum, název, popis, lokalizační detail a bezpečný text Place jsou
-prezentační údaje; jiní participanti, jejich počty, přílohy a zdroje se
-nevydávají. Full-page i HTMX režim sdílejí jednotný empty state bez existence
+prezentační údaje; z jiných účastníků se vydávají jen jména viditelných
+hlavních osob v nadpisu. Počty účastníků, přílohy a zdroje se nevydávají. Full-page i HTMX režim sdílejí jednotný empty state bez existence
 leaku.
 
 **Detail události (read-only).** Endpoint

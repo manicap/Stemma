@@ -2,6 +2,7 @@ from django import forms
 
 from common.choices import AccessLevel, DatePrecision
 from common.permissions import can_view_access_level
+from people.models import Person
 from places.place_selectors import get_selectable_places
 
 from .life_events import LifeEventKind
@@ -61,6 +62,8 @@ class PersonLifeEventForm(forms.ModelForm):
         }
 
     _END_FIELDS = ("end_year", "end_month", "end_day")
+    # Pole, která šablona zatím nevykreslí (viz SharedLifeEventForm).
+    hidden_field_names: tuple[str, ...] = ()
 
     def __init__(self, *args, actor, kind: LifeEventKind, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -101,6 +104,72 @@ class PersonLifeEventForm(forms.ModelForm):
         ):
             for name in self._END_FIELDS:
                 cleaned[name] = None
+        return cleaned
+
+
+class SharedLifeEventForm(PersonLifeEventForm):
+    """Založení společné události: navíc druhý manžel a potvrzení.
+
+    Nabídka osob i text upozornění přicházejí z actor-aware view, takže
+    formulář sám o skrytých osobách a událostech nic neví.
+    """
+
+    counterpart = forms.ModelChoiceField(
+        queryset=Person.objects.none(),
+        label="Manžel nebo manželka",
+        empty_label="Vyberte osobu",
+    )
+    confirm_duplicate = forms.BooleanField(
+        label="Přesto vytvořit",
+        required=False,
+    )
+
+    def __init__(
+        self,
+        *args,
+        counterpart_labels: dict[int, str],
+        duplicate_message=None,
+        **kwargs,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.duplicate_message = duplicate_message
+        field = self.fields["counterpart"]
+        field.queryset = Person.objects.filter(
+            pk__in=counterpart_labels
+        ).order_by("last_name", "first_name", "pk")
+        field.label_from_instance = lambda person: counterpart_labels.get(
+            person.pk, str(person)
+        )
+        field.widget.attrs["data-relationship-person-select"] = ""
+        if duplicate_message is None:
+            del self.fields["confirm_duplicate"]
+        self.order_fields(("counterpart", "confirm_duplicate"))
+
+    @property
+    def hidden_field_names(self) -> tuple[str, ...]:
+        """Potvrzení se ukáže až po upozornění."""
+
+        if "confirm_duplicate" not in self.fields or (
+            "confirm_duplicate" in self.errors
+            or self["confirm_duplicate"].value()
+        ):
+            return ()
+        return ("confirm_duplicate",)
+
+    def clean(self):
+        cleaned = super().clean()
+        spouse = cleaned.get("counterpart")
+        if (
+            self.duplicate_message is not None
+            and spouse is not None
+            and not cleaned.get("confirm_duplicate")
+        ):
+            message = self.duplicate_message(spouse)
+            if message:
+                self.add_error(
+                    "confirm_duplicate",
+                    forms.ValidationError(message, code="marriage_duplicate"),
+                )
         return cleaned
 
 

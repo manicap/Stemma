@@ -6,7 +6,10 @@
     {% if archive_return_url %}<input type="hidden" name="next" value="{{ archive_return_url }}">{% endif %}
     <p class="eyebrow">Události</p>
     <h3 id="event-lifecycle-heading">Smazat událost</h3>
-    <p>Událost <strong>{% if selected_event.title %}{{ selected_event.title }}</strong> ({{ selected_event.event_type.name }}){% else %}{{ selected_event.event_type.name }}</strong>{% endif %} se přesune do vašeho osobního koše{% if selected_event.archived_at %} a zmizí i z archivu{% else %} a zmizí z běžného přehledu událostí{% endif %}. Kromě správce ji nikdo jiný neuvidí. Z koše ji lze obnovit do stavu před smazáním, nebo trvale smazat.</p>
+    <p>Událost <strong>{{ selected_event.card_title }}</strong>{% if selected_event.title %} ({{ selected_event.event_type.name }}){% endif %} se přesune do vašeho osobního koše{% if selected_event.archived_at %} a zmizí i z archivu{% else %} a zmizí z běžného přehledu událostí{% endif %}. Kromě správce ji nikdo jiný neuvidí. Z koše ji lze obnovit do stavu před smazáním, nebo trvale smazat.</p>
+    {% if selected_event.shared_with %}
+      <p class="muted-copy" role="note">Událost je společná: smazáním zmizí i z karty, kterou má {{ selected_event.shared_with }}.</p>
+    {% endif %}
     {% if life_event_kind.derives_person_facts and not selected_event.archived_at %}
       <p class="muted-copy" role="note">Upozornění: věk a životní stav osoby se z této události přestanou odvozovat, dokud ji neobnovíte.</p>
     {% endif %}

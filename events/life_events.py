@@ -12,6 +12,7 @@ __all__ = (
     "get_life_event_kind",
     "get_life_event_kind_by_slug",
     "once_per_person_role_codes",
+    "principal_role_code",
 )
 
 
@@ -26,6 +27,8 @@ class LifeEventKind:
     title_required: bool = False
     title_label: str = "Název"
     derives_person_facts: bool = False
+    # Společná událost dvou hlavních osob (manželů); zakládá se vždy s oběma.
+    shared: bool = False
 
     @property
     def url_name(self) -> str:
@@ -50,6 +53,24 @@ LIFE_EVENT_KINDS: tuple[LifeEventKind, ...] = (
         derives_person_facts=True,
     ),
     LifeEventKind("baptism", "baptized_person", "křest", "křest", "krest"),
+    LifeEventKind(
+        "marriage",
+        "spouse",
+        "sňatek",
+        "sňatek",
+        "snatek",
+        repeatable=True,
+        shared=True,
+    ),
+    LifeEventKind(
+        "divorce",
+        "spouse",
+        "rozvod",
+        "rozvod",
+        "rozvod",
+        repeatable=True,
+        shared=True,
+    ),
     LifeEventKind(
         "funeral", "deceased_person", "pohřeb", "pohřeb", "pohreb"
     ),
@@ -105,6 +126,13 @@ def get_life_event_kind(code: str) -> LifeEventKind | None:
 
 def get_life_event_kind_by_slug(slug: str) -> LifeEventKind | None:
     return _BY_SLUG.get(slug)
+
+
+def principal_role_code(event_type_code: str) -> str:
+    """Role hlavní osoby; typy bez zápisu v UI používají ``subject``."""
+
+    kind = _BY_CODE.get(event_type_code)
+    return kind.role_code if kind is not None else "subject"
 
 
 def once_per_person_role_codes() -> dict[str, str]:

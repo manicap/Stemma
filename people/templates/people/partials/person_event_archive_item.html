@@ -1,6 +1,6 @@
           <article class="related-card">
             {% if event.title %}<small class="health-record-type">{{ event.event_type.name }}</small>{% endif %}
-            <strong>{% if event.title %}{{ event.title }}{% else %}{{ event.event_type.name }}{% endif %}</strong>
+            <strong>{{ event.card_title }}</strong>
             <p class="health-record-date">{% include "people/partials/event_date.html" %}</p>
             {% if event.presentation_place_name %}<p>{{ event.presentation_place_name }}</p>{% endif %}
             {% if event.archive_reason %}<p>Důvod archivace: {{ event.archive_reason }}</p>{% endif %}

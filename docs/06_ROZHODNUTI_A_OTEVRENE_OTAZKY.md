@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.18
+**Verze:** 1.19
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -563,6 +563,39 @@ které uživatel nevidí (neviditelná úroveň přístupu nebo smazané místo)
 se vynechá beze stopy, stejně jako v Archivu a Koši; samotný záznam zůstává.
 Nahrazuje tu část bodu 194 a 195, podle které Place není samostatnou
 autorizační vrstvou. Archivované místo se dál zobrazuje (bod 224).
+
+236. Další sňatek téže dvojice (prosinec 2026). Schváleno: je povolený,
+například civilní a církevní obřad. Existuje-li už viditelný aktivní sňatek
+dvojice, formulář upozorní a vyžaduje **Přesto vytvořit**. Skrytý ani
+archivovaný sňatek upozornění nevyvolá.
+
+237. Rozvod (prosinec 2026). Schváleno: lze ho zapsat jen k manželovi
+z viditelného aktivního sňatku a vždy s oběma manžely. Dvojici už rozvedenou
+podle bodu 242 server odmítne. Osobě bez sňatku se místo formuláře řekne, že je
+nejdřív potřeba zapsat sňatek.
+
+238. Manželé v hotové události (prosinec 2026). Schváleno: nelze je vyměnit.
+Chybně zadaná událost se smaže a založí znovu, stejně jako u vztahů.
+
+239. Popisky účastníků (prosinec 2026). Schváleno: událost na kartě vedlejšího
+účastníka ukazuje jeho roli a jména viditelných hlavních osob, například
+„Svědek · Sňatek: Jan Novák a Anna Nováková“; skrytá hlavní osoba se vynechá
+beze stopy. Jména se neskloňují. U sňatku a rozvodu je na kartě manžela jméno
+toho druhého („Sňatek · Jan Novák“). Stejně v detailu, archivu a PDF. Úprava,
+archivace a smazání se nabízejí jen na kartě hlavní osoby.
+
+240. Společné události manželů (prosinec 2026). Schváleno: úprava, archivace,
+smazání i obnova sňatku a rozvodu platí pro oba manžele a potvrzení na to
+upozorní. Smazat smí jen autor a admin Koše (bod 213).
+
+241. Stěhování (prosinec 2026). Schváleno: k zápisu se nenabízí, změnu bydliště
+vyjadřují období na kartě Bydliště. Uložené události `relocation` se dál
+zobrazují.
+
+242. Bývalé manželství (prosinec 2026). Schváleno: dvojice je rozvedená, když
+mezi ní existuje viditelný rozvod a žádný její viditelný sňatek prokazatelně
+nenásleduje po posledním rozvodu. Nejisté (přibližně, před, po) nebo neznámé
+datum se za prokazatelné nepovažuje. Úmrtí na označení nemá vliv.
 
 ## 2. Otevřené otázky
 

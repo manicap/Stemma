@@ -14,7 +14,7 @@
     <div class="section-heading">
       <div>
         {% if selected_event.title %}<p class="eyebrow">{{ selected_event.event_type.name }}</p>{% endif %}
-        <h3 id="event-detail-heading">{% if selected_event.title %}{{ selected_event.title }}{% else %}{{ selected_event.event_type.name }}{% endif %}</h3>
+        <h3 id="event-detail-heading">{{ selected_event.card_title }}</h3>
       </div>
       {% if selected_event.life_edit_url %}
         <a class="secondary-button" data-person-browser-link href="{{ selected_event.life_edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ selected_event.life_edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>

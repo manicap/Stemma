@@ -322,6 +322,12 @@ def create_person_life_event(
     """Create one authorized life event aggregate for a person."""
 
     current_actor = _require_actor(actor=actor, updating=False)
+    if _kind_or_error(event_type_code).shared:
+        _raise_life_event_error(
+            "event_type",
+            "Společnou událost manželů nelze založit jen s jednou osobou.",
+            "life_event_type_shared",
+        )
     current_person = _load_person(person)
     _authorize_person(person=current_person, actor=current_actor)
     event_type = _load_life_event_type(event_type_code)

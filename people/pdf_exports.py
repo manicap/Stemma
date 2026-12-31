@@ -37,6 +37,8 @@ from places.selectors import (
     get_visible_person_residences,
 )
 
+from .event_labels import annotate_event_labels
+from .identity import person_identity_suffix
 from .derived_selectors import get_visible_person_presentations
 from .models import Person
 from .selectors import get_visible_relationship_overview
@@ -194,7 +196,7 @@ def _grave_site_item(
 
 
 def _event_item(event: object) -> PdfListItem:
-    title = str(event.title or event.event_type.name)
+    title = str(event.card_title)
     # Typ se uvádí jen jednou: bez vlastního názvu je už v nadpisu.
     lines = [str(event.event_type.name)] if event.title else []
     lines.append(_format_partial_date(event, unknown="Datum neuvedeno"))
@@ -216,10 +218,11 @@ def get_person_pdf_export(
 ) -> PersonPdfExport:
     """Compose one safe PDF presentation from existing actor-aware reads."""
 
+    visible_presentations = get_visible_person_presentations(actor=actor)
     presentation = next(
         (
             item
-            for item in get_visible_person_presentations(actor=actor)
+            for item in visible_presentations
             if item.person.pk == person_id
         ),
         None,
@@ -254,10 +257,17 @@ def get_person_pdf_export(
             actor=actor,
         ).filter(archived_at__isnull=True)
     )
-    events = tuple(
-        _event_item(event)
-        for event in get_visible_person_events(person=person, actor=actor)
+    visible_events = list(get_visible_person_events(person=person, actor=actor))
+    annotate_event_labels(
+        visible_events,
+        person=person,
+        actor=actor,
+        suffixes={
+            item.person.pk: person_identity_suffix(item.facts)
+            for item in visible_presentations
+        },
     )
+    events = tuple(_event_item(event) for event in visible_events)
     return PersonPdfExport(
         display_name=_display_name(person, facts.roman_suffix),
         category=person.category.name if person.category else None,

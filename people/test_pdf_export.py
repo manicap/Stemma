@@ -191,7 +191,9 @@ class PersonPdfExportTests(TestCase):
             "Hřbitov svaté Otýlie",
         )
         self.assertIn("Oddíl A · Řada 2 · Hrob 15", export.grave_sites[0].lines)
-        self.assertEqual(export.events[0].title, "Rodinné setkání")
+        self.assertEqual(
+            export.events[0].title, "Jiná role · Rodinné setkání"
+        )
         self.assertIn("Vzpomínkové odpoledne.", export.events[0].lines)
 
     def test_minimal_person_omits_empty_sections_and_renders(self) -> None:
