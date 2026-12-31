@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.47 – 31. 12. 2026
+
+- `02` 0.91, `04` 0.65, `06` 1.22 (body 247 až 249), `10` 0.44, `00_README`
+  0.93: zápis jiné události, sourozeneckých vazeb, rodinného přátelství a jiné
+  vazby,
+- bez modelu, migrace a nového oprávnění.
+
 ## Verze 1.46 – 31. 12. 2026
 
 - `02` 0.90, `03` 0.69, `04` 0.64, `06` 1.21 (body 245 a 246), `10` 0.43,

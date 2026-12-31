@@ -26,6 +26,7 @@ from materials.selectors import (
 )
 
 from .models import Person, PersonName, Relationship, RelationshipType
+from .selectors import get_visible_relationship_overview
 # Sdílený zámek zápisů vztahů je interní detail stejné aplikace.
 from .services import (
     RelationshipInput,
@@ -62,6 +63,8 @@ __all__ = (
     "RelationshipDetailsInput",
     "PERSON_PARENT_TYPE_CODES",
     "PERSON_RELATIONSHIP_TYPE_CODES",
+    "PERSON_SIBLING_TYPE_CODES",
+    "get_switchable_type_codes",
     "create_person_relationship",
     "get_person_relationship_for_update",
     "update_person_relationship",
@@ -74,6 +77,13 @@ PERSON_PARENT_TYPE_CODES = (
     "step_parent",
     "foster_parent",
 )
+# Sourozenecké typy; "sibling" je biologické sourozenectví bez známých rodičů.
+PERSON_SIBLING_TYPE_CODES = (
+    "sibling",
+    "adoptive_sibling",
+    "step_sibling",
+    "social_sibling",
+)
 # Druh akce -> povolené systémové typy; první je výchozí. Druh pojmenovává
 # protistranu: "guardian" = protistrana je poručník, "ward" = svěřenec.
 PERSON_RELATIONSHIP_KINDS = {
@@ -82,10 +92,26 @@ PERSON_RELATIONSHIP_KINDS = {
     "partner": ("partner",),
     "guardian": ("guardian",),
     "ward": ("guardian",),
+    "sibling": PERSON_SIBLING_TYPE_CODES,
+    "friend": ("family_friend",),
+    "other": ("other",),
 }
 PERSON_RELATIONSHIP_TYPE_CODES = frozenset(
     code for codes in PERSON_RELATIONSHIP_KINDS.values() for code in codes
 )
+def get_switchable_type_codes(code: str) -> tuple[str, ...]:
+    """Typy, mezi kterými se smí uložená vazba přepnout; jinak prázdné."""
+
+    return next(
+        (
+            codes
+            for codes in (PERSON_PARENT_TYPE_CODES, PERSON_SIBLING_TYPE_CODES)
+            if code in codes
+        ),
+        (),
+    )
+
+
 # Druhy, u kterých je protistrana v roli person_a (rodič, poručník).
 _COUNTERPART_FIRST_KINDS = frozenset({"parent", "guardian"})
 
@@ -276,6 +302,46 @@ def _authorize_proposed_access(
         )
 
 
+def _validate_type_rules(
+    *,
+    type_code: str,
+    note: str,
+    person: Person,
+    counterpart: Person,
+    actor: AbstractBaseUser,
+    type_is_new: bool,
+) -> None:
+    """Pravidla jednotlivých typů nad rámec obecné služby."""
+
+    if type_code == "other" and not note.strip():
+        _raise_relationship_error(
+            "note",
+            "U jiné vazby napište do poznámky, co vazba znamená.",
+            "relationship_note_required",
+        )
+    if (
+        type_is_new
+        and type_code == "sibling"
+        and any(
+            item.person.pk == counterpart.pk
+            and any(
+                reason.is_derived and reason.relationship_code == "biological"
+                for reason in item.reasons
+            )
+            for item in get_visible_relationship_overview(
+                person=person,
+                actor=actor,
+            )
+        )
+    ):
+        _raise_relationship_error(
+            "counterpart",
+            "Biologické sourozenectví těchto osob už vyplývá ze společného "
+            "rodiče, není potřeba ho zapisovat.",
+            "relationship_sibling_already_derived",
+        )
+
+
 def _load_relationship_context(
     *,
     relationship: Relationship,
@@ -340,7 +406,7 @@ def create_person_relationship(
     actor: AbstractBaseUser | AnonymousUser,
     relationship_type_code: str | None = None,
 ) -> Relationship:
-    """Vytvoř rodičovskou, partnerskou nebo poručenskou vazbu osoby.
+    """Vytvoř vazbu osoby jednoho z druhů ``PERSON_RELATIONSHIP_KINDS``.
 
     Orientaci osob určuje ``kind``; typ lze zvolit jen z jeho whitelistu.
     """
@@ -369,6 +435,14 @@ def create_person_relationship(
     )
     relationship_type = _load_relationship_type(type_code)
     _authorize_proposed_access(data=data, actor=current_actor)
+    _validate_type_rules(
+        type_code=type_code,
+        note=data.note,
+        person=current_person,
+        counterpart=current_counterpart,
+        actor=current_actor,
+        type_is_new=True,
+    )
     person_a, person_b = (
         (current_counterpart, current_person)
         if kind in _COUNTERPART_FIRST_KINDS
@@ -418,7 +492,7 @@ def update_person_relationship(
 ) -> Relationship:
     """Změň údaje vazby; účastníci se nemění.
 
-    Typ lze změnit jen mezi rodičovskými typy. Duplicitu a cyklus znovu
+    Typ lze změnit jen v rámci rodičovských, nebo sourozeneckých typů. Duplicitu a cyklus znovu
     kontroluje ``update_relationship``.
     """
 
@@ -432,17 +506,29 @@ def update_person_relationship(
     )
     relationship_type = candidate.relationship_type
     if relationship_type_code not in (None, relationship_type.code):
-        if not (
-            relationship_type.code in PERSON_PARENT_TYPE_CODES
-            and relationship_type_code in PERSON_PARENT_TYPE_CODES
+        if relationship_type_code not in get_switchable_type_codes(
+            relationship_type.code
         ):
             _raise_relationship_error(
                 "relationship_type",
-                "Typ lze změnit jen mezi rodičovskými typy.",
+                "Typ lze změnit jen mezi rodičovskými, nebo jen mezi "
+                "sourozeneckými typy.",
                 "relationship_type_not_allowed",
             )
         relationship_type = _load_relationship_type(relationship_type_code)
     _authorize_proposed_access(data=data, actor=current_actor)
+    _validate_type_rules(
+        type_code=relationship_type.code,
+        note=data.note,
+        person=current_person,
+        counterpart=(
+            candidate.person_b
+            if candidate.person_a_id == current_person.pk
+            else candidate.person_a
+        ),
+        actor=current_actor,
+        type_is_new=relationship_type.pk != candidate.relationship_type_id,
+    )
     current_actor = _require_actor(actor=actor, updating=True)
     try:
         return update_relationship(

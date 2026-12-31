@@ -40,7 +40,7 @@ from places.selectors import (
 from .event_labels import annotate_event_labels, event_year_text
 from .identity import person_identity_suffix
 from .derived_selectors import get_visible_person_presentations
-from .models import Person
+from .models import Person, Relationship
 from .selectors import get_visible_relationship_overview
 
 __all__ = (
@@ -195,15 +195,22 @@ def _grave_site_item(
     return PdfListItem(title=title, lines=tuple(lines))
 
 
-def _relationship_line(reason: object) -> str:
-    """Popisek vazby; u odvozené z událostí i jejich známé roky."""
+def _relationship_line(reason: object, notes: dict[int, str]) -> str:
+    """Popisek vazby se známými roky událostí; jiná vazba i s poznámkou."""
 
     dated = ", ".join(
         f"{event.event_type.name.lower()} {year}"
         for event in reason.events
         if (year := event_year_text(event))
     )
-    return f"{reason.label} ({dated})" if dated else reason.label
+    if dated:
+        return f"{reason.label} ({dated})"
+    meaning = "; ".join(
+        notes[relationship_id].strip()
+        for relationship_id in reason.relationship_ids
+        if notes.get(relationship_id, "").strip()
+    )
+    return f"{reason.label}: {meaning}" if meaning else reason.label
 
 
 def _event_item(event: object) -> PdfListItem:
@@ -243,15 +250,28 @@ def get_person_pdf_export(
 
     person = presentation.person
     facts = presentation.facts
+    relationship_overview = get_visible_relationship_overview(
+        person=person,
+        actor=actor,
+    )
+    # Jen u jiné vazby poznámka říká, co vazba znamená.
+    notes = dict(
+        Relationship.objects.filter(
+            pk__in=[
+                relationship_id
+                for item in relationship_overview
+                for reason in item.reasons
+                if reason.relationship_code == "other"
+                for relationship_id in reason.relationship_ids
+            ]
+        ).values_list("pk", "note")
+    )
     relationship_items = tuple(
         PdfListItem(
             title=_related_person_name(item.person),
-            lines=tuple(_relationship_line(reason) for reason in item.reasons),
+            lines=tuple(_relationship_line(reason, notes) for reason in item.reasons),
         )
-        for item in get_visible_relationship_overview(
-            person=person,
-            actor=actor,
-        )
+        for item in relationship_overview
     )
     levels = get_visible_access_levels(actor)
     residences = tuple(

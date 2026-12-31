@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.21
+**Verze:** 1.22
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -620,6 +620,22 @@ s nenabízenou rolí zůstává zachován a lze ho jen odebrat. Spravuje držite
 `events.change_event` na kartě hlavní osoby za podmínek bodu 204; přidat lze
 jen viditelnou aktivní osobu. Hlavní osobu nelze přidat do další role, osobu
 u účastníka nelze vyměnit a poznámku ukazuje jen formulář správy.
+
+247. Jiná událost (prosinec 2026). Schváleno: typ `other` má povinný název,
+neúplné datum s možností období od–do a u osoby se může opakovat. Hlavní osoba
+má roli `subject`.
+
+248. Ruční sourozenecké vazby (prosinec 2026). Schváleno: nabízí se `sibling`
+(biologické sourozenectví bez známých rodičů), `adoptive_sibling`,
+`step_sibling` a `social_sibling`. Vazbu `sibling` server odmítne, když pro
+uživatele viditelně vyplývá ze společného rodiče; skrytý rodič se nenaznačuje.
+Typ lze změnit jen mezi sourozeneckými typy. Kontrola platí při vytvoření a
+změně typu, ne při obnově nebo úpravě už uložené vazby.
+
+249. Rodinné přátelství a jiná vazba (prosinec 2026). Schváleno: nabízí se
+`family_friend` a `other`. U `other` je poznámka povinná, protože jen ona říká,
+co vazba znamená; proto ji ukazuje karta, archiv, Koš i PDF. Poznámky ostatních
+vazeb se dál nezobrazují.
 
 ## 2. Otevřené otázky
 

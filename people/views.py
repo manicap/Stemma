@@ -122,7 +122,6 @@ from .services import (
     update_person_basic,
 )
 from .use_cases import (
-    PERSON_PARENT_TYPE_CODES,
     PERSON_RELATIONSHIP_KINDS,
     PERSON_RELATIONSHIP_TYPE_CODES,
     RelationshipDetailsInput,
@@ -131,6 +130,7 @@ from .use_cases import (
     get_person_relationship_for_restore,
     get_person_relationship_for_trash,
     get_person_relationship_for_update,
+    get_switchable_type_codes,
     restore_person_relationship,
     trash_person_relationship,
     update_person_relationship,
@@ -470,13 +470,23 @@ _RELATIONSHIP_ADD_LABELS = {
     "child": "Přidat dítě",
     "partner": "Přidat partnera",
     "guardian": "Přidat poručníka / svěřence",
+    "sibling": "Přidat sourozence",
+    "friend": "Přidat rodinného přítele",
+    "other": "Přidat jinou vazbu",
 }
 _RELATIONSHIP_FORM_TITLES = {
     "parent": "Přidat rodiče",
     "child": "Přidat dítě",
     "partner": "Přidat partnera nebo partnerku",
     "guardian": "Přidat poručníka nebo svěřence",
+    "sibling": "Přidat sourozence",
+    "friend": "Přidat rodinného přítele nebo přítelkyni",
+    "other": "Přidat jinou vazbu",
 }
+# Typy, u kterých karta ukazuje vyplněné období.
+_RELATIONSHIP_PERIOD_CODES = frozenset(
+    {"guardian", "step_sibling", "social_sibling", "family_friend", "other"}
+)
 
 
 def _relationship_context(
@@ -558,7 +568,15 @@ def _relationship_context(
                     if relationship.start_year
                     or relationship.original_date_text
                 )
-                if reason.relationship_code == "guardian"
+                if reason.relationship_code in _RELATIONSHIP_PERIOD_CODES
+                else (),
+                # U jiné vazby teprve poznámka říká, co znamená.
+                "notes": tuple(
+                    relationships_by_id[relationship_id].note
+                    for relationship_id in reason.relationship_ids
+                    if relationships_by_id[relationship_id].note
+                )
+                if reason.relationship_code == "other"
                 else (),
                 "archive_urls": tuple(
                     reverse(
@@ -764,7 +782,7 @@ def person_relationship_create(
     person_id: int,
     kind: str,
 ) -> HttpResponse:
-    """Vytvoř rodičovskou, partnerskou nebo poručenskou vazbu."""
+    """Vytvoř vazbu jednoho z druhů nabízených na kartě Vztahy."""
 
     presentations, presentation = _visible_person_page(request, person_id)
     person = presentation.person
@@ -1189,7 +1207,7 @@ def person_relationship_edit(
     person_id: int,
     relationship_id: int,
 ) -> HttpResponse:
-    """Uprav údaje vazby; účastníci se nemění, typ jen mezi rodičovskými."""
+    """Uprav údaje vazby; účastníci se nemění, typ jen v rámci své skupiny."""
 
     presentations, presentation = _visible_person_page(request, person_id)
     if (
@@ -1210,12 +1228,15 @@ def person_relationship_edit(
         if relationship.person_a_id == person_id
         else relationship.person_a
     )
+    switchable_codes = get_switchable_type_codes(
+        relationship.relationship_type.code
+    )
     form = PersonRelationshipForm(
         request.POST or None,
         instance=relationship,
         actor=request.user,
-        types=_system_relationship_types_or_404(PERSON_PARENT_TYPE_CODES)
-        if relationship.relationship_type.code in PERSON_PARENT_TYPE_CODES
+        types=_system_relationship_types_or_404(switchable_codes)
+        if switchable_codes
         else (),
     )
     if request.method == "POST" and form.is_valid():
@@ -2153,7 +2174,7 @@ def person_life_event_create(
                 return response
             messages.success(
                 request,
-                f"Událost {get_life_event_kind(event_type_code).name} byla uložena.",
+                get_life_event_kind(event_type_code).saved_message,
             )
             return redirect(
                 reverse("people:events", args=(person_id,))
@@ -2237,7 +2258,7 @@ def person_life_event_edit(
                 return response
             messages.success(
                 request,
-                f"Událost {get_life_event_kind(event_type_code).name} byla uložena.",
+                get_life_event_kind(event_type_code).saved_message,
             )
             return redirect(
                 reverse("people:events", args=(person_id,))

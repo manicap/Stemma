@@ -126,6 +126,24 @@ urlpatterns = [
         name="relationship-create-guardian",
     ),
     path(
+        "<int:person_id>/vztahy/sourozenec/pridat/",
+        views.person_relationship_create,
+        {"kind": "sibling"},
+        name="relationship-create-sibling",
+    ),
+    path(
+        "<int:person_id>/vztahy/pritel/pridat/",
+        views.person_relationship_create,
+        {"kind": "friend"},
+        name="relationship-create-friend",
+    ),
+    path(
+        "<int:person_id>/vztahy/jina/pridat/",
+        views.person_relationship_create,
+        {"kind": "other"},
+        name="relationship-create-other",
+    ),
+    path(
         "<int:person_id>/vztahy/archiv/",
         views.person_relationship_archive_list,
         name="relationship-archive-list",

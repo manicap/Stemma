@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.43
+**Verze:** 0.44
 **Stav:** schválený pracovní základ  
 **Datum revize:** 31. 12. 2026
 
@@ -493,20 +493,24 @@ vztahy ani osoby nezanechávají jméno, odkaz, počet nebo odlišný prázdný 
 Seznam používá stávající responzivní karty a světlý i tmavý motiv.
 
 Aktivní uživatel s `people.add_relationship` vidí u aktivní osoby akce
-**Přidat rodiče**, **Přidat dítě**, **Přidat partnera** a **Přidat
-poručníka / svěřence**. Formulář nabízí výběr
+**Přidat rodiče**, **Přidat dítě**, **Přidat partnera**, **Přidat
+poručníka / svěřence**, **Přidat sourozence**, **Přidat rodinného přítele** a
+**Přidat jinou vazbu**. Formulář nabízí výběr
 protistrany z osob dostupných v person browseru (bez vybrané osoby), neúplné
 datum, poznámku, dostupný access a stav ověření; u rodiče a dítěte volbu
-**Typ** (Biologický, Adoptivní, Nevlastní, Pěstounský), u poručenství **Směr
+**Typ** (Biologický, Adoptivní, Nevlastní, Pěstounský), u sourozence (Biologický bez
+známých rodičů, Adoptivní, Nevlastní, Sociální), u poručenství **Směr
 poručenství**. Konec období se zobrazí jen u typu s rozmezím (vyplněný nebo
 chybný zůstává vidět). Popisky na kartě vycházejí z typu vazby a pohlaví
-protistrany; poručenství ukazuje „Období: …“, je-li vyplněné. U
-rodičovských vazeb, `partner` a `guardian` vidí uživatel s
+protistrany; poručenství, nevlastní a sociální sourozenectví, přátelství a jiná
+vazba ukazují „Období: …“, je-li vyplněné, jiná vazba i svou povinnou poznámku.
+U každé uložené vazby kromě `spouse` a `godparent` vidí uživatel s
 `people.change_relationship` akci **Upravit vztah**; formulář uvádí typ a
-protistranu; měnit lze jen typ mezi rodičovskými typy. Uložení ve full-page režimu vrací
+protistranu; typ lze měnit jen mezi rodičovskými, nebo jen mezi
+sourozeneckými typy. Uložení ve full-page režimu vrací
 kartu Vztahy, HTMX uložení nahradí detail osoby a potvrdí uložení. Chyby
-zůstávají ve formuláři a přímé URL jsou znovu autorizované na serveru. Zápis ostatních typů a
-Materials vztahů nejsou součástí řezu.
+zůstávají ve formuláři a přímé URL jsou znovu autorizované na serveru. Materials vztahů
+nejsou součástí řezu.
 
 Výběr protistrany při vytvoření je běžný `<select>`, který funguje i bez
 JavaScriptu. Se zapnutým JavaScriptem se nad ním zobrazí pole **Vyhledat osobu
@@ -583,13 +587,14 @@ Place se v běžném přehledu nevydávají.
 
 Aktivní uživatel s `events.add_event` vidí podle aktuálního stavu jedinou
 nabídku **Přidat událost** (rozbalovací blok) s akcemi Přidat narození, úmrtí,
-křest, pohřeb, vzdělání, absolvování, vojenskou službu a zaměstnání. Typy
+křest, pohřeb, vzdělání, absolvování, vojenskou službu, zaměstnání, sňatek, rozvod a jinou
+událost. Typy
 „jednou na osobu“ (narození, úmrtí, křest, pohřeb) se v nabídce skryjí, jakmile
 událost existuje; opakovatelné typy zůstávají. U každé dostupné životní
 události vidí uživatel s `events.change_event` akci **Upravit** (stejně na
-detailu události). Formulář u vzdělání, vojenské služby a zaměstnání nabízí
+detailu události). Formulář u vzdělání, vojenské služby, zaměstnání a jiné události nabízí
 datum od–do (konec rok/měsíc/den); u ostatních typů se rozmezí nenabízí. Název
-je povinný u opakovatelných typů a jeho popisek odpovídá typu (např. „Škola nebo
+je povinný u opakovatelných typů kromě sňatku a rozvodu a jeho popisek odpovídá typu (např. „Škola nebo
 obor“, „Zaměstnavatel nebo pozice“). Formulář v nadpisu
 zobrazuje pevný typ a vysvětluje, že hlavní role osoby je daná akcí; klient
 typ ani roli nemůže změnit. Umožňuje zadat
@@ -611,7 +616,7 @@ je místo formuláře vysvětlení a odkaz **Přidat sňatek**. Úprava ukazuje 
 manžela jen jako text. Potvrzení archivace, smazání a obnovy upozorní, že akce
 platí i pro druhého manžela.
 
-**Plánovaný cílový stav:** svislá časová osa, zápis typu other, participant management, lifecycle a Materials.
+**Plánovaný cílový stav:** svislá časová osa a Materials.
 Úzké formuláře životních událostí tyto obecné funkce nepředstavují.
 
 **Archiv událostí.** Uživatel s `events.change_event` vidí u každé události na
@@ -621,7 +626,7 @@ odvozovat) a na kartě odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
 typ, název, datum, místo, důvod a datum archivace a akci **Obnovit**
 (potvrzovací stránka; obnova se odmítne, pokud osoba už má aktivní událost
 téhož typu „jednou na osobu“). Archivovaná událost nemá detail ani úpravu.
-Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace vztahů, soft-delete a Koš, hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): správa účastníků (rodiče a kmotři u křtu, svědci), ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typ other.
+Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: archivace vztahů, soft-delete a Koš, hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího.
 
 ## 13. Karta Bydliště
 

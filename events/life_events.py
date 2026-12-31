@@ -34,6 +34,12 @@ class LifeEventKind:
     def url_name(self) -> str:
         return self.code.replace("_", "-")
 
+    @property
+    def saved_message(self) -> str:
+        if self.code == "other":
+            return "Událost byla uložena."
+        return f"Událost {self.name} byla uložena."
+
 
 LIFE_EVENT_KINDS: tuple[LifeEventKind, ...] = (
     LifeEventKind(
@@ -113,6 +119,16 @@ LIFE_EVENT_KINDS: tuple[LifeEventKind, ...] = (
         repeatable=True,
         title_required=True,
         title_label="Zaměstnavatel nebo pozice",
+    ),
+    LifeEventKind(
+        "other",
+        "subject",
+        "jiná událost",
+        "jinou událost",
+        "jina-udalost",
+        repeatable=True,
+        title_required=True,
+        title_label="Název události",
     ),
 )
 

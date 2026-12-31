@@ -123,18 +123,25 @@ _RELATIONSHIP_COUNTERPART_LABELS = {
     "child": "Dítě",
     "partner": "Partner nebo partnerka",
     "guardian": "Druhá osoba",
+    "sibling": "Sourozenec",
+    "friend": "Rodinný přítel nebo přítelkyně",
+    "other": "Související osoba",
 }
-_PARENT_TYPE_LABELS = {
+_RELATIONSHIP_TYPE_LABELS = {
     "biological_parent": "Biologický",
     "adoptive_parent": "Adoptivní",
     "step_parent": "Nevlastní",
     "foster_parent": "Pěstounský",
+    "sibling": "Biologický (rodiče nejsou známí)",
+    "adoptive_sibling": "Adoptivní",
+    "step_sibling": "Nevlastní",
+    "social_sibling": "Sociální (blízký jako sourozenec)",
 }
 _RELATIONSHIP_RANGE_FIELDS = ("end_year", "end_month", "end_day")
 
 
 class PersonRelationshipForm(forms.ModelForm):
-    """HTTP validace úzkého zápisu rodičovské, partnerské a poručenské vazby.
+    """HTTP validace zápisu a úpravy vazby osoby.
 
     Účastníky ani libovolný typ formulář nepřijímá: typ lze volit jen mezi
     ``type_codes`` a protistranu jen při vytvoření z osob předaných
@@ -217,7 +224,7 @@ class PersonRelationshipForm(forms.ModelForm):
             field = self.fields["relationship_type_code"]
             field.choices = tuple(
                 (code, label)
-                for code, label in _PARENT_TYPE_LABELS.items()
+                for code, label in _RELATIONSHIP_TYPE_LABELS.items()
                 if code in types_by_code
             )
             field.initial = self.instance.relationship_type.code
@@ -233,6 +240,9 @@ class PersonRelationshipForm(forms.ModelForm):
             )
         else:
             del self.fields["relationship_type_code"]
+        if self.instance.relationship_type.code == "other":
+            self.fields["note"].required = True
+            self.fields["note"].label = "Co vazba znamená (poznámka)"
         if kind != "guardian":
             del self.fields["direction"]
         any_range = (

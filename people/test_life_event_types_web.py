@@ -29,12 +29,19 @@ NEW_CODES = (
     "graduation",
     "military_service",
     "employment",
+    "other",
 )
 ONCE = ("baptism", "funeral")
-REPEATABLE = ("education", "graduation", "military_service", "employment")
-RANGE_CODES = ("education", "military_service", "employment")
+REPEATABLE = (
+    "education",
+    "graduation",
+    "military_service",
+    "employment",
+    "other",
+)
+RANGE_CODES = ("education", "military_service", "employment", "other")
 NO_RANGE_CODES = ("baptism", "funeral", "graduation")
-UNSUPPORTED = ("marriage", "divorce", "relocation", "other")
+UNSUPPORTED = ("marriage", "divorce", "relocation")
 
 
 def url(code: str, action: str, *args: int) -> str:

@@ -36,6 +36,7 @@ from .identity import person_identity_suffix
 from .models import Person, Relationship
 from .place_record_cards import RECORD_KINDS, RecordKind
 from .use_cases import (
+    PERSON_PARENT_TYPE_CODES,
     PERSON_RELATIONSHIP_TYPE_CODES,
     purge_trashed_relationship,
 )
@@ -267,8 +268,12 @@ def _relationship_items(
             title = "Rodič a dítě"
         elif code == "guardian":
             title = "Poručník a svěřenec"
-        else:
+        elif code in PERSON_PARENT_TYPE_CODES:
             title = f"{relationship.relationship_type.name} a dítě"
+        else:
+            title = relationship.relationship_type.name
+            if code == "other" and relationship.note.strip():
+                title = f"{title}: {relationship.note.strip()}"
         people = tuple(
             TrashPerson(person, suffixes.get(person.pk, ""))
             for person in (relationship.person_a, relationship.person_b)

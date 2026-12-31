@@ -188,7 +188,7 @@ class RelationshipCareTests(TestCase):
         edge = self.create("parent")
         url = self.url("relationship-edit", edge.pk)
         self.assertContains(
-            self.client.get(url), "jen mezi rodičovskými typy"
+            self.client.get(url), "jen v rámci nabízené skupiny"
         )
         response = self.client.post(
             url, self.data(relationship_type_code="adoptive_parent")

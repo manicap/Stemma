@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.64
+**Verze:** 0.65
 **Stav:** pracovní návrh  
 **Datum revize:** 31. 12. 2026
 
@@ -357,6 +357,10 @@ Manželství a kmotrovství se odvozují jen z událostí, jejichž úroveň př
 které nejsou archivované ani smazané, a jen k osobě viditelné podle stejných
 pravidel jako ostatní výsledné osoby. Skrytá událost ani osoba nezanechá
 stopu.
+
+Sourozenecké vazby, rodinné přátelství a jinou vazbu zapisuje držitel
+`people.add_relationship` a mění držitel `people.change_relationship` za
+stejných podmínek jako ostatní vazby.
 
 Vedlejší účastníky události spravuje držitel `events.change_event` za stejných
 podmínek jako úpravu události, jen na kartě hlavní osoby. Je-li u události

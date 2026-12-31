@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.90
+**Verze:** 0.91
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 31. 12. 2026
 
@@ -25,10 +25,8 @@ včetně archivu a Koše. Webové
 průchody podporují full-page i HTMX režim podle svého kontraktu; export je
 samostatný běžný GET odkaz na PDF.
 
-**Implementováno jen zčásti:** vztahy dovolují zápis, archiv a Koš
-rodičovských vazeb, `partner` a `guardian`; ostatní typy chybí. Události
-dovolují zápis, archiv a Koš životních událostí osoby, sňatku a rozvodu a
-správu účastníků; chybí zápis jiné události. Vztahy, události,
+**Implementováno jen zčásti:** zápis, archiv a Koš vztahů a událostí osoby
+jsou úplné kromě typu stěhování, který se nenabízí. Vztahy, události,
 bydliště a hrobová místa nemají vlastní Materials UI a hrobové místo nemá
 samostatný detail.
 
@@ -42,7 +40,7 @@ vazby, základní metadata a odkazy na tyto endpointy. Health detail bezpečně
 zobrazuje pouze dostupná metadata. Browser upload, request/grant UI a obecné
 management UI Materials neexistují.
 
-**Plánováno / cílový stav:** obecné vyhledávání a filtry, zápis sourozenectví, rodinného přátelství a jiné vazby, zápis jiné události, Materials UI událostí, fotografie jako souborový
+**Plánováno / cílový stav:** obecné vyhledávání a filtry,  Materials UI událostí, fotografie jako souborový
 průchod a auditní historie. Tyto požadavky zůstávají
 součástí návrhu, ale nejsou podmínkou již uzavřeného RC 0.1.
 
@@ -288,7 +286,8 @@ umožňuje oprávněné vytvoření a úpravu životních událostí narození, 
 křest, pohřeb, vzdělání, absolvování, vojenská služba a zaměstnání. Read-only
 detail jedné události pod osobou je implementovaný (viz níže). Sňatek a rozvod
 mají vlastní založení s oběma manžely. Typ `relocation` se k zápisu nenabízí
-(bod 241). Zápis typu other zůstává plánovaný.
+(bod 241). Jiná událost (`other`)
+má povinný název a může mít období od–do (bod 247).
 
 **Vedlejší účastníci.** `events/participant_use_cases.py` přidává, upravuje a
 odebírá účastníky mimo hlavní roli (bod 246). Každá změna uloží celou sadu
@@ -349,7 +348,7 @@ archivujícího. Potvrzení archivace a obnovy:
 `/osoby/<id>/udalosti/<event_id>/archivovat/` a
 `/osoby/<id>/udalosti/archiv/<event_id>/obnovit/`. Nezahrnuto: archivace vztahů, soft-delete a Koš, samostatná souhrnná stránka Archiv, hromadné operace a zobrazení autora archivace. Dříve platilo, že archivované narození nebo úmrtí duplicitu stále blokuje; toto pravidlo se mění.
 
-Dále nezahrnuto (zápis událostí): ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího a typ other.
+Dále nezahrnuto (zápis událostí): ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího.
 
 Čtecí část karty používá `get_visible_person_events(*, person, actor)` a
 zobrazuje jen aktivní viditelné události propojené účastí vybrané osoby. Typ,
@@ -448,7 +447,8 @@ UI používá pouze bezpečně vydané jméno protějšku a směrový popisek; s
 nebo osoba nezanechá odkaz, ID, metadata ani odlišný empty state.
 
 Zápis z karty Vztahy má akce **Přidat rodiče**, **Přidat dítě**, **Přidat
-partnera** a **Přidat poručníka / svěřence**. U rodiče a dítěte se volí typ:
+partnera**, **Přidat poručníka / svěřence**, **Přidat sourozence**, **Přidat
+rodinného přítele** a **Přidat jinou vazbu**. U rodiče a dítěte se volí typ:
 Biologický (výchozí), Adoptivní, Nevlastní nebo Pěstounský
 (`biological_parent`, `adoptive_parent`, `step_parent`, `foster_parent`),
 vždy orientovaně rodič → dítě. Jiný kód server odmítne. U poručenství se volí
@@ -457,17 +457,23 @@ svěřenec. Partner je symetrická vazba `partner` uložená jednou v kanonické
 pořadí. Orientaci určuje akce a směr. Protistranu lze vybrat jen z aktivních osob, které
 actorovi vydá autorizovaný person browser, a nesmí jít o tutéž osobu. Formulář
 dále přijímá neúplné datum (rozmezí a konec jen u typů se `supports_date_range`:
-`step_parent`, `foster_parent`, `guardian`, `partner`),
+`step_parent`, `foster_parent`, `guardian`, `partner`, `step_sibling`,
+`social_sibling`, `family_friend`, `other`),
 jeho kvalifikátor, původní text a poznámku, poznámku k vazbě, dostupný access a
 stav ověření. Úprava mění tyto údaje; účastníky změnit nelze a typ jen mezi čtyřmi
-rodičovskými typy (po změně se znovu kontroluje duplicita a cyklus). `guardian`
+rodičovskými, nebo jen mezi čtyřmi sourozeneckými typy (po změně se znovu kontroluje duplicita a cyklus). `guardian`
 a `partner` zůstávají. Upravit jde jen měkce neodstraněnou a nearchivovanou
 vazbu těchto typů, kterou actor vidí a jejíž obě osoby jsou
 aktivní a viditelné. Duplicitní vazba a rodičovský cyklus se odmítnou
 srozumitelnou chybou. Archivace, Koš, obnova a trvalé smazání platí pro všechny tyto typy. Cyklus
 se kontroluje jen mezi rodičovskými typy, ne u poručenství. Sourozenci se
-odvozují jen z `biological_parent`. Ostatní typy vazeb a Relationship
-Materials UI jsou plánované.
+odvozují jen z `biological_parent`. Relationship Materials UI je
+plánované.
+
+U sourozence se volí typ `sibling`, `adoptive_sibling`, `step_sibling` nebo
+`social_sibling`; `sibling` se odmítne, když už viditelně vyplývá ze společného
+rodiče (bod 248). Rodinné přátelství ukládá `family_friend`, jiná vazba `other`
+s povinnou poznámkou, kterou zobrazuje karta, archiv, Koš i PDF (bod 249).
 
 **Manželství.** Vztah manžel nebo manželka se neukládá;
 `get_visible_relationship_overview()` ho doplní z viditelných sňatků a rozvodů
