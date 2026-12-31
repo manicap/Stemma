@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.24
+**Verze:** 1.25
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -678,6 +678,19 @@ odpojený NAS by jinak vypadal jako úspěch.
 aplikaci, v prohlížeči není. Do neprázdného cíle jde jen s přepínačem
 a původní data přesune stranou. Zálohu z novější verze aplikace odmítne.
 Přihlášení uložená v záloze se neobnovují, uživatelé se přihlásí znovu.
+
+258. Kdo smí zálohovat (prosinec 2026). Schváleno: zálohu na stránce `/zalohy/`
+vytváří a stahuje jen aktivní superuser, pro ostatní včetně Správce stránka
+neexistuje (404). Záloha obsahuje i soukromé přílohy, ke kterým podle ACP-012
+přístup v aplikaci nemá ani superuser, a otisky hesel; je to vědomá výjimka
+provozní zálohy, aplikační přístup k přílohám se nemění. Stažení vyžaduje
+znovu zadat heslo. Server zaznamená jen „odesláno“ a ukáže SHA-256 souboru.
+
+259. Připomínka zálohy (prosinec 2026). Schváleno: superuser vidí na Přehledu
+stáří poslední ověřené zálohy na NAS a posledního odeslání do počítače.
+Upozornění se zvýrazní, když záloha na NAS chybí nebo je starší než 14 dní.
+Údaj se bere ze souboru se stavem v datové složce, ne z NASu. Zálohu smazanou
+z NASu stav zapomene při otevření stránky Zálohy.
 
 ## 2. Otevřené otázky
 

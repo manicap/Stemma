@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.96
+**Verze dokumentace:** 0.97
 **Stav:** zápis, archiv a Koš bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 31. 12. 2026
 
@@ -60,6 +60,12 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.97
+
+Verze 0.97 přidává stránku Zálohy pro superusera a připomínku na Přehledu
+(body 258 a 259 v dokumentu 06). Stav záloh drží soubor `stav-zaloh.json`
+v pracovní složce záloh, nevzniká model ani migrace.
 
 ## Stav verze 0.96
 

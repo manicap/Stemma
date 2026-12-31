@@ -4,6 +4,7 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from backups.state import get_reminder
 from people.derived_selectors import get_visible_person_presentations
 
 
@@ -18,6 +19,9 @@ def overview(request: HttpRequest) -> HttpResponse:
         {
             "visible_person_count": len(presentations),
             "visible_person_presentations": presentations[:4],
+            "backup_reminder": (
+                get_reminder() if request.user.is_superuser else None
+            ),
         },
     )
 

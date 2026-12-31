@@ -1,0 +1,82 @@
+{% extends "common/base.html" %}
+
+{% block title %}Zálohy · Stemma{% endblock %}
+
+{% block content %}
+<main class="overview-page">
+  <header class="overview-header">
+    <p class="eyebrow">Správa</p>
+    <h1>Zálohy</h1>
+    <p>Záloha obsahuje celou databázi a všechny přílohy včetně soukromých. Není šifrovaná, proto ji nikomu nepředávejte.</p>
+  </header>
+
+  {% if error %}
+    <div class="form-errors" role="alert" tabindex="-1" data-form-error-summary>
+      <p><strong>Zálohu se nepodařilo vytvořit.</strong></p>
+      <p>{{ error }}</p>
+    </div>
+  {% elif state.failure %}
+    <div class="form-errors" role="status">
+      <p><strong>Poslední pokus o zálohu na NAS {{ state.failure.at|date:"j. n. Y H:i" }} selhal.</strong></p>
+      <p>{{ state.failure.message }}</p>
+    </div>
+  {% endif %}
+  {% if is_running %}
+    <p class="success-message" role="status">Záloha právě běží. Stránku za chvíli obnovte.</p>
+  {% endif %}
+  {% if state.is_damaged %}
+    <p class="form-errors" role="status">Záznam o předchozích zálohách nejde přečíst. Další záloha ho založí znovu; samotných záloh se to netýká.</p>
+  {% endif %}
+
+  <section class="overview-grid" aria-label="Nová záloha">
+    <article class="overview-card">
+      <h2>Záloha na NAS</h2>
+      <p>Hlavní záloha. Po zápisu se z NASu celá přečte a ověří.</p>
+      <p class="muted-copy">Může trvat několik minut. Ohlásí-li prohlížeč vypršení času, záloha běží dál a výsledek uvidíte tady.</p>
+      <form method="post" action="{% url 'backups:create' %}">
+        {% csrf_token %}
+        <button class="primary-button" type="submit"{% if is_running %} disabled{% endif %}>Zálohovat na NAS</button>
+      </form>
+    </article>
+
+    <article class="overview-card">
+      <h2>Záloha do počítače</h2>
+      <p>Vedlejší záloha. Příprava chvíli trvá, pak se spustí stahování.</p>
+      <form method="post" action="{% url 'backups:download' %}" class="person-form" novalidate>
+        {% csrf_token %}
+        {% include "common/form_field.html" with field=form.password %}
+        <div class="form-actions">
+          <button class="secondary-button" type="submit"{% if is_running %} disabled{% endif %}>Stáhnout zálohu do počítače</button>
+        </div>
+      </form>
+      {% if state.download %}
+        <p>Naposledy odesláno {{ state.download.at|date:"j. n. Y H:i" }}: {{ state.download.name }} ({{ state.download.size|filesizeformat }}).</p>
+        <p class="muted-copy">Server nepozná, jestli soubor dorazil celý. Porovnejte jeho SHA-256:</p>
+        <p><code class="backup-hash">{{ state.download.sha256 }}</code></p>
+      {% else %}
+        <p class="muted-copy">Do počítače se zatím nic neodeslalo. Po stažení stránku obnovte, ukáže kontrolní součet souboru.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="backup-list" aria-labelledby="backup-list-heading">
+    <h2 id="backup-list-heading">Zálohy na NASu</h2>
+    {% if target_error %}
+      <p class="form-errors" role="status">{{ target_error }}</p>
+    {% else %}
+      <p class="muted-copy">Počet záloh: {{ target.backups|length }} · celkem {{ target.total_size|filesizeformat }} · volné místo {{ target.free_space|filesizeformat }}. Staré zálohy se samy nemažou.</p>
+      <div class="related-list">
+        {% for backup in target.backups %}
+          <article class="related-card">
+            <strong>{{ backup.created_at|date:"j. n. Y H:i:s" }}</strong>
+            <p>{{ backup.size|filesizeformat }} · {% if backup.is_verified %}ověřená{% else %}neověřená{% endif %}</p>
+            <small>{{ backup.name }}</small>
+          </article>
+        {% empty %}
+          <p class="empty-state">Na NASu zatím žádná záloha není.</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

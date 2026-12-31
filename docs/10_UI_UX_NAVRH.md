@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.46
+**Verze:** 0.47
 **Stav:** schválený pracovní základ  
 **Datum revize:** 31. 12. 2026
 
@@ -187,6 +187,12 @@ v oblasti `#place-content` přes HTMX, bez JavaScriptu fungují jako celé
 stránky. Upozornění na shodný název se ukáže až po odeslání, spolu s volbou
 „Přesto vytvořit“. Archiv je samostatný seznam dostupný z tlačítka
 „Archiv (N)“.
+
+### 5.0a Stránka Zálohy
+
+Dvě karty (NAS, počítač) a pod nimi seznam záloh. Superuser má odkaz v hlavní
+navigaci a na Přehledu připomínku, která se po 14 dnech nebo bez zálohy
+zvýrazní barvou chyby i textem.
 
 ### 5.1 Horní lišta aplikace
 

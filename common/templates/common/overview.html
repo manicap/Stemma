@@ -10,6 +10,8 @@
     <p>Klidné výchozí místo pro společnou rodinnou paměť a další práci ve Stemmě.</p>
   </header>
 
+  {% if backup_reminder %}{% include "backups/partials/reminder.html" with reminder=backup_reminder %}{% endif %}
+
   <section class="overview-grid" aria-label="Přehled oblastí Stemmy">
     <article class="overview-card overview-card-primary">
       <div>

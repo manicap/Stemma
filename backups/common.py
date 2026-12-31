@@ -5,6 +5,7 @@ from __future__ import annotations
 import errno
 import os
 import shutil
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from django.core.files import locks
 MARKER_NAME = ".stemma-zalohy"
 CHUNK_SIZE = 1024 * 1024
 SPACE_RESERVE = 32 * 1024 * 1024
+_LOCK_ATTEMPTS = 5
 SQLITE_SIDECARS = ("-wal", "-shm", "-journal")
 _LOW_SPACE_ERRNOS = {errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)}
 
@@ -152,7 +154,12 @@ def backup_lock(work: Path) -> Iterator[None]:
     """
 
     with _open_lock(work, "zaloha.lock") as handle:
-        if not locks.lock(handle, locks.LOCK_EX | locks.LOCK_NB):
+        for _ in range(_LOCK_ATTEMPTS):
+            if locks.lock(handle, locks.LOCK_EX | locks.LOCK_NB):
+                break
+            # Stránka Zálohy zámek na okamžik zkouší, to není běžící záloha.
+            time.sleep(0.1)
+        else:
             raise BackupError(
                 "Jiná záloha nebo obnova právě běží.", "already_running"
             )
@@ -161,10 +168,10 @@ def backup_lock(work: Path) -> Iterator[None]:
 
 def backup_is_running(work: Path) -> bool:
     try:
-        with backup_lock(work):
-            return False
-    except BackupError:
-        return True
+        with _open_lock(work, "zaloha.lock") as handle:
+            return not locks.lock(handle, locks.LOCK_EX | locks.LOCK_NB)
+    except OSError:
+        return False
 
 
 def hold_application_lock(work: Path) -> BinaryIO:

@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.52 – 31. 12. 2026
+
+- `02` 0.94, `04` 0.67, `06` 1.25 (body 258 a 259), `07` 0.88, `10` 0.47,
+  `00_README` 0.97: stránka Zálohy, stažení do počítače a připomínka na
+  Přehledu; `?v=20261231-zalohy`,
+- bez modelu, migrace a nového oprávnění.
+
 ## Verze 1.51 – 31. 12. 2026
 
 - `06` 1.24 (body 254 až 257), `07` 0.87, `00_README` 0.96: záloha, ověření

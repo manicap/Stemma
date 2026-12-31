@@ -3,8 +3,8 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from backups.archive import create_backup
 from backups.common import BackupError
+from backups.services import back_up
 
 
 class Command(BaseCommand):
@@ -20,7 +20,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options) -> None:
         try:
-            backup = create_backup(target=options["target"])
+            backup = back_up(options["target"])
         except BackupError as error:
             raise CommandError(str(error)) from None
         self.stdout.write(

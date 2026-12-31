@@ -1,0 +1,11 @@
+<section class="backup-reminder{% if reminder.is_overdue %} is-overdue{% endif %}" aria-label="Stav záloh"{% if reminder.is_overdue %} role="alert"{% endif %}>
+  <p>
+    {% if reminder.nas %}
+      {% if reminder.is_overdue %}<strong>Je čas zálohovat.</strong> {% endif %}Poslední ověřená záloha na NAS: {{ reminder.nas.at|date:"j. n. Y H:i" }} ({% if reminder.nas_days == 0 %}před méně než dnem{% elif reminder.nas_days == 1 %}před 1 dnem{% else %}před {{ reminder.nas_days }} dny{% endif %}).
+    {% else %}
+      <strong>Na NASu není žádná ověřená záloha.</strong>
+    {% endif %}
+    {% if reminder.download %}Naposledy odesláno do počítače: {{ reminder.download.at|date:"j. n. Y H:i" }}.{% else %}Do počítače se zatím nic neodeslalo.{% endif %}
+  </p>
+  <a class="secondary-button" href="{% url 'backups:index' %}">Otevřít zálohy</a>
+</section>

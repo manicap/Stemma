@@ -3,8 +3,10 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from backups.archive import verify_backup
+from backups.archive import BACKUP_NAME_PATTERN, verify_backup
 from backups.common import BackupError
+from backups.services import save_state
+from backups.state import is_configured_target, record_nas_backup
 
 
 class Command(BaseCommand):
@@ -20,6 +22,10 @@ class Command(BaseCommand):
             )
         except BackupError as error:
             raise CommandError(str(error)) from None
+        if is_configured_target(
+            backup.path.parent
+        ) and BACKUP_NAME_PATTERN.fullmatch(backup.name):
+            save_state(lambda: record_nas_backup(backup, is_new=False))
         manifest = backup.manifest
         self.stdout.write(self.style.SUCCESS("Záloha je v pořádku."))
         self.stdout.write(f"Vytvořena: {manifest.created_at.isoformat()}")

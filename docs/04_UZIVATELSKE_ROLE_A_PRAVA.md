@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.66
+**Verze:** 0.67
 **Stav:** pracovní návrh  
 **Datum revize:** 31. 12. 2026
 
@@ -68,10 +68,13 @@ Může:
 - obnovovat archivované záznamy,
 - měnit systémová nastavení,
 - spravovat číselníky,
-- provádět export a zálohu,
+- provádět export,
 - spravovat omezený obsah.
 
-Administrátorský bod „export a záloha“ označuje širší správní a hromadné
+Zálohu role Správce provádět nesmí: obsahuje i soukromé přílohy a otisky hesel.
+Vytváří a stahuje ji jen superuser (bod 258 v dokumentu 06).
+
+Administrátorský bod „export“ označuje širší správní a hromadné
 exporty. Implementovaný PDF/A4 profil jedné osoby je read-only projekce bez
 samostatné exportní permission: smí jej získat každý actor, který podle
 centrální content a lifecycle policy smí zobrazit danou osobu. Anonymní actor

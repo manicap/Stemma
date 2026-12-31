@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.93
+**Verze:** 0.94
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 31. 12. 2026
 
@@ -95,6 +95,17 @@ Vytvoření vyžaduje `places.add_place`, úprava, archiv a obnova
 kontroluje proti cyklu pod zámkem. Shodný název s viditelným místem vyžaduje
 potvrzení „Přesto vytvořit“ (body 222 až 225 v dokumentu 06). Místo nelze
 smazat, jen archivovat.
+
+### 1.3 Zálohy
+
+**Stav:** implementováno (záloha na NAS, stažení do počítače, přehled).
+
+Stránku `/zalohy/` má jen superuser. **Zálohovat na NAS** vytvoří a ověří zálohu
+v nastavené složce, **Stáhnout zálohu do počítače** po zadání hesla odešle
+dočasnou zálohu a její kopii na serveru smaže. Stránka ukazuje zálohy na NASu
+s velikostí a stavem ověření, volné místo, SHA-256 posledního odeslaného souboru
+a důvod posledního neúspěchu. Obnova je jen v příkazové řádce (body 254 až 259
+v dokumentu 06).
 
 ## 2. Seznam osob
 

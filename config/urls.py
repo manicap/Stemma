@@ -24,6 +24,7 @@ urlpatterns = [
     path("kos/", include("people.trash_urls")),
     path("mista/", include("places.urls")),
     path("materialy/", include("materials.urls")),
+    path("zalohy/", include("backups.urls")),
     path("", include("common.urls")),
 ]
 
