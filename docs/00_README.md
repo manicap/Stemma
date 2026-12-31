@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.94
+**Verze dokumentace:** 0.95
 **Stav:** zápis, archiv a Koš bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 31. 12. 2026
 
@@ -60,6 +60,35 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.95
+
+Verze 0.95 přidává produkční režim řízený proměnnými prostředí, kontrolu běhu
+`/stav/`, chybové stránky a změnu vlastního hesla. Admin Koše je jen superuser.
+Viz body 250 až 253 v dokumentu 06.
+
+### Produkční proměnné
+
+| Proměnná | Význam |
+| --- | --- |
+| `STEMMA_ENV` | `production` zapne produkční režim |
+| `STEMMA_SECRET_KEY` | povinná, aspoň 50 náhodných znaků |
+| `STEMMA_ALLOWED_HOSTS` | povinná, adresy oddělené čárkou, bez `*` |
+| `STEMMA_DATA_DIR` | povinná, absolutní cesta k datům |
+| `STEMMA_DATABASE_PATH` | výchozí `db.sqlite3` v datové složce |
+| `STEMMA_ATTACHMENTS_DIR` | výchozí `attachments` v datové složce |
+| `STEMMA_STATIC_ROOT` | výchozí `staticfiles` u kódu |
+| `STEMMA_BACKUP_DIR` | cílová složka záloh na NASu |
+| `STEMMA_BACKUP_WORK_DIR` | výchozí `zalohy-pracovni` v datové složce |
+| `STEMMA_COMMIT` | commit aplikace zapsaný do zálohy |
+| `STEMMA_HTTPS` | `1` za reverzní proxy s HTTPS, jinak `0` |
+
+`check --deploy` v tomto režimu nekončí chybou. Očekávaná varování při HTTP jsou
+`security.W004` (HSTS), `W008` (přesměrování na HTTPS), `W012` a `W016`
+(cookies bez příznaku Secure). S `STEMMA_HTTPS=1` zbývají `W004` a `W008`:
+přesměrování a HSTS patří do reverzní proxy.
+
+Balíčky pro server jsou jen v `requirements-production.txt`.
 
 ## Stav verze 0.94
 
@@ -184,8 +213,7 @@ Verze 0.79 upravuje osobní Koš (bod 213 v dokumentu 06):
 
 - položku smí smazat jen její autor a admin Koše, bez autora jen admin;
   archivace beze změny,
-- `manage.py check --deploy` selže (`common.E001`), pokud je při vypnutém
-  `DEBUG` aktivní dočasný demo správce Koše,
+- pojistku nasazení od verze 0.95 zajišťuje `common.E002` (bod 252),
 - vysypání maže položky po jedné; položky s přílohami nebo zdroji zůstanou
   v Koši s poznámkou, hláška uvede počty,
 - admin vidí, kdo položku smazal; osoby v Koši mají jednotnou identifikaci,
@@ -201,7 +229,7 @@ Verze 0.78 doplňuje smazání a osobní Koš událostí a vazeb osoby:
 - z Koše lze položku obnovit do stavu před smazáním, trvale smazat (nevratné;
   položka s přílohami nebo zdroji se nesmaže) nebo vysypat vlastní Koš
   (bod 212 v dokumentu 06),
-- **před nasazením nutno změnit:** admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+- admin Koše je jen superuser (bod 252),
 - nezahrnuje Koš osob, příloh a zdrojů ani automatický úklid; bez nového
   modelu, migrace, oprávnění či ACP.
 

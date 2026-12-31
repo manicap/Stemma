@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.22
+**Verze:** 1.23
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -379,7 +379,7 @@ akce: archiv uchovává, smazání přesune položku do osobního Koše; smazat 
 aktivní i archivovanou položku; (2) Koš je osobní: položku vidí a spravuje jen
 ten, kdo ji smazal (`deleted_by`), ostatní uživatelé ji nevidí a akce nad ní
 selžou jednotně jako 404; koše všech smí zatím vidět jen admin; (3) admin =
-superuser. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+superuser (dřívější výjimku pro demo správce zrušil bod 252).
 (4) smazání nemění stav archivace, takže obnova z Koše vrátí položku do stavu
 před smazáním (aktivní, nebo Archiv); u aktivní položky se při obnově znovu
 kontroluje duplicita a u rodičovské vazby cyklus a obnova se při konfliktu
@@ -398,9 +398,7 @@ přesunout jen její autor (`created_by`) a admin Koše; položku bez autora
 (např. demo data) smí smazat jen admin; archivace se nemění a cizí položku
 smí dál archivovat Editor; zákaz se vynucuje v use-casech (`PermissionDenied`
 = 403 nad viditelnou položkou, stejně jako odepřená akce bez oprávnění) a UI
-skryje akci „Smazat“; (2) `manage.py check --deploy` selže chybou
-`common.E001`, pokud je `DEBUG` vypnuté a `_TEMPORARY_TRASH_ADMIN_USERNAMES`
-není prázdné; (3) „Vysypat můj koš“ maže každou položku ve vlastní transakci;
+skryje akci „Smazat“; (2) pojistku nasazení nahradil bod 252; (3) „Vysypat můj koš“ maže každou položku ve vlastní transakci;
 položky s přílohami nebo zdroji zůstanou v Koši (v seznamu s poznámkou a bez
 akce „Smazat trvale“, obnovit lze), ostatní se smažou a hláška uvede počty;
 server odmítne trvalé smazání takové položky i přímým POST; (4) admin vidí u
@@ -637,6 +635,26 @@ změně typu, ne při obnově nebo úpravě už uložené vazby.
 co vazba znamená; proto ji ukazuje karta, archiv, Koš i PDF. Poznámky ostatních
 vazeb se dál nezobrazují.
 
+250. Nastavení produkce (prosinec 2026). Schváleno: při `STEMMA_ENV=production`
+se nastavení čte z proměnných prostředí. Povinné jsou `STEMMA_SECRET_KEY`,
+`STEMMA_ALLOWED_HOSTS` a `STEMMA_DATA_DIR`; chybí-li některá, aplikace se
+nespustí a vyjmenuje je. `DEBUG` v produkci zapnout nejde. Vývoj dál používá
+`config/settings_local.py`. SQLite běží v režimu WAL, na zámek čeká 20 s a
+zápisové transakce jsou `IMMEDIATE`.
+
+251. HTTP a HTTPS (prosinec 2026). Schváleno: výchozí je HTTP v domácí síti.
+`STEMMA_HTTPS=1` zapne zabezpečené cookies a důvěru v hlavičku
+`X-Forwarded-Proto` reverzní proxy. Bez HTTPS jdou hesla po síti nešifrovaně.
+
+252. Admin Koše je jen superuser (prosinec 2026). Schváleno: dočasná výjimka
+pro lokálního demo správce z bodů 212 a 213 je zrušena. `check --deploy` selže
+chybou `common.E002`, existuje-li v produkční databázi účet s předponou
+`stemma-demo-` (i neaktivní), a chybou `common.E003`, nejde-li databáze přečíst.
+
+253. Změna vlastního hesla (prosinec 2026). Schváleno: každý přihlášený uživatel
+si smí změnit heslo na `/ucet/heslo/` po zadání současného. Ostatní přihlášení
+téhož účtu tím skončí. Nová role ani oprávnění nevzniká.
+
 ## 2. Otevřené otázky
 
 ### Rozpracované řezy
@@ -647,10 +665,8 @@ vazeb se dál nezobrazují.
 
 - V produkci nesmí existovat demo účty (`bootstrap_demo_accounts`) ani
   demo data.
-- Seznam `_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py` musí být
-  před nasazením prázdný; admin Koše je pak jen superuser.
-- Před nasazením musí projít `python manage.py check --deploy`; neprázdný
-  seznam při vypnutém `DEBUG` vrací chybu `common.E001`.
+- Před nasazením musí projít `python manage.py check --deploy`; demo účet
+  v produkční databázi vrací chybu `common.E002` (bod 252).
 
 ### Známý dluh
 
@@ -664,7 +680,6 @@ vazeb se dál nezobrazují.
 - Jak bude řešeno verzování a obnova příloh?
 - Jak dlouho se bude uchovávat auditní historie?
 - Bude podporován offline režim?
-- Jaké konkrétní přihlašovací metody budou podporovány?
 
 ### Budoucí funkce
 
@@ -679,6 +694,7 @@ vazeb se dál nezobrazují.
 
 - Podporovaným základem jsou Python 3.14 a Django 5.2 LTS; M0 byl ověřen na Pythonu 3.14.6 a Django 5.2.16.
 
+- První nasazení používá přihlášení jménem a heslem; heslo si uživatel mění sám (bod 253).
 - Zdravotní záznam je samostatná entita.
 - Typy částečných a nejistých dat pro první verzi jsou určeny.
 - Základní role jsou Čtenář, Editor a Správce; návštěvník je anonymní uživatel.

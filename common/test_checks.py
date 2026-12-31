@@ -1,42 +1,64 @@
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, override_settings
+from django.contrib.auth import get_user_model
+from django.core.checks.registry import registry
+from django.db import OperationalError
+from django.test import TestCase, override_settings
 
-from . import permissions
-from .checks import check_no_temporary_trash_admin_in_production
+from . import checks
+from .checks import check_no_demo_accounts_in_production
 
 
-class TemporaryTrashAdminCheckTests(SimpleTestCase):
-    """Dočasný demo správce koše nesmí přežít do produkce (--deploy)."""
+class DemoAccountsDeployCheckTests(TestCase):
+    """Demo účet nesmí přežít do produkce (``check --deploy``)."""
 
-    def run_check(self, usernames, *, debug):
-        with override_settings(DEBUG=debug), patch.object(
-            permissions,
-            "_TEMPORARY_TRASH_ADMIN_USERNAMES",
-            frozenset(usernames),
-        ):
-            return check_no_temporary_trash_admin_in_production(None)
+    def run_check(self, *, debug=False):
+        with override_settings(DEBUG=debug):
+            return check_no_demo_accounts_in_production(None)
 
-    def test_error_when_list_is_not_empty_and_debug_is_off(self) -> None:
-        errors = self.run_check({"stemma-demo-administrator"}, debug=False)
-        self.assertEqual([error.id for error in errors], ["common.E001"])
-        self.assertIn("demo správce", errors[0].msg)
-
-    def test_no_error_when_list_is_empty(self) -> None:
-        self.assertEqual(self.run_check(set(), debug=False), [])
-
-    def test_no_error_in_debug(self) -> None:
-        self.assertEqual(
-            self.run_check({"stemma-demo-administrator"}, debug=True), []
+    def test_demo_account_is_an_error_even_when_inactive(self) -> None:
+        get_user_model().objects.create_user(
+            username="stemma-demo-reader", is_active=False
         )
+        self.assertEqual(
+            [error.id for error in self.run_check()], ["common.E002"]
+        )
+        self.assertEqual(self.run_check(debug=True), [])
+
+    def test_family_accounts_pass(self) -> None:
+        get_user_model().objects.create_user(username="babicka")
+        self.assertEqual(self.run_check(), [])
+
+    def test_missing_database_passes_and_is_not_created(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            database = Path(folder) / "db.sqlite3"
+            with (
+                patch.object(
+                    checks.connection, "is_in_memory_db", return_value=False
+                ),
+                patch.dict(
+                    checks.connection.settings_dict, {"NAME": str(database)}
+                ),
+            ):
+                self.assertEqual(self.run_check(), [])
+            self.assertFalse(database.exists())
+
+    def test_unreadable_database_is_an_error(self) -> None:
+        with patch.object(
+            checks.connection.introspection,
+            "table_names",
+            side_effect=OperationalError("tajny text"),
+        ):
+            errors = self.run_check()
+        self.assertEqual([error.id for error in errors], ["common.E003"])
+        self.assertNotIn("tajny", str(errors[0]))
 
     def test_check_is_deploy_only(self) -> None:
-        from django.core.checks.registry import registry
-
         self.assertIn(
-            check_no_temporary_trash_admin_in_production,
-            registry.deployment_checks,
+            check_no_demo_accounts_in_production, registry.deployment_checks
         )
         self.assertNotIn(
-            check_no_temporary_trash_admin_in_production, registry.registered_checks
+            check_no_demo_accounts_in_production, registry.registered_checks
         )

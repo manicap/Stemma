@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.92
+**Verze:** 0.93
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 31. 12. 2026
 
@@ -59,7 +59,11 @@ Přehled používá pouze data skutečně viditelná aktuálnímu actorovi. V to
 zdroje a osobní pracovní prostor mají pouze poctivé plánované stavy.
 
 Horní lišta obsahuje značku Stemma, mobilní vstup do globální navigace,
-přepínač světlého a tmavého režimu a přihlášení nebo identitu účtu.
+přepínač světlého a tmavého režimu a přihlášení nebo identitu účtu. Přihlášený
+uživatel má v navigaci **Změnu hesla** (`/ucet/heslo/`, bod 253 v dokumentu 06).
+
+Stránky 400, 403, 404 a 500 mají český text bez technických podrobností.
+`/stav/` odpoví bez přihlášení `ok`, nebo stavem 503, nejde-li číst databáze.
 
 ### 1.1 Pracovní sekce Osoby
 
@@ -669,7 +673,7 @@ a `/osoby/<id>/vztahy/<id>/smazat/` s nepovinným důvodem). Smazaná položka
 údajů a je jen v osobním Koši na `/kos/`, který vidí jen ten, kdo ji smazal
 (admin vidí všechny). Z Koše lze položku obnovit do stavu před smazáním (aktivní,
 nebo Archiv; s kontrolou duplicity a cyklu), trvale smazat (nevratné) a
-vysypat vlastní Koš. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+vysypat vlastní Koš. Admin Koše je jen superuser.
 Smazat smí jen autor položky a admin Koše (bez autora jen admin); Koš
 zobrazuje osoby s identifikací (římské pořadí, rok narození), admin vidí,
 kdo položku smazal.

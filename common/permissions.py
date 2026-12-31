@@ -2,7 +2,6 @@
 
 from typing import NoReturn
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
@@ -14,13 +13,9 @@ __all__ = (
     "can_view_access_level",
     "can_trash_item",
     "can_view_all_trash",
+    "is_active_superuser",
     "require_active_actor_permission",
 )
-
-# DOČASNÉ PRAVIDLO (musí se změnit při deployi): koš ostatních uživatelů smí
-# kromě superusera vidět i lokální demo správce, a to jen při DEBUG, aby šel
-# koš otestovat bez superuživatelského účtu. Viz docs/06 (bod 212).
-_TEMPORARY_TRASH_ADMIN_USERNAMES = frozenset({"stemma-demo-administrator"})
 
 _REQUIRED_ACTOR_ATTRIBUTES = (
     "has_perm",
@@ -117,11 +112,16 @@ def can_view_all_trash(
     *,
     actor: AbstractBaseUser | AnonymousUser,
 ) -> bool:
-    """Smí actor vidět a spravovat koše všech uživatelů? (zatím jen admin)
+    """Smí actor vidět a spravovat koše všech uživatelů? (jen superuser)"""
 
-    Pravidlo vychází z čerstvého stavu účtu: aktivní superuser; dočasně také
-    lokální demo správce při ``DEBUG`` (viz ``_TEMPORARY_TRASH_ADMIN_USERNAMES``).
-    """
+    return is_active_superuser(actor=actor)
+
+
+def is_active_superuser(
+    *,
+    actor: AbstractBaseUser | AnonymousUser,
+) -> bool:
+    """Rozhodni podle čerstvého stavu účtu, ne podle předané instance."""
 
     if actor is None or not getattr(actor, "is_authenticated", False):
         return False
@@ -132,14 +132,7 @@ def can_view_all_trash(
         current_actor = user_model._default_manager.get(pk=actor.pk)
     except user_model.DoesNotExist:
         return False
-    if not current_actor.is_active:
-        return False
-    if current_actor.is_superuser:
-        return True
-    return bool(
-        settings.DEBUG
-        and current_actor.get_username() in _TEMPORARY_TRASH_ADMIN_USERNAMES
-    )
+    return bool(current_actor.is_active and current_actor.is_superuser)
 
 
 def can_trash_item(

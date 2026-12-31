@@ -1,0 +1,4 @@
+# Provoz na serveru; vývojové prostředí tyto balíčky nepotřebuje.
+-r requirements.txt
+gunicorn==27.0.1
+whitenoise==6.12.0

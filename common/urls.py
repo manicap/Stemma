@@ -6,4 +6,5 @@ app_name = "common"
 
 urlpatterns = [
     path("", views.overview, name="overview"),
+    path("stav/", views.health, name="health"),
 ]

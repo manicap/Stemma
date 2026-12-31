@@ -10,7 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from .environment import is_production, load_production_settings
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,13 +22,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-try:
-    from .settings_local import ALLOWED_HOSTS, DEBUG, SECRET_KEY
-except ImportError as exc:
-    raise RuntimeError(
-        "Missing config/settings_local.py. "
-        "Copy config/settings_local.example.py and configure it."
-    ) from exc
+PRODUCTION = is_production(os.environ)
+
+if not PRODUCTION:
+    try:
+        from .settings_local import ALLOWED_HOSTS, DEBUG, SECRET_KEY
+    except ImportError as exc:
+        raise RuntimeError(
+            "Missing config/settings_local.py. "
+            "Copy config/settings_local.example.py and configure it."
+        ) from exc
 
 
 # Application definition
@@ -128,14 +134,20 @@ STATIC_URL = 'static/'
 PROTECTED_ATTACHMENTS_ROOT = BASE_DIR / "private_data" / "attachments"
 PROTECTED_ATTACHMENTS_FILE_PERMISSIONS = 0o600
 PROTECTED_ATTACHMENTS_DIRECTORY_PERMISSIONS = 0o700
-try:
-    from .settings_local import (
-        PROTECTED_ATTACHMENTS_ROOT as LOCAL_PROTECTED_ATTACHMENTS_ROOT,
-    )
-except ImportError:
-    pass
-else:
-    PROTECTED_ATTACHMENTS_ROOT = LOCAL_PROTECTED_ATTACHMENTS_ROOT
+if not PRODUCTION:
+    try:
+        from .settings_local import (
+            PROTECTED_ATTACHMENTS_ROOT as LOCAL_PROTECTED_ATTACHMENTS_ROOT,
+        )
+    except ImportError:
+        pass
+    else:
+        PROTECTED_ATTACHMENTS_ROOT = LOCAL_PROTECTED_ATTACHMENTS_ROOT
+
+# Zálohy: pracovní složka patří na místní disk, cíl je připojený NAS.
+BACKUP_WORK_DIR = BASE_DIR / "private_data" / "zalohy-pracovni"
+BACKUP_TARGET_DIR = None
+APP_COMMIT = ""
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -147,3 +159,32 @@ AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "common:overview"
 LOGOUT_REDIRECT_URL = "common:overview"
+
+if PRODUCTION:
+    globals().update(
+        load_production_settings(os.environ, base_dir=BASE_DIR)
+    )
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    # Bez manifestu: soubory s proměnlivým obsahem verzuje ``?v=`` v base.html
+    # a chybějící soubor nesmí shodit celou stránku.
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+        },
+    }
+    # Django bez DEBUG chyby na konzoli nevypisuje; v kontejneru je konzole
+    # jediný log.
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "formatters": {
+            "plain": {"format": "{asctime} {levelname} {name} {message}", "style": "{"},
+        },
+        "handlers": {
+            "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+        },
+        "root": {"handlers": ["console"], "level": "WARNING"},
+    }

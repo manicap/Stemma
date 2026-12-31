@@ -76,6 +76,11 @@
           <span>Koš</span>
         </a>
         {% endif %}
+        {% if user.is_authenticated %}
+        <a class="app-nav-link{% if request.resolver_match.view_name == 'accounts:password-change' %} is-active{% endif %}" href="{% url 'accounts:password-change' %}"{% if request.resolver_match.view_name == 'accounts:password-change' %} aria-current="page"{% endif %}>
+          <span>Změna hesla</span>
+        </a>
+        {% endif %}
       </nav>
     </aside>
     <button class="app-nav-scrim" type="button" data-app-nav-close aria-label="Zavřít hlavní navigaci"></button>

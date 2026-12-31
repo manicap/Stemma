@@ -1,0 +1,10 @@
+{% extends "common/base.html" %}
+
+{% block title %}Přístup odepřen · Stemma{% endblock %}
+
+{% block content %}
+<main class="standalone-state">
+  {% include "common/partials/forbidden.html" %}
+  <a class="primary-link" href="{% url 'common:overview' %}">Zpět na přehled</a>
+</main>
+{% endblock %}

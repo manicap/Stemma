@@ -28,3 +28,4 @@ urlpatterns = [
 ]
 
 handler404 = "people.views.not_found"
+handler403 = "common.views.forbidden"

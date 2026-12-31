@@ -444,26 +444,19 @@ class TrashWebTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Event.objects.filter(pk=event.pk).exists())
 
-    @override_settings(DEBUG=True)
-    def test_demo_administrator_is_trash_admin_only_in_debug(self) -> None:
+    def test_demo_administrator_has_no_exception_even_in_debug(self) -> None:
         event = self.make_event(title="Zkouška-K")
         self.trash_event_http(event)
         demo = self.user("Správce", DEMO_ADMIN)
         client = self.client_class()
         client.force_login(demo)
-        self.assertIn("Zkouška-K", self.trash_page(client))
-        with override_settings(DEBUG=False):
-            self.assertNotIn("Zkouška-K", self.trash_page(client))
-            response = client.post(self.trash_url("restore", "udalost", event))
-            self.assertEqual(response.status_code, 404)
-
-    def test_demo_administrator_name_gives_nothing_in_production(self) -> None:
-        event = self.make_event(title="Zkouška-L")
-        self.trash_event_http(event)
-        demo = self.user("Editor", DEMO_ADMIN)
-        client = self.client_class()
-        client.force_login(demo)
-        self.assertNotIn("Zkouška-L", self.trash_page(client))
+        for debug in (True, False):
+            with self.subTest(debug=debug), override_settings(DEBUG=debug):
+                self.assertNotIn("Zkouška-K", self.trash_page(client))
+                response = client.post(
+                    self.trash_url("restore", "udalost", event)
+                )
+                self.assertEqual(response.status_code, 404)
 
     # --- vysypání --------------------------------------------------------
 

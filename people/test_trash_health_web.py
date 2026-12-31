@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.db import connection
@@ -96,7 +98,24 @@ class TrashHealthRecordTests(TestCase):
         self.assertIsNotNone(record.deleted_at)
 
     @override_settings(DEBUG=True)
-    def test_trash_admin_needs_permission_and_content_policy(self) -> None:
+    def test_demo_administrator_sees_nothing_of_others(self) -> None:
+        record = self.deleted("Cizí zápis")
+        self.client.force_login(self.user(DEMO_ADMIN, DELETE, RESTRICTED))
+        self.assertNotContains(self.page(), "Cizí zápis")
+        self.assertEqual(
+            self.client.post(self.url("restore", record)).status_code, 404
+        )
+
+    @patch("health.permissions.can_view_all_trash", return_value=True)
+    @patch("people.trash.can_view_all_trash", return_value=True)
+    def test_trash_admin_needs_permission_and_content_policy(
+        self, *_admin
+    ) -> None:
+        """Role admina Koše sama nenahrazuje oprávnění ani content policy.
+
+        Superuser má oprávnění všechna, proto se role nasazuje běžnému účtu.
+        """
+
         record = self.deleted("Cizí zápis")
         cases = (
             ((), False),
@@ -104,7 +123,7 @@ class TrashHealthRecordTests(TestCase):
             ((RESTRICTED,), False),
             ((DELETE, RESTRICTED), True),
         )
-        admin = self.user(DEMO_ADMIN)
+        admin = self.user("health-admin")
         for permissions, visible in cases:
             with self.subTest(permissions=permissions):
                 admin.user_permissions.set(

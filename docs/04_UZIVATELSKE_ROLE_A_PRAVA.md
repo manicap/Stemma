@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.65
+**Verze:** 0.66
 **Stav:** pracovní návrh  
 **Datum revize:** 31. 12. 2026
 
@@ -22,7 +22,8 @@ Nemůže:
 
 ## 2. Čtenář
 
-Přihlášený uživatel pouze pro čtení.
+Přihlášený uživatel pouze pro čtení. Stejně jako každý přihlášený si smí
+změnit vlastní heslo (`/ucet/heslo/`).
 
 Může zobrazovat obsah určený přihlášeným uživatelům, ale nemůže jej měnit.
 
@@ -645,11 +646,9 @@ jednotně jako 404.
 
 Do Koše smí položku přesunout jen její autor (`created_by`) a admin Koše; položku bez autora smí smazat jen admin. Archivovat smí cizí položku dál Editor. Odepřené smazání viditelné položky selže jako 403 (`PermissionDenied`) a UI akci „Smazat“ nezobrazí. Admin vidí v Koši u položky, kdo ji smazal; důvod smazání vidí vlastník i admin. Trvalé smazání zahrnuje odpojení příloh a zdrojů bez dalšího oprávnění. Vede-li na položku napojení, které actor nesmí vidět (úroveň přístupu vazby či cíle, privacy přílohy), server smazání odmítne i přímým POST a neprozradí počet ani druh; admin Koše nemá výjimku.
 
-Pojistka: `manage.py check --deploy` vrací chybu `common.E001`, pokud je `DEBUG` vypnuté a dočasný seznam admina Koše není prázdný.
+Admin Koše je jen aktivní superuser, i v režimu `DEBUG` (bod 252 v dokumentu 06). Pojistka: `manage.py check --deploy` vrací chybu `common.E002`, existuje-li v produkční databázi demo účet.
 
 Zdravotní záznamy (doplněk A k ACP-011): smazaný záznam vidí a obnoví v Koši jen ten, kdo ho smazal, a admin Koše; oba musí mít `health.delete_healthrecord` a projít Health content policy. Záznam bez `deleted_by` jen admin. Trvalé smazání zdravotního záznamu neexistuje. Odkaz Koš vidí i uživatel jen s `health.delete_healthrecord`; Čtenář a anonym dostanou 404.
-
-**DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.**
 
 ## 6. Zamčený obsah
 

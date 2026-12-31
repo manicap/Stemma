@@ -25,6 +25,7 @@ class AccessLevelPermissionApiTests(SimpleTestCase):
                 "can_view_access_level",
                 "can_trash_item",
                 "can_view_all_trash",
+                "is_active_superuser",
                 "require_active_actor_permission",
             ),
         )

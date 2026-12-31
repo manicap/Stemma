@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.45
+**Verze:** 0.46
 **Stav:** schválený pracovní základ  
 **Datum revize:** 31. 12. 2026
 
@@ -204,6 +204,9 @@ Horní lišta bude jednoduchá a nízká.
 - u nepřihlášeného uživatele tlačítko **Přihlásit se**,
 - u přihlášeného uživatele profilové menu,
 - budoucí nastavení vzhledu bude součástí profilového menu.
+
+Do vzniku profilového menu je **Změna hesla** poslední položkou hlavní navigace,
+aby byla dostupná i na telefonu.
 
 ## 6. Přehled a pracovní sekce Osoby
 
@@ -556,7 +559,7 @@ do stavu před smazáním) a **Smazat trvale** (potvrzovací stránka s varován
 že to nelze vrátit); nahoře **Vysypat můj koš (N)** s potvrzením. Chybu obnovy
 (duplicita, cyklus) nebo trvalého smazání ukazuje chybový
 rámeček. Potvrzení trvalého smazání uvede počet odpojovaných příloh a zdrojů;
-položka napojená na materiály bez přístupu má místo tlačítka obecnou poznámku. DOČASNÉ PRAVIDLO, KTERÉ SE MUSÍ PŘI DEPLOYI ZMĚNIT: admin Koše je superuser a navíc lokální demo správce `stemma-demo-administrator`, a to jen při `DEBUG`, aby šel Koš ověřit bez superuživatelského účtu (`_TEMPORARY_TRASH_ADMIN_USERNAMES` v `common/permissions.py`). Před nasazením tuto výjimku odstranit a rozhodnout, kdo je admin Koše.
+položka napojená na materiály bez přístupu má místo tlačítka obecnou poznámku. Admin Koše je jen superuser.
 
 ## 12. Karta Události
 
