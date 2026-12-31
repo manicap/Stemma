@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.49 – 31. 12. 2026
+
+- karta Události a detail události nenabízejí úpravu, archivaci, smazání ani
+  správu účastníků, je-li některý účastník skrytý, archivovaný nebo smazaný,
+- záhlaví osoby se na úzké šířce zalamuje,
+- tlačítka pro přidání vztahu jsou v nabídce „Přidat vztah“,
+- bez modelu, migrace a nového oprávnění.
+
 ## Verze 1.48 – 31. 12. 2026
 
 - `02` 0.92, `03` 0.70, `07` 0.85, `10` 0.45, `00_README` 0.94: stav rodinných

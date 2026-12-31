@@ -8,6 +8,7 @@ from django.core.exceptions import (
     PermissionDenied,
     ValidationError,
 )
+from django.db.models import Q
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -1382,16 +1383,39 @@ def _render_event_detail(
     )
 
 
+def _events_with_unavailable_participants(
+    event_ids: list[int],
+    levels: tuple[str, ...],
+) -> set[int]:
+    """Události se skrytým, archivovaným nebo smazaným účastníkem (1 dotaz)."""
+
+    return set(
+        EventParticipant.objects.filter(event_id__in=event_ids)
+        .filter(
+            ~Q(person__access_level__in=levels)
+            | Q(person__archived_at__isnull=False)
+            | Q(person__deleted_at__isnull=False)
+        )
+        .values_list("event_id", flat=True)
+    )
+
+
 def _actor_can_write_event(
     actor: AbstractBaseUser,
     event: Event,
     levels: tuple[str, ...] | None = None,
+    blocked_ids: set[int] | None = None,
 ) -> bool:
-    """Smí actor událost měnit? Seznam předá ``levels`` zjištěné jednou."""
+    """Smí actor událost měnit? Stejné podmínky jako ``_authorize_event``.
+
+    Seznam předá ``levels`` a ``blocked_ids`` zjištěné jednou pro všechny.
+    """
 
     if levels is None:
         levels = get_visible_access_levels(actor)
-    if event.access_level not in levels:
+    if blocked_ids is None:
+        blocked_ids = _events_with_unavailable_participants([event.pk], levels)
+    if event.access_level not in levels or event.pk in blocked_ids:
         return False
     if event.place_id is None:
         return True
@@ -1475,6 +1499,13 @@ def _life_event_context(
         if change_actor is not None
         else ()
     )
+    blocked_ids = (
+        _events_with_unavailable_participants(
+            [event.pk for event in events], change_levels
+        )
+        if change_actor is not None
+        else set()
+    )
     for event in events:
         event.life_edit_url = None
         event.life_edit_label = ""
@@ -1484,7 +1515,9 @@ def _life_event_context(
         if (
             kind is not None
             and change_actor is not None
-            and _actor_can_write_event(change_actor, event, change_levels)
+            and _actor_can_write_event(
+                change_actor, event, change_levels, blocked_ids
+            )
         ):
             event.life_edit_url = reverse(
                 f"people:{kind.url_name}-edit",

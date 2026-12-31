@@ -9,11 +9,14 @@
         <h3 id="relationships-heading">Vztahy</h3>
       </div>
       {% if relationship_add_actions %}
-        <div class="form-actions">
-          {% for action in relationship_add_actions %}
-            <a class="primary-button" data-person-browser-link href="{{ action.url }}" hx-get="{{ action.url }}" hx-target="#person-detail" hx-push-url="true">{{ action.label }}</a>
-          {% endfor %}
-        </div>
+        <details class="add-menu">
+          <summary class="primary-button">Přidat vztah</summary>
+          <div class="form-actions">
+            {% for action in relationship_add_actions %}
+              <a class="secondary-button" data-person-browser-link href="{{ action.url }}" hx-get="{{ action.url }}" hx-target="#person-detail" hx-push-url="true">{{ action.label }}</a>
+            {% endfor %}
+          </div>
+        </details>
       {% endif %}
       {% if archived_relationship_count is not None %}
         <a class="secondary-button" data-person-browser-link href="{% url 'people:relationship-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:relationship-archive-list' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv ({{ archived_relationship_count }})</a>
