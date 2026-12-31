@@ -828,6 +828,6 @@ class VisibleRelationshipOverviewSelectorTests(TestCase):
         with CaptureQueriesContext(connection) as large_context:
             result = self.visible(person, actor)
 
-        self.assertEqual(len(small_context), 20)
+        self.assertEqual(len(small_context), 21)
         self.assertEqual(len(small_context), len(large_context))
         self.assertEqual(len(result), 18)

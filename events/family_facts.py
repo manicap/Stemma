@@ -1,4 +1,4 @@
-"""Rodinné skutečnosti odvozené z viditelných událostí (manželství).
+"""Rodinné skutečnosti odvozené z viditelných událostí (manželství, kmotrovství).
 
 Modul závisí jen na modelech, aby ho mohly používat selectory ``people`` i
 use-cases ``events``. Vstupem jsou výhradně aktivní události, jejichž úroveň
@@ -9,7 +9,7 @@ obojí určuje actor-aware volající, takže nic skrytého se do výsledku nedo
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 
 from common.choices import DateQualifier
 from people.models import Person
@@ -17,7 +17,9 @@ from people.models import Person
 from .models import Event, EventParticipant
 
 __all__ = (
+    "GodparentFacts",
     "SpouseFacts",
+    "get_visible_godparent_facts",
     "get_visible_spouse_facts",
 )
 
@@ -128,4 +130,68 @@ def get_visible_spouse_facts(
             divorces=tuple(items["divorce"]),
         )
         for spouse_id, items in grouped.items()
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class GodparentFacts:
+    """Kmotr nebo kmotřenec osoby a křty, ze kterých to vyplývá."""
+
+    counterpart: Person
+    counterpart_is_godparent: bool
+    baptisms: tuple[Event, ...]
+
+
+def get_visible_godparent_facts(
+    *,
+    person: Person,
+    access_levels: Collection[str],
+    visible_people: QuerySet[Person],
+) -> tuple[GodparentFacts, ...]:
+    """Vrať viditelné kmotry a kmotřence osoby z křtů (dva dotazy)."""
+
+    events = _visible_family_events(
+        person=person,
+        access_levels=access_levels,
+        event_type_codes=("baptism",),
+        role_codes=("baptized_person", "godparent"),
+    )
+    if not events:
+        return ()
+    own_roles: dict[int, set[str]] = {}
+    others: list[EventParticipant] = []
+    for participant in (
+        EventParticipant.objects.filter(
+            Q(person_id=person.pk)
+            | Q(person__in=visible_people.order_by().values("pk")),
+            event_id__in=events,
+            role__code__in=("baptized_person", "godparent"),
+        )
+        .select_related("person", "role")
+        .order_by("person_id", "event__sort_date", "event_id")
+    ):
+        if participant.person_id == person.pk:
+            own_roles.setdefault(participant.event_id, set()).add(
+                participant.role.code
+            )
+        else:
+            others.append(participant)
+    people: dict[int, Person] = {}
+    grouped: dict[tuple[int, bool], list[Event]] = {}
+    for participant in others:
+        is_godparent = participant.role.code == "godparent"
+        needed = "baptized_person" if is_godparent else "godparent"
+        if needed not in own_roles.get(participant.event_id, ()):
+            continue
+        people[participant.person_id] = participant.person
+        grouped.setdefault((participant.person_id, is_godparent), []).append(
+            events[participant.event_id]
+        )
+    return tuple(
+        GodparentFacts(
+            counterpart=people[person_id],
+            counterpart_is_godparent=is_godparent,
+            baptisms=tuple(items),
+        )
+        for (person_id, is_godparent), items in grouped.items()
     )

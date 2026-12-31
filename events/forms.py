@@ -6,7 +6,7 @@ from people.models import Person
 from places.place_selectors import get_selectable_places
 
 from .life_events import LifeEventKind
-from .models import Event
+from .models import Event, ParticipantRole
 
 
 class PersonLifeEventForm(forms.ModelForm):
@@ -107,6 +107,21 @@ class PersonLifeEventForm(forms.ModelForm):
         return cleaned
 
 
+def _set_person_choices(
+    field: forms.ModelChoiceField,
+    labels: dict[int, str],
+) -> None:
+    """Nabídni jen předané osoby s popiskem rozlišujícím jmenovce."""
+
+    field.queryset = Person.objects.filter(pk__in=labels).order_by(
+        "last_name", "first_name", "pk"
+    )
+    field.label_from_instance = lambda person: labels.get(
+        person.pk, str(person)
+    )
+    field.widget.attrs["data-relationship-person-select"] = ""
+
+
 class SharedLifeEventForm(PersonLifeEventForm):
     """Založení společné události: navíc druhý manžel a potvrzení.
 
@@ -133,14 +148,7 @@ class SharedLifeEventForm(PersonLifeEventForm):
     ) -> None:
         super().__init__(*args, **kwargs)
         self.duplicate_message = duplicate_message
-        field = self.fields["counterpart"]
-        field.queryset = Person.objects.filter(
-            pk__in=counterpart_labels
-        ).order_by("last_name", "first_name", "pk")
-        field.label_from_instance = lambda person: counterpart_labels.get(
-            person.pk, str(person)
-        )
-        field.widget.attrs["data-relationship-person-select"] = ""
+        _set_person_choices(self.fields["counterpart"], counterpart_labels)
         if duplicate_message is None:
             del self.fields["confirm_duplicate"]
         self.order_fields(("counterpart", "confirm_duplicate"))
@@ -171,6 +179,41 @@ class SharedLifeEventForm(PersonLifeEventForm):
                     forms.ValidationError(message, code="marriage_duplicate"),
                 )
         return cleaned
+
+
+class EventParticipantForm(forms.Form):
+    """Vedlejší účastník události; bez ``counterpart_labels`` osobu nemění."""
+
+    counterpart = forms.ModelChoiceField(
+        queryset=Person.objects.none(),
+        label="Osoba",
+        empty_label="Vyberte osobu",
+    )
+    role = forms.ModelChoiceField(
+        queryset=ParticipantRole.objects.none(),
+        label="Role",
+        empty_label="Vyberte roli",
+    )
+    note = forms.CharField(
+        label="Poznámka",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Poznámku vidí jen ten, kdo smí účastníky upravovat.",
+    )
+
+    def __init__(
+        self,
+        *args,
+        roles,
+        counterpart_labels: dict[int, str] | None = None,
+        **kwargs,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["role"].queryset = roles
+        if counterpart_labels is None:
+            del self.fields["counterpart"]
+            return
+        _set_person_choices(self.fields["counterpart"], counterpart_labels)
 
 
 class EventArchiveForm(forms.Form):

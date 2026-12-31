@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.42
+**Verze:** 0.43
 **Stav:** schválený pracovní základ  
 **Datum revize:** 31. 12. 2026
 
@@ -485,7 +485,8 @@ dostupný i v běžném person detailu, karta na něj bezpečně odkazuje.
 
 Manžel, manželka a jejich „bývalé“ podoby jsou odvozené ze sňatku a rozvodu.
 Místo úprav vazby mají odkaz na detail sňatku se známým rokem („Sňatek 1950“);
-více sňatků téže dvojice je jedna položka s více odkazy.
+více sňatků téže dvojice je jedna položka s více odkazy. Kmotr a kmotřenec se
+stejně odvozují ze křtu („Křest 1980“).
 
 Full-page i HTMX režim zachovávají společný person header a navigaci. Skryté
 vztahy ani osoby nezanechávají jméno, odkaz, počet nebo odlišný prázdný stav.
@@ -563,14 +564,15 @@ U sňatku a rozvodu je v nadpisu jméno druhého manžela („Sňatek · Jan Nov
 Vedlejší účastník vidí svou roli a hlavní osoby („Svědek · Sňatek: Jan Novák a
 Anna Nováková“). Skrytá osoba se vynechá beze stopy. Počet účastníků, přílohy a
 zdroje se na kartě nezobrazují.
-Název každé položky odkazuje na read-only detail události.
+Název každé položky odkazuje na detail události.
 
 **Detail události.** Zobrazí se pod záhlavím a záložkami osoby (aktivní
 záložka Události) s odkazem „Zpět na události“. Obsahuje typ, název, datum,
 bezpečný text místa, upřesnění místa, popis a seznam účastníků. Účastník je
 jméno s odkazem na kartu osoby a název role; poznámka se nezobrazuje. Skrytí
-účastníci se vynechávají beze stopy, bez počtu a zástupného řádku. Akce
-**Upravit** je jen u narození a úmrtí. Full-page i HTMX režim se chovají jako
+účastníci se vynechávají beze stopy, bez počtu a zástupného řádku. Kdo smí
+událost upravit, vidí na kartě hlavní osoby u seznamu **Přidat účastníka** a
+u vedlejších účastníků **Upravit** (role a poznámka) a **Odebrat** s potvrzením. Full-page i HTMX režim se chovají jako
 ostatní karty. Nezahrnuto: DeathDetail, autor, časová razítka, access úroveň,
 materiály a historie změn.
 

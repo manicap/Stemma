@@ -1,5 +1,12 @@
 # Historie změn dokumentace
 
+## Verze 1.46 – 31. 12. 2026
+
+- `02` 0.90, `03` 0.69, `04` 0.64, `06` 1.21 (body 245 a 246), `10` 0.43,
+  `00_README` 0.92: správa vedlejších účastníků v detailu události a
+  kmotrovství odvozené ze křtu,
+- bez modelu, migrace a nového oprávnění.
+
 ## Verze 1.45 – 31. 12. 2026
 
 - `02` 0.89, `03` 0.68, `04` 0.63, `06` 1.20 (body 243 a 244), `10` 0.42,

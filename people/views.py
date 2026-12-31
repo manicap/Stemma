@@ -29,7 +29,9 @@ from events.models import Event, EventParticipant, EventType
 from events.life_events import (
     LIFE_EVENT_KINDS,
     get_life_event_kind,
+    principal_role_code,
 )
+from events.participant_use_cases import get_offered_participant_roles
 from events.selectors import (
     get_archived_person_events,
     get_visible_event_participants,
@@ -1276,8 +1278,52 @@ def person_event_detail(
     person_id: int,
     event_id: int,
 ) -> HttpResponse:
-    """Zobraz read-only detail jedné události pod osobou."""
+    """Zobraz detail jedné události pod osobou."""
 
+    return _render_event_detail(
+        request, person_id=person_id, event_id=event_id
+    )
+
+
+def _with_participant_actions(
+    request: HttpRequest,
+    *,
+    person: Person,
+    event: Event,
+    participants: list[EventParticipant],
+) -> list[EventParticipant]:
+    """Akce správy účastníků tam, kde smí actor událost upravit."""
+
+    if not event.life_edit_url:
+        return participants
+    principal_code = principal_role_code(event.event_type.code)
+    offered = set(
+        get_offered_participant_roles(event).values_list("pk", flat=True)
+    )
+    event.participant_add_url = reverse(
+        "people:event-participant-add", args=(person.pk, event.pk)
+    )
+    for participant in participants:
+        if participant.role.code == principal_code:
+            continue
+        args = (person.pk, event.pk, participant.pk)
+        participant.remove_url = reverse(
+            "people:event-participant-remove", args=args
+        )
+        if participant.role_id in offered:
+            participant.edit_url = reverse(
+                "people:event-participant-edit", args=args
+            )
+    return participants
+
+
+def _render_event_detail(
+    request: HttpRequest,
+    *,
+    person_id: int,
+    event_id: int,
+    message: str | None = None,
+) -> HttpResponse:
     presentations, presentation = _visible_person_page(request, person_id)
     try:
         event = get_visible_person_event(
@@ -1287,25 +1333,30 @@ def person_event_detail(
         )
     except Event.DoesNotExist as exc:
         raise Http404("Událost nebyla nalezena.") from exc
+    context = _life_event_context(
+        request,
+        person=presentation.person,
+        events=[event],
+    )
+    participants = _with_participant_actions(
+        request,
+        person=presentation.person,
+        event=event,
+        participants=_with_identity(
+            request,
+            get_visible_event_participants(event=event, actor=request.user),
+        ),
+    )
     return _render_person_content(
         request,
         presentations=presentations,
         presentation=presentation,
         template_name="people/partials/person_event_detail.html",
-        context=_life_event_context(
-            request,
-            person=presentation.person,
-            events=[event],
-        )
+        context=context
         | {
             "selected_event": event,
-            "event_participants": _with_identity(
-                request,
-                get_visible_event_participants(
-                    event=event,
-                    actor=request.user,
-                ),
-            ),
+            "event_participants": participants,
+            "event_detail_message": message,
         },
     )
 

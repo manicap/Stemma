@@ -10,7 +10,10 @@ from django.db.models import Q, QuerySet, Subquery
 
 from common.choices import AccessLevel, Gender
 from common.permissions import can_view_access_level
-from events.family_facts import get_visible_spouse_facts
+from events.family_facts import (
+    get_visible_godparent_facts,
+    get_visible_spouse_facts,
+)
 from events.models import Event
 
 from .models import Person, Relationship
@@ -67,7 +70,7 @@ class RelationshipOverviewReason:
     label: str
     relationship_ids: tuple[int, ...]
     is_derived: bool
-    # Viditelné události, ze kterých je důvod odvozený (sňatky).
+    # Viditelné události, ze kterých je důvod odvozený (sňatky, křty).
     events: tuple[Event, ...] = ()
 
 
@@ -610,6 +613,42 @@ def _spouse_reasons(
     ]
 
 
+def _godparent_label(person: Person, *, is_godparent: bool) -> str:
+    godparent, godchild = {
+        Gender.MALE: ("kmotr", "kmotřenec"),
+        Gender.FEMALE: ("kmotra", "kmotřenka"),
+    }.get(
+        person.gender,
+        ("kmotr nebo kmotra", "kmotřenec nebo kmotřenka"),
+    )
+    return godparent if is_godparent else godchild
+
+
+def _godparent_reasons(
+    *,
+    person: Person,
+    access_levels: tuple[str, ...],
+    visible_people: QuerySet[Person],
+) -> list[_EventReason]:
+    return [
+        _EventReason(
+            person=facts.counterpart,
+            category="godparent",
+            relationship_code="godparent",
+            label=_godparent_label(
+                facts.counterpart,
+                is_godparent=facts.counterpart_is_godparent,
+            ),
+            events=facts.baptisms,
+        )
+        for facts in get_visible_godparent_facts(
+            person=person,
+            access_levels=access_levels,
+            visible_people=visible_people,
+        )
+    ]
+
+
 def _merge_event_reasons(
     items: list[RelationshipOverviewItem],
     derived: list[_EventReason],
@@ -681,7 +720,8 @@ def get_visible_relationship_overview(
 ) -> tuple[RelationshipOverviewItem, ...]:
     """Vrať přehled vztahů bezpečně filtrovaný pro aktuálního actora.
 
-    K uloženým vazbám doplní manželství odvozená z viditelných sňatků.
+    K uloženým vazbám doplní manželství z viditelných sňatků a kmotrovství
+    z viditelných křtů.
     """
 
     visibility_by_access_level = {
@@ -808,9 +848,13 @@ def get_visible_relationship_overview(
         visible_people = visible_people.filter(archived_at__isnull=True)
     return _merge_event_reasons(
         result,
-        _spouse_reasons(
-            person=current_person,
-            access_levels=access_levels,
-            visible_people=visible_people,
-        ),
+        [
+            reason
+            for derive in (_spouse_reasons, _godparent_reasons)
+            for reason in derive(
+                person=current_person,
+                access_levels=access_levels,
+                visible_people=visible_people,
+            )
+        ],
     )

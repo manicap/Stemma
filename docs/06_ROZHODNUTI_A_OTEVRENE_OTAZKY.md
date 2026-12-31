@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.20
+**Verze:** 1.21
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 31. 12. 2026
 
@@ -607,6 +607,19 @@ data se zapíše s neznámým datem.
 244. Odvozování jen z viditelného (prosinec 2026). Schváleno: vstupem jsou
 pouze viditelné, nearchivované a nesmazané události a viditelné osoby. Skrytý
 manžel nebo kmotr se vynechá beze stopy, skrytý rozvod se nijak nenaznačuje.
+
+245. Kmotrovství se odvozuje ze křtu (prosinec 2026). Schváleno: vztah vyplývá
+z role `godparent` u události `baptism`; u křtěnce se zobrazí kmotr, u kmotra
+kmotřenec. Typ vazby `godparent` se k zápisu nenabízí, uložené vazby se dál
+zobrazují a s křtem téže dvojice se sloučí do jedné položky.
+
+246. Správa vedlejších účastníků (prosinec 2026). Schváleno: nabízejí se role
+z `AllowedEventRole` daného typu kromě hlavní role a role `parent`, u jiné
+události navíc kromě `child`, `spouse` a `godparent`. Účastník uložený
+s nenabízenou rolí zůstává zachován a lze ho jen odebrat. Spravuje držitel
+`events.change_event` na kartě hlavní osoby za podmínek bodu 204; přidat lze
+jen viditelnou aktivní osobu. Hlavní osobu nelze přidat do další role, osobu
+u účastníka nelze vyměnit a poznámku ukazuje jen formulář správy.
 
 ## 2. Otevřené otázky
 

@@ -1,0 +1,15 @@
+<article class="person-detail person-edit" aria-labelledby="participant-remove-heading">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  {% url 'people:event-detail' selected_person.pk selected_event.pk as event_url %}
+  <form class="person-form person-overview" method="post" action="{{ participant_form_url }}" hx-post="{{ participant_form_url }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
+    {% csrf_token %}
+    <p class="eyebrow">{{ selected_event.card_title }}</p>
+    <h3 id="participant-remove-heading">Odebrat účastníka</h3>
+    <p><strong>{{ selected_participant.person }}{{ selected_participant.identity_suffix }}</strong> ({{ selected_participant.role.name }}) se z události odebere{% if selected_participant.note %} i s poznámkou{% endif %}. Osoba ani událost se nesmažou. Odebrání nelze vrátit z Koše, účastníka lze jen přidat znovu.</p>
+    <div class="form-actions">
+      <button class="primary-button" type="submit">Odebrat</button>
+      <a class="secondary-button" data-person-browser-link href="{{ event_url }}{{ person_browser_query_suffix }}" hx-get="{{ event_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+    </div>
+  </form>
+</article>

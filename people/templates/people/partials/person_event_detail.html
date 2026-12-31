@@ -27,6 +27,7 @@
       {% endif %}
     </div>
 
+    {% if event_detail_message %}<p class="success-message" role="status">{{ event_detail_message }}</p>{% endif %}
     <p class="health-record-date">
       {% include "people/partials/event_date.html" with event=selected_event %}
     </p>
@@ -42,12 +43,17 @@
 
     {% if event_participants %}
       <section aria-labelledby="event-participants-heading">
-        <h4 id="event-participants-heading">Účastníci</h4>
+        <div class="section-heading">
+          <h4 id="event-participants-heading">Účastníci</h4>
+          {% if selected_event.participant_add_url %}{% include "people/partials/detail_link.html" with url=selected_event.participant_add_url label="Přidat účastníka" %}{% endif %}
+        </div>
         <div class="related-list">
           {% for participant in event_participants %}
             <article class="related-card">
               <strong><a data-person-browser-link href="{% url 'people:detail' participant.person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:detail' participant.person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ participant.person }}{{ participant.identity_suffix }}</a></strong>
               <span>{{ participant.role.name }}</span>
+              {% if participant.edit_url %}{% include "people/partials/detail_link.html" with url=participant.edit_url label="Upravit" %}{% endif %}
+              {% if participant.remove_url %}{% include "people/partials/detail_link.html" with url=participant.remove_url label="Odebrat" %}{% endif %}
             </article>
           {% endfor %}
         </div>

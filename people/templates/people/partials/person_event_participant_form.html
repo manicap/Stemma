@@ -1,0 +1,38 @@
+<article class="person-detail person-edit" aria-labelledby="participant-form-heading">
+  {% include "people/partials/person_header.html" %}
+  {% include "people/partials/person_tabs.html" %}
+  {% url 'people:event-detail' selected_person.pk selected_event.pk as event_url %}
+  <form
+    class="person-form person-overview"
+    data-person-form
+    data-person-browser-form
+    data-dirty="{% if form_submitted %}true{% else %}false{% endif %}"
+    method="post"
+    action="{{ participant_form_url }}"
+    hx-post="{{ participant_form_url }}"
+    hx-target="#person-detail"
+    hx-indicator="#detail-loading"
+    hx-disabled-elt="find [data-person-submit]"
+    novalidate
+  >
+    {% csrf_token %}
+    <p class="eyebrow">{{ selected_event.card_title }}</p>
+    <h3 id="participant-form-heading">{% if selected_participant %}Upravit účastníka{% else %}Přidat účastníka{% endif %}</h3>
+    {% if selected_participant %}
+      <p class="muted-copy">{{ selected_participant.person }}{{ selected_participant.identity_suffix }}. Osobu nelze vyměnit; účastníka odeberte a přidejte jiného.</p>
+    {% endif %}
+    {% include "common/form_errors.html" with form=participant_form %}
+    {% include "common/form_legend.html" with form=participant_form %}
+    {% for field in participant_form %}
+      {% if field.name == "counterpart" %}
+        {% include "people/partials/person_picker_field.html" with field=field %}
+      {% else %}
+        {% include "common/form_field.html" with field=field show_help=True %}
+      {% endif %}
+    {% endfor %}
+    <div class="form-actions">
+      <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
+      <a class="secondary-button" data-cancel-edit data-person-browser-link href="{{ event_url }}{{ person_browser_query_suffix }}" hx-get="{{ event_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+    </div>
+  </form>
+</article>

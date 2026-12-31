@@ -3,6 +3,7 @@ from django.urls import path
 from events.life_events import LIFE_EVENT_KINDS
 
 from . import (
+    event_participant_views,
     grave_site_views,
     marriage_views,
     name_views,
@@ -158,6 +159,23 @@ urlpatterns = [
         "<int:person_id>/udalosti/<int:event_id>/",
         views.person_event_detail,
         name="event-detail",
+    ),
+    path(
+        "<int:person_id>/udalosti/<int:event_id>/ucastnici/pridat/",
+        event_participant_views.person_event_participant_add,
+        name="event-participant-add",
+    ),
+    path(
+        "<int:person_id>/udalosti/<int:event_id>/ucastnici/"
+        "<int:participant_id>/upravit/",
+        event_participant_views.person_event_participant_edit,
+        name="event-participant-edit",
+    ),
+    path(
+        "<int:person_id>/udalosti/<int:event_id>/ucastnici/"
+        "<int:participant_id>/odebrat/",
+        event_participant_views.person_event_participant_remove,
+        name="event-participant-remove",
     ),
     path(
         "<int:person_id>/udalosti/archiv/",

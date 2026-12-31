@@ -1,7 +1,7 @@
 # Uživatelské role a oprávnění
 
 **Dokument:** 04  
-**Verze:** 0.63
+**Verze:** 0.64
 **Stav:** pracovní návrh  
 **Datum revize:** 31. 12. 2026
 
@@ -353,10 +353,14 @@ rodič se jako autorizační cesta nepoužije. Neaktivní actor se i při člens
 ve Správci nebo s příznakem superusera posuzuje jako anonymní; `is_staff`
 sám žádné z uvedených oprávnění neposkytuje.
 
-Manželství se odvozuje jen z událostí, jejichž úroveň přístupu actor vidí a
+Manželství a kmotrovství se odvozují jen z událostí, jejichž úroveň přístupu actor vidí a
 které nejsou archivované ani smazané, a jen k osobě viditelné podle stejných
-pravidel jako ostatní výsledné osoby. Skrytý sňatek, rozvod ani manžel nezanechá
+pravidel jako ostatní výsledné osoby. Skrytá událost ani osoba nezanechá
 stopu.
+
+Vedlejší účastníky události spravuje držitel `events.change_event` za stejných
+podmínek jako úpravu události, jen na kartě hlavní osoby. Je-li u události
+skrytý účastník, správa končí 404 stejně jako úprava.
 
 ## 5.3 Autorizovaný přehled bydlišť
 

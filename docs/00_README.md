@@ -1,6 +1,6 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.91
+**Verze dokumentace:** 0.92
 **Stav:** zápis, archiv a Koš bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 31. 12. 2026
 
@@ -60,6 +60,12 @@ Verze 0.69 doplňuje úzké person-centric UI narození a úmrtí:
   životní údaje a aktuální person browser bez oslabení actor-aware čtení,
 - obecný Event detail, ostatní typy, participant management, lifecycle a
   Materials událostí zůstávají mimo tento řez.
+
+## Stav verze 0.92
+
+Verze 0.92 přidává v detailu události správu vedlejších účastníků (svědek,
+kmotr a další) a na kartě Vztahy a v PDF kmotry a kmotřence odvozené z křtů.
+Viz body 245 a 246 v dokumentu 06.
 
 ## Stav verze 0.91
 

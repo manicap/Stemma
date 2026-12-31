@@ -1,7 +1,7 @@
 # Návrh datového modelu
 
 **Dokument:** 03  
-**Verze:** 0.68
+**Verze:** 0.69
 **Stav:** koncept  
 **Datum revize:** 31. 12. 2026
 
@@ -523,7 +523,9 @@ modelovou změnu ani migraci.
 K uloženým vazbám tento přehled doplňuje manželství odvozené z událostí
 `marriage` a `divorce` s účastníky v roli `spouse`. Důvod má kód `spouse`,
 zdrojové sňatky v poli `events` a při sloučení s uloženou vazbou i její ID.
-Permissionless přehled z kapitoly 5.6 manželství z událostí neobsahuje.
+Stejně se z události `baptism` odvozuje kmotrovství (kód `godparent`) mezi
+rolemi `baptized_person` a `godparent`. Permissionless přehled z kapitoly 5.6
+vazby z událostí neobsahuje.
 
 ## 6. Bydliště
 
