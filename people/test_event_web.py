@@ -110,18 +110,24 @@ class PersonEventWebTests(TestCase):
         self.assertContains(response, "Staré Město")
         self.assertContains(response, "Dlouhý, ale bezpečný popis")
         self.assertNotRegex(response.content.decode(), r"/mista/\d")
-        self.assertNotContains(response, "Přílohy")
-        self.assertNotContains(response, "Zdroje")
+        life = response.content.decode().split('id="zivot"')[1]
+        life = life.split("</section>")[0]
+        self.assertNotIn("Přílohy", life)
+        self.assertNotIn("Zdroje", life)
 
     def test_multiple_events_render_in_selector_order(self) -> None:
-        self.create_event(title="Dřívější", start_year=1900)
+        self.create_event(
+            title="Dřívější",
+            date_precision=DatePrecision.YEAR,
+            start_year=1900,
+        )
 
         response = self.client.get(
             reverse("people:events", args=(self.person.pk,))
         )
 
         content = response.content.decode()
-        self.assertEqual(response.content.count(b'class="related-card"'), 2)
+        self.assertEqual(response.content.count(b'class="life-item"'), 2)
         self.assertLess(content.index("Dřívější"), content.index("Rodinné"))
 
     def test_empty_and_hidden_only_events_share_empty_state(self) -> None:
@@ -132,7 +138,7 @@ class PersonEventWebTests(TestCase):
             title="Utajená událost",
             access_level=AccessLevel.RESTRICTED,
         )
-        message = "Pro tuto osobu nejsou dostupné žádné události."
+        message = "Nejsou tu žádné záznamy, které můžete zobrazit."
 
         empty_response = self.client.get(
             reverse("people:events", args=(empty_person.pk,))
@@ -155,11 +161,13 @@ class PersonEventWebTests(TestCase):
         self.assertContains(full_response, "Seznam osob")
         self.assertTemplateUsed(
             htmx_response,
-            "people/partials/person_events.html",
+            "people/partials/person_card.html",
         )
         self.assertNotContains(htmx_response, "Seznam osob")
-        self.assertContains(htmx_response, 'class="person-tab is-active"')
-        self.assertContains(htmx_response, 'aria-current="page"')
+        # Adresa bývalé záložky otevře kartu u příslušné části.
+        self.assertContains(
+            htmx_response, 'id="life-heading" tabindex="-1" autofocus'
+        )
 
     def test_access_levels_use_central_policy(self) -> None:
         self.create_event(
@@ -302,7 +310,7 @@ class PersonEventWebTests(TestCase):
         self.client.force_login(actor)
 
         with patch(
-            "people.views.get_visible_person_events",
+            "people.person_card.get_visible_person_events",
             wraps=get_visible_person_events,
         ) as selector:
             response = self.client.get(

@@ -1,0 +1,14 @@
+<article class="person-detail">
+  {% include "people/partials/person_header.html" %}
+  {% if card_message %}<p class="success-message" role="status">{{ card_message }}</p>{% endif %}
+  <div class="person-card">
+    {% include "people/partials/person_card_family.html" %}
+    {% include "people/partials/person_card_life.html" %}
+    <div class="person-card-side">
+      {% include "people/partials/person_card_attachments.html" %}
+      {% include "people/partials/person_card_about.html" %}
+      {% include "people/partials/person_card_health.html" %}
+    </div>
+  </div>
+</article>
+{% if include_browser_oob %}{% include "people/partials/person_browser_results.html" with oob=True %}{% endif %}

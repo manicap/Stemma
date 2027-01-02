@@ -143,9 +143,10 @@ class PersonMaterialsWebTests(TestCase):
             "people/partials/person_materials.html",
         )
         self.assertNotContains(response, "Seznam osob")
-        self.assertEqual(response.context["active_person_tab"], "materials")
-        self.assertContains(response, 'class="person-tab is-active"')
-        self.assertContains(response, 'aria-current="page"')
+        self.assertContains(response, "← Zpět na kartu osoby")
+        self.assertContains(
+            response, reverse("people:detail", args=(self.person.pk,))
+        )
 
     def test_upload_action_is_hidden_and_direct_request_is_denied(self) -> None:
         response = self.client.get(

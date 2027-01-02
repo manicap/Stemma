@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.97
+**Verze:** 0.98
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 2. 1. 2027
 
@@ -220,37 +220,20 @@ události a zdravotního záznamu.
 
 ## 3. Detail osoby
 
-**Stav:** Implementován je skutečný actor-aware detail, základní záhlaví,
-odvozené životní údaje, přehled, omezená editace osoby, read-only karty Vztahy,
-Bydliště, Hrobová místa, Události a Materiály, actor-aware PDF/A4 export a
-kompletní karta Zdraví. Hlavní fotografie, lokální historie Zpět/Vpřed, Event
-detail a širší Materials management UI jsou plánované.
+**Stav:** Implementována je karta osoby na jedné stránce, editace osoby,
+PDF/A4 export a stránky Zdraví, Přílohy, detail události a archivy. Hlavní
+fotografie, rodokmen, zmenšeniny fotografií a správa příloh jsou plánované.
 
-Záhlaví detailu zůstává viditelné při přepínání karet a obsahuje:
+Karta nemá záložky. Pod záhlavím (jméno, narození a úmrtí s místem, věk, akce)
+jsou části:
 
-- hlavní fotografii nebo výchozí bustu,
-- celé jméno,
-- rodné příjmení,
-- římskou číslici,
-- kategorii osoby,
-- pohlaví,
-- datum narození,
-- datum úmrtí,
-- automaticky vypočítaný věk,
-- navigaci Zpět a Vpřed v historii zobrazených osob,
-- tlačítko Upravit osobu podle oprávnění,
-- tlačítko pro vytvoření souhrnného PDF A4.
+- **Rodina:** rodiče, partneři, děti a další vazby,
+- **Život:** společná časová osa událostí, bydlišť a hrobových míst s filtry,
+- **Fotografie a dokumenty**, **O osobě** a **Zdraví** (jen počet a odkaz).
 
-Pod záhlavím jsou záložky:
-
-- Přehled,
-- Vztahy,
-- Události,
-- Bydliště,
-- Zdraví,
-- Materiály.
-
-Výchozí záložkou je Přehled. Aktivní záložka je zřetelně označena textem, pozadím a barevnou spodní linkou.
+Adresy bývalých záložek zůstávají platné a otevřou kartu u příslušné části.
+Karta nikde nenaznačuje skryté záznamy: počty, filtry i prázdná políčka
+vycházejí jen z viditelných dat.
 
 Podrobný vzhled a chování rozhraní definuje `10_UI_UX_NAVRH.md`.
 
@@ -281,7 +264,7 @@ Narození a úmrtí nejsou uloženy jako běžná pole osoby, ale jako speciáln
 
 ### Další jména
 
-**Implementováno.** Přehled osoby má sekci **Další jména** (`PersonName`):
+**Implementováno.** Část O osobě má seznam **Další jména** (`PersonName`):
 hodnota, typ (rodné příjmení, další křestní jméno, alternativní jméno,
 přezdívka, jazyková podoba jména), poznámka a neúplné období. Typ „Jazyková podoba jména“ slouží pro slovenskou, maďarskou nebo anglickou podobu jména (např. Szabó / Szabová, Ján / John). Seznam je actor-aware podle přístupové
 úrovně jména; archivovaná jména jsou jen v **Archivu jmen**. Uživatel s
@@ -981,7 +964,7 @@ list/detail/create/update, archivace a obnova, soft-delete, samostatný Koš a
 obnova odstraněného záznamu ve full-page i HTMX režimu. Přílohy a zdroje jsou
 na detailu pouze read-only metadata bez editace nebo doručení souboru.
 
-Zdravotní informace tvoří samostatnou záložku.
+Zdravotní informace mají samostatnou stránku, na kartě je jen jejich počet.
 
 Každý záznam může obsahovat:
 

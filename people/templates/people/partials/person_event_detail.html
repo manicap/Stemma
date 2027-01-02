@@ -1,6 +1,5 @@
 {% load partial_dates %}<article class="person-detail">
   {% include "people/partials/person_header.html" %}
-  {% include "people/partials/person_tabs.html" %}
 
   <section class="person-overview" aria-labelledby="event-detail-heading">
     <a
@@ -10,7 +9,7 @@
       hx-get="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}"
       hx-target="#person-detail"
       hx-push-url="true"
-    >← Zpět na události</a>
+    >← Zpět na kartu osoby</a>
     <div class="section-heading">
       <div>
         {% if selected_event.title %}<p class="eyebrow">{{ selected_event.event_type.name }}</p>{% endif %}

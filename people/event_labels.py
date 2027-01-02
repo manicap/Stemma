@@ -63,6 +63,7 @@ def annotate_event_labels(
     ``card_title`` je celý nadpis („Sňatek · Jan Novák“, „Svědek · Sňatek:
     Jan Novák a Anna Nováková“). ``shared_with`` jsou jména ostatních
     viditelných hlavních osob, je-li ``person`` také hlavní osobou.
+    ``companions`` jsou ostatní viditelní účastníci i s rolí.
     """
 
     events = list(events)
@@ -78,6 +79,7 @@ def annotate_event_labels(
         principal_code = principal_role_code(event.event_type.code)
         own_roles: list[str] = []
         others: list[str] = []
+        companions: list[str] = []
         is_principal = False
         for participant in participants.get(event.pk, ()):
             principal = participant.role.code == principal_code
@@ -86,8 +88,14 @@ def annotate_event_labels(
                 own_roles.append(participant.role.name)
             elif principal:
                 others.append(_person_name(participant.person, suffixes))
+            else:
+                companions.append(
+                    f"{participant.role.name}:"
+                    f" {_person_name(participant.person, suffixes)}"
+                )
         names = _join_names(others)
         event.shared_with = names if is_principal else ""
+        event.companions = companions
         kind = get_life_event_kind(event.event_type.code)
         if own_roles and not is_principal:
             event.card_title = f"{', '.join(own_roles)} · {base}"

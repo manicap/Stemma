@@ -82,25 +82,28 @@ from materials.upload_services import (
 )
 from places.models import Place
 from places.place_selectors import get_visible_access_levels
-from places.selectors import (
-    get_visible_person_grave_site_links,
-    get_visible_person_residences,
-)
 
 from .derived_selectors import (
     PersonPresentation,
 )
 from .event_labels import annotate_event_labels, event_year_text
-from .identity import person_identity_label, person_identity_suffix
+from .identity import (
+    life_years_text,
+    person_identity_label,
+    person_identity_suffix,
+)
 from .forms import PersonCreateForm, PersonForm, PersonRelationshipForm
 from .name_selectors import get_visible_person_names
 from .models import Person, Relationship, RelationshipType
 from .pdf_exports import build_person_pdf, get_person_pdf_export
+from .person_card import (
+    PERSON_CARD_TEMPLATE,
+    person_card_context,
+    person_life_places,
+)
 from .place_record_cards import (
     archived_record_count,
     archived_record_sections,
-    grave_link_card_context,
-    residence_card_context,
 )
 from .archive_selectors import (
     get_archived_person_relationship,
@@ -185,6 +188,12 @@ def _shell_context(
         # Volá šablona jen tam, kde se vykresluje hlavička osoby.
         "person_archive_count": (
             (lambda: _person_archive_count(request, selected_person))
+            if selected_person is not None
+            else None
+        ),
+        # Místa narození a úmrtí potřebuje jen hlavička osoby.
+        "life_places": (
+            (lambda: person_life_places(request, selected_person))
             if selected_person is not None
             else None
         ),
@@ -320,15 +329,6 @@ def _visible_person_page(
     return browser.presentations, presentation
 
 
-_OVERVIEW_TEMPLATES = frozenset(
-    {
-        "people/partials/person_detail.html",
-        "people/partials/person_create_success.html",
-        "people/partials/person_update_success.html",
-    }
-)
-
-
 def _render_person_content(
     request: HttpRequest,
     *,
@@ -345,10 +345,12 @@ def _render_person_content(
         "selected_person": presentation.person,
         "selected_facts": presentation.facts,
     }
-    if template_name in _OVERVIEW_TEMPLATES:
-        content_context.update(
-            _person_names_context(request, presentation.person)
-        )
+    if template_name == PERSON_CARD_TEMPLATE:
+        content_context |= person_card_context(
+            request,
+            person=presentation.person,
+            section=(context or {}).get("card_section", ""),
+        ) | {"selected_years": life_years_text(presentation.facts)}
     if context is not None:
         content_context.update(context)
     if request.headers.get("HX-Request") == "true":
@@ -358,6 +360,37 @@ def _render_person_content(
         "people/person_shell.html",
         content_context
         | {"person_content_template": template_name},
+    )
+
+
+def _render_person_card(
+    request: HttpRequest,
+    *,
+    presentations: tuple[PersonPresentation, ...],
+    presentation: PersonPresentation,
+    section: str = "",
+    message: str | None = None,
+    include_browser_oob: bool = False,
+) -> HttpResponse:
+    """Karta osoby; ``section`` je část, u které se otevře.
+
+    Po uložení (``message`` nebo ``include_browser_oob``) odpověď obnoví
+    i seznam osob.
+    """
+
+    return _render_person_content(
+        request,
+        presentations=presentations,
+        presentation=presentation,
+        template_name=PERSON_CARD_TEMPLATE,
+        context={
+            "card_section": section,
+            "card_message": message,
+            "include_browser_oob": (
+                (include_browser_oob or bool(message))
+                and request.headers.get("HX-Request") == "true"
+            ),
+        },
     )
 
 
@@ -393,12 +426,10 @@ def person_detail(
     """Zobraz bezpečně autorizovaný detail osoby."""
 
     presentations, presentation = _visible_person_page(request, person_id)
-    return _render_person_content(
+    return _render_person_card(
         request,
         presentations=presentations,
         presentation=presentation,
-        template_name="people/partials/person_detail.html",
-        context={"active_person_tab": "overview"},
     )
 
 
@@ -545,6 +576,9 @@ def _relationship_context(
         reasons = tuple(
             {
                 "label": reason.label,
+                "code": reason.relationship_code,
+                "category": reason.category,
+                "relationship_ids": reason.relationship_ids,
                 "events": tuple(
                     {
                         "label": " ".join(
@@ -638,20 +672,12 @@ def _relationship_context(
                 ),
             }
         )
-    archived_relationship_count = None
-    if can_change:
-        archived_relationship_count = len(
-            get_archived_person_relationships(
-                person=person,
-                actor=request.user,
-            )
-        )
     return {
-        "active_person_tab": "relationships",
-        "archived_relationship_count": archived_relationship_count,
+        "relationships_by_id": relationships_by_id,
         "relationship_overview": tuple(relationship_presentations),
         "relationship_add_actions": tuple(
             {
+                "kind": kind,
                 "label": label,
                 "url": reverse(
                     f"people:relationship-create-{kind}",
@@ -674,13 +700,12 @@ def _render_person_relationships(
     saved: bool = False,
     message: str | None = None,
 ) -> HttpResponse:
-    return _render_person_content(
+    return _render_person_card(
         request,
         presentations=presentations,
         presentation=presentation,
-        template_name="people/partials/person_relationships.html",
-        context=_relationship_context(request, person=presentation.person)
-        | {"relationship_saved": saved, "relationship_message": message},
+        section="family",
+        message="Vztah byl uložen." if saved else message,
     )
 
 
@@ -734,7 +759,6 @@ def _render_relationship_form(
         presentation=presentation,
         template_name="people/partials/person_relationship_form.html",
         context={
-            "active_person_tab": "relationships",
             "relationship_form": form,
             "relationship_form_title": form_title,
             "relationship_form_url": (
@@ -915,7 +939,6 @@ def _render_relationship_archive(
         presentation=presentation,
         template_name="people/partials/person_relationship_archive.html",
         context={
-            "active_person_tab": "relationships",
             "archived_relationships": _archived_relationship_entries(
                 request,
                 person=presentation.person,
@@ -1011,7 +1034,6 @@ def _render_relationship_lifecycle_confirmation(
             "restore": "people/partials/person_relationship_restore_confirm.html",
         }[mode],
         context={
-            "active_person_tab": "relationships",
             "selected_relationship": relationship,
             "relationship_counterpart": _counterpart_of(
                 relationship,
@@ -1549,6 +1571,7 @@ def _life_event_context(
         existing = set(owned.values())
         add_actions = [
             {
+                "code": kind.code,
                 "label": f"Přidat {kind.action_name}",
                 "url": reverse(
                     f"people:{kind.url_name}-create",
@@ -1558,17 +1581,9 @@ def _life_event_context(
             for kind in LIFE_EVENT_KINDS
             if kind.repeatable or kind.code not in existing
         ]
-    archived_event_count = None
-    if change_actor is not None and active_person:
-        archived_event_count = get_archived_person_events(
-            person=person,
-            actor=change_actor,
-        ).count()
     return {
-        "active_person_tab": "events",
         "events": events,
         "life_event_add_actions": add_actions,
-        "archived_event_count": archived_event_count,
     }
 
 
@@ -1581,20 +1596,13 @@ def _render_person_events(
     include_browser_oob: bool = False,
     message: str | None = None,
 ) -> HttpResponse:
-    return _render_person_content(
+    return _render_person_card(
         request,
         presentations=presentations,
         presentation=presentation,
-        template_name=(
-            "people/partials/person_event_success.html"
-            if include_browser_oob
-            else "people/partials/person_events.html"
-        ),
-        context=_life_event_context(
-            request,
-            person=presentation.person,
-        )
-        | {"life_event_saved": saved, "life_event_message": message},
+        section="life",
+        message="Událost byla uložena." if saved else message,
+        include_browser_oob=include_browser_oob,
     )
 
 
@@ -1661,7 +1669,6 @@ def _render_life_event_form(
         presentation=presentation,
         template_name="people/partials/person_life_event_form.html",
         context={
-            "active_person_tab": "events",
             "life_event_form": form,
             "life_event_type_code": event_type_code,
             "life_event_name": (
@@ -1688,8 +1695,9 @@ def _refreshed_person_page(
     *,
     person_id: int,
 ) -> tuple[tuple[PersonPresentation, ...], PersonPresentation]:
-    if hasattr(request, "_stemma_person_browser"):
-        delattr(request, "_stemma_person_browser")
+    for cached in ("_stemma_person_browser", "_stemma_card_events"):
+        if hasattr(request, cached):
+            delattr(request, cached)
     browser = _person_browser(request)
     presentation = next(
         item
@@ -1723,7 +1731,6 @@ def _event_archive_context(
             is_trash_admin=trash_admin,
         )
     return {
-        "active_person_tab": "events",
         "archived_events": archived_events,
         "event_archive_message": message,
         "item_query_suffix": _archive_item_query_suffix(
@@ -1779,7 +1786,6 @@ def _render_person_archive(
             request,
             return_url=return_url,
         ),
-        "active_person_tab": "archive",
         "person_archive_message": message,
         "show_archived_events": False,
         "show_archived_relationships": False,
@@ -1961,7 +1967,6 @@ def _render_event_lifecycle_confirmation(
             "restore": "people/partials/person_event_restore_confirm.html",
         }[mode],
         context={
-            "active_person_tab": "events",
             "selected_event": event,
             "life_event_kind": kind,
             "event_lifecycle_form": form,
@@ -2312,36 +2317,18 @@ def person_life_event_edit(
 def _render_person_place_card(
     request: HttpRequest,
     *,
-    tab: str,
     presentations: tuple[PersonPresentation, ...],
     presentation: PersonPresentation,
     message: str = "",
 ) -> HttpResponse:
-    """Aktuální pohled karty: historický selektor bez archivovaných záznamů."""
+    """Bydliště i hroby jsou na časové ose Život."""
 
-    subject = {"person": presentation.person, "actor": request.user}
-    if tab == "residences":
-        template_name = "people/partials/person_residences.html"
-        context = residence_card_context(
-            **subject,
-            residences=get_visible_person_residences(**subject).filter(
-                archived_at__isnull=True
-            ),
-        )
-    else:
-        template_name = "people/partials/person_grave_sites.html"
-        context = grave_link_card_context(
-            **subject,
-            links=get_visible_person_grave_site_links(**subject).filter(
-                archived_at__isnull=True
-            ),
-        )
-    return _render_person_content(
+    return _render_person_card(
         request,
         presentations=presentations,
         presentation=presentation,
-        template_name=template_name,
-        context=context | {"record_message": message},
+        section="life",
+        message=message,
     )
 
 
@@ -2355,7 +2342,6 @@ def person_residences(
     presentations, presentation = _visible_person_page(request, person_id)
     return _render_person_place_card(
         request,
-        tab="residences",
         presentations=presentations,
         presentation=presentation,
     )
@@ -2371,7 +2357,6 @@ def person_grave_sites(
     presentations, presentation = _visible_person_page(request, person_id)
     return _render_person_place_card(
         request,
-        tab="grave_sites",
         presentations=presentations,
         presentation=presentation,
     )
@@ -2419,7 +2404,6 @@ def _render_person_materials(
         presentation=presentation,
         template_name="people/partials/person_materials.html",
         context={
-            "active_person_tab": "materials",
             "attachment_links": attachment_links,
             "can_add_person_attachment": (
                 can_change_person
@@ -2504,7 +2488,6 @@ def person_material_attachment_create(
         presentation=presentation,
         template_name="people/partials/person_material_form.html",
         context={
-            "active_person_tab": "materials",
             "attachment_form": form,
             "attachment_upload_configured": form.is_configured,
             "form_submitted": request.method == "POST",
@@ -2544,7 +2527,6 @@ def _render_health_list(
         presentation=presentation,
         template_name="people/partials/person_health.html",
         context={
-            "active_person_tab": "health",
             "health_records": health_records,
             "can_add_health_record": _current_actor_can_write_health(
                 request,
@@ -2587,7 +2569,6 @@ def person_health_archive(
         presentation=presentation,
         template_name="people/partials/person_health_archive.html",
         context={
-            "active_person_tab": "health",
             "archived_health_records": archived_records,
         },
     )
@@ -2647,7 +2628,6 @@ def _render_health_record_detail(
         presentation=presentation,
         template_name="people/partials/person_health_record.html",
         context={
-            "active_person_tab": "health",
             "selected_health_record": health_record,
             "health_attachment_links": list_health_record_attachments(
                 health_record=health_record,
@@ -2717,7 +2697,6 @@ def _render_health_lifecycle_confirmation(
         presentation=presentation,
         template_name=templates[mode],
         context={
-            "active_person_tab": "health",
             "selected_health_record": health_record,
             "health_lifecycle_form": form,
         },
@@ -2992,7 +2971,6 @@ def _render_health_form(
         presentation=presentation,
         template_name="people/partials/health_record_form.html",
         context={
-            "active_person_tab": "health",
             "health_record_form": form,
             "health_form_mode": mode,
             "selected_health_record": health_record,
@@ -3228,29 +3206,20 @@ def person_create(request: HttpRequest) -> HttpResponse:
             _add_service_errors(form, error)
         else:
             if request.headers.get("HX-Request") == "true":
-                browser = _person_browser(request)
-                presentation = next(
-                    item
-                    for item in browser.visible_presentations
-                    if item.person.pk == created_person.pk
+                presentations, presentation = _refreshed_person_page(
+                    request,
+                    person_id=created_person.pk,
                 )
-                context = _shell_context(
+                response = _render_person_card(
                     request,
-                    selected_person=created_person,
-                    presentations=browser.presentations,
-                ) | {
-                    "selected_person": presentation.person,
-                    "selected_facts": presentation.facts,
-                }
-                response = render(
-                    request,
-                    "people/partials/person_create_success.html",
-                    context,
+                    presentations=presentations,
+                    presentation=presentation,
+                    message="Osoba byla vytvořena.",
                 )
                 response["HX-Push-Url"] = reverse(
                     "people:detail",
                     args=(created_person.pk,),
-                ) + _person_browser_query_suffix(browser)
+                ) + _person_browser_query_suffix(_person_browser(request))
                 return response
             messages.success(request, "Osoba byla vytvořena.")
             return redirect(
@@ -3294,14 +3263,15 @@ def person_edit(request: HttpRequest, person_id: int) -> HttpResponse:
             _add_service_errors(form, error)
         else:
             if request.headers.get("HX-Request") == "true":
-                context = _shell_context(
+                presentations, presentation = _refreshed_person_page(
                     request,
-                    selected_person=updated_person,
+                    person_id=updated_person.pk,
                 )
-                response = render(
+                response = _render_person_card(
                     request,
-                    "people/partials/person_update_success.html",
-                    context,
+                    presentations=presentations,
+                    presentation=presentation,
+                    message="Změny byly uloženy.",
                 )
                 response["HX-Push-Url"] = reverse(
                     "people:detail",

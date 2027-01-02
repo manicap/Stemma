@@ -391,10 +391,10 @@ class PersonDerivedFactsWebTests(VisiblePersonDerivedFactsTests):
         response = self.client.get(f"/osoby/{older.pk}/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Jan Novák I.", count=2)
-        self.assertContains(response, "Narození:</strong> 1. 1. 1900")
-        self.assertContains(response, "Úmrtí:</strong> 1. 1. 1980")
-        self.assertContains(response, "Zemřelá osoba")
+        self.assertContains(response, "Jan Novák I.", count=3)
+        self.assertContains(response, "Narození:</span> 1. 1. 1900")
+        self.assertContains(response, "Úmrtí:</span> 1. 1. 1980")
+        self.assertNotContains(response, "Žijící osoba")
         self.assertContains(response, "80 let")
 
     def test_htmx_detail_does_not_leak_hidden_death(self) -> None:
@@ -442,7 +442,7 @@ class PersonDerivedFactsWebTests(VisiblePersonDerivedFactsTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Josef Dvořák I.", count=2)
+        self.assertContains(response, "Josef Dvořák I.", count=3)
         self.assertContains(response, "Josef Dvořák II.")
         self.assertContains(response, f'person-list-item-{remaining.pk}')
         self.assertContains(response, f'person-list-item-{existing.pk}')

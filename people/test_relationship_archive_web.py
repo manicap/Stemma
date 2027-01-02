@@ -434,7 +434,7 @@ class RelationshipArchiveWebTests(TestCase):
             {i.person.pk for i in get_sibling_overview(person=self.child)},
         )
         card = self.card(self.child).content.decode().split(
-            'id="relationships-heading"'
+            'id="family-heading"'
         )[1]
         self.assertNotIn("Sourozenec Novák", card)
         self.assertNotIn("Rodič Novák", card)

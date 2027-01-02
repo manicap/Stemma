@@ -1,5 +1,14 @@
 # Historie změn dokumentace
 
+## Verze 1.57 – 2. 1. 2027
+
+- `10` 0.50 (kapitoly 8.1, 9 a 10 nově, 11 až 16 opraveny), `02` 0.98
+  (kapitola 3), `06` 1.30 (body 268 a 269), `07` 0.93, `00_README`
+  1.02: karta osoby na jedné stránce bez záložek, časová osa Život;
+  `?v=20270102-karta`,
+- změna řazení na kartě: záznam bez data je až za známými daty,
+- bez migrace a bez nového oprávnění.
+
 ## Verze 1.56 – 2. 1. 2027
 
 - `10` 0.49 (kapitoly 4.1 až 4.4, 5, 6, 7.1), `06` 1.29 (bod 267), `07` 0.92,

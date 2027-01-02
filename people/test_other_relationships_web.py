@@ -103,8 +103,10 @@ class OtherRelationshipsWebTests(FamilyTestCase):
                     {self.anna.pk, self.jan.pk},
                 )
         card = self.card("relationships", self.anna)
-        for label in ("bratr", "rodinný přítel", "související osoba"):
-            self.assertIn(f"<small>{label}</small>", card)
+        self.assertIn(
+            '<p class="family-label">bratr, rodinný přítel, související osoba</p>',
+            card,
+        )
         self.assertIn("sestra", self.card("relationships", self.jan))
 
     def test_only_other_note_is_shown_and_required(self) -> None:

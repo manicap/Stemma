@@ -1,0 +1,27 @@
+<section id="zivot" class="card-section" aria-labelledby="life-heading">
+  <div class="card-section-heading">
+    <h3 id="life-heading" tabindex="-1"{% if card_section == "life" %} autofocus{% endif %}>Život</h3>
+    <nav class="life-filters" aria-label="Filtr životní osy">
+      {% for filter in life_filters %}<a id="life-filter-{{ forloop.counter }}" data-person-browser-link href="{{ filter.url }}" hx-get="{{ filter.url }}" hx-select="#zivot" hx-target="#zivot" hx-swap="outerHTML" hx-push-url="true"{% if filter.is_active %} aria-current="true"{% endif %}>{{ filter.label }}</a>{% endfor %}
+    </nav>
+  </div>
+  {% if life_items %}
+    <ol class="life-list">
+      {% for item in life_items %}
+        <li class="life-item">
+          <span class="life-when">{{ item.when }}</span>
+          <span class="life-marker is-{{ item.kind }}" aria-hidden="true"></span>
+          <div class="life-copy">
+            <span class="visually-hidden">{{ item.kind_label }}:</span>
+            {% if item.url %}<a data-person-browser-link href="{{ item.url }}{{ person_browser_query_suffix }}" hx-get="{{ item.url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ item.title }}</a>{% else %}<strong>{{ item.title }}</strong>{% endif %}
+            {% if item.details %}<p>{{ item.details|join:" · " }}</p>{% endif %}
+          </div>
+          {% include "people/partials/action_menu.html" with actions=item.actions label=item.title suffix=person_browser_query_suffix %}
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="empty-state">Nejsou tu žádné záznamy, které můžete zobrazit.</p>
+  {% endif %}
+  {% if life_show_all_url %}<a class="family-add" data-person-browser-link href="{{ life_show_all_url }}" hx-get="{{ life_show_all_url }}" hx-select="#zivot" hx-target="#zivot" hx-swap="outerHTML" hx-push-url="true">Zobrazit všech {{ life_total }}</a>{% endif %}
+</section>

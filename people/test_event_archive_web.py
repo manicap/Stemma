@@ -166,11 +166,13 @@ class EventArchiveWebTests(TestCase):
     def test_archiving_death_removes_and_restoring_returns_state(self) -> None:
         death = self.make_event("death", title="")
         detail = reverse("people:detail", args=(self.person.pk,))
-        self.assertContains(self.client.get(detail), "Zemřel")
+        self.assertContains(self.client.get(detail), "Úmrtí:</span>")
         self.client.post(self.archive_url(death), {"reason": ""})
-        self.assertNotContains(self.client.get(detail), "Zemřel")
+        response = self.client.get(detail)
+        self.assertNotContains(response, "Úmrtí:</span>")
+        self.assertContains(response, "Žijící osoba")
         self.client.post(self.restore_url(death))
-        self.assertContains(self.client.get(detail), "Zemřel")
+        self.assertContains(self.client.get(detail), "Úmrtí:</span>")
 
     def test_archived_birth_not_in_derived_age(self) -> None:
         birth = self.make_event("birth", title="")

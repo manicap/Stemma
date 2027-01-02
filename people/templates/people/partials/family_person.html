@@ -1,0 +1,11 @@
+{% load partial_dates %}<article class="family-person">
+  <p class="family-label">{{ item.label }}</p>
+  {% if item.detail_url %}<a class="family-name person-name is-{{ item.person.gender }}" href="{{ item.detail_url }}" hx-get="{{ item.detail_url }}" hx-target="#person-detail" hx-push-url="true" hx-indicator="#detail-loading">{{ item.person.first_name }} {{ item.person.last_name }}{% if item.roman_suffix %} {{ item.roman_suffix }}{% endif %}</a>{% else %}<strong class="family-name">{{ item.person.first_name }} {{ item.person.last_name }}{{ item.identity_suffix }}</strong>{% endif %}
+  {% if item.years %}<p class="family-label">{{ item.years }}</p>{% endif %}
+  {% for reason in item.reasons %}
+    {% for event in reason.events %}<a class="family-event" data-person-browser-link href="{{ event.url }}" hx-get="{{ event.url }}" hx-target="#person-detail" hx-push-url="true">{{ event.label }}</a>{% endfor %}
+    {% for note in reason.notes %}<p>{{ note }}</p>{% endfor %}
+    {% for period in reason.periods %}<p class="family-label">Období: {{ period|record_date }}</p>{% endfor %}
+  {% endfor %}
+  {% include "people/partials/action_menu.html" with actions=item.actions label=item.person suffix="" %}
+</article>

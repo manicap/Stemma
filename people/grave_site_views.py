@@ -150,7 +150,6 @@ def person_grave_site_picker(
         presentation=presentation,
         template_name="people/partials/grave_site_picker.html",
         context={
-            "active_person_tab": GRAVE_LINK_KIND.tab,
             "grave_query": query,
             "grave_results": results[:_SEARCH_LIMIT],
             "grave_results_truncated": len(results) > _SEARCH_LIMIT,
@@ -314,7 +313,6 @@ def person_grave_site_edit(
                 presentation=presentation,
                 template_name="people/partials/grave_site_restricted.html",
                 context={
-                    "active_person_tab": GRAVE_LINK_KIND.tab,
                     "grave_messages": error.messages,
                     "record_card_url": reverse(
                         GRAVE_LINK_KIND.card_url_name, args=(person_id,)

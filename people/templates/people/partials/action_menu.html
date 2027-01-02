@@ -1,0 +1,7 @@
+{% if actions %}<details class="more-menu">
+  <summary aria-label="Další akce: {{ label }}">⋯</summary>
+  <div class="more-menu-list">
+    {% for action in actions %}<a data-person-browser-link href="{{ action.url }}{{ suffix }}" hx-get="{{ action.url }}{{ suffix }}" hx-target="#person-detail" hx-push-url="true">{{ action.label }}</a>
+    {% endfor %}
+  </div>
+</details>{% endif %}

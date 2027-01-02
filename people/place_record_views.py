@@ -113,7 +113,6 @@ def record_saved(
     else:
         response = _render_person_place_card(
             request,
-            tab=kind.tab,
             presentations=presentations,
             presentation=presentation,
             message=message,
@@ -140,7 +139,6 @@ def render_record_form(
         presentation=presentation,
         template_name="people/partials/place_record_form.html",
         context={
-            "active_person_tab": kind.tab,
             "record_kind": kind,
             "record_form": form,
             "record_form_title": title,
@@ -168,7 +166,6 @@ def _render_archive(
         presentation=presentation,
         template_name="people/partials/place_record_archive.html",
         context={
-            "active_person_tab": kind.tab,
             "record_kind": kind,
             "record_card_url": reverse(
                 kind.card_url_name, args=(presentation.person.pk,)
@@ -280,7 +277,6 @@ def place_record_lifecycle(
         presentation=presentation,
         template_name="people/partials/place_record_confirm.html",
         context={
-            "active_person_tab": record_kind.tab,
             "record_kind": record_kind,
             "record_description": record_kind.describe(
                 record, get_visible_access_levels(request.user)

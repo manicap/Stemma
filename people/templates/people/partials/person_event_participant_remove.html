@@ -1,6 +1,6 @@
 <article class="person-detail person-edit" aria-labelledby="participant-remove-heading">
   {% include "people/partials/person_header.html" %}
-  {% include "people/partials/person_tabs.html" %}
+  {% include "people/partials/back_to_card.html" %}
   {% url 'people:event-detail' selected_person.pk selected_event.pk as event_url %}
   <form class="person-form person-overview" method="post" action="{{ participant_form_url }}" hx-post="{{ participant_form_url }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
     {% csrf_token %}

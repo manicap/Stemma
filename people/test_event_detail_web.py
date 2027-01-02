@@ -173,8 +173,7 @@ class PersonEventDetailWebTests(TestCase):
             htmx, "people/partials/person_event_detail.html"
         )
         self.assertNotContains(htmx, "Seznam osob")
-        self.assertContains(htmx, 'class="person-tab is-active"')
-        self.assertContains(htmx, 'aria-current="page"')
+        self.assertContains(htmx, "← Zpět na kartu osoby")
         self.assertContains(
             htmx, reverse("people:events", args=(self.person.pk,))
         )

@@ -1,37 +1,31 @@
-<header class="person-header">
+{% with places=life_places %}<header class="person-header">
   <div class="portrait" aria-hidden="true">{{ selected_person.first_name|first|default:"·" }}{{ selected_person.last_name|first }}</div>
   <div class="person-heading-copy">
-    <p class="eyebrow">{{ selected_person.category.name|default:"Bez kategorie" }}</p>
     <h2>{{ selected_person.first_name }} {{ selected_person.last_name }}{% if selected_facts.roman_suffix %} {{ selected_facts.roman_suffix }}{% endif %}</h2>
-    <p>{{ selected_person.get_gender_display }} · {% if selected_facts.is_deceased %}Zemřelá osoba{% else %}Žijící osoba{% endif %}{% if selected_facts.age_text %} · {{ selected_facts.age_text }}{% endif %}</p>
-    {% if selected_facts.birth_text or selected_facts.death_text %}
-      <p class="life-dates">
-        {% if selected_facts.birth_text %}<span><strong>Narození:</strong> {{ selected_facts.birth_text }}</span>{% endif %}
-        {% if selected_facts.death_text %}<span><strong>Úmrtí:</strong> {{ selected_facts.death_text }}</span>{% endif %}
-      </p>
-    {% endif %}
+    <p class="life-dates">
+      {% if selected_facts.birth_text %}<span><span aria-hidden="true">*</span><span class="visually-hidden">Narození:</span> {{ selected_facts.birth_text }}{% if places.birth %} {{ places.birth }}{% endif %}</span>{% endif %}
+      {% if selected_facts.death_text %}<span><span aria-hidden="true">†</span><span class="visually-hidden">Úmrtí:</span> {{ selected_facts.death_text }}{% if places.death %} {{ places.death }}{% endif %}</span>{% endif %}
+      {% if not selected_facts.death_text %}<span class="muted-copy">{% if selected_facts.is_deceased %}Zemřelá osoba{% else %}Žijící osoba{% endif %}</span>{% endif %}
+      {% if selected_facts.age_text %}<span class="muted-copy">{{ selected_facts.age_text }}</span>{% endif %}
+      {% if user.is_authenticated %}<span class="muted-copy">Přístup: {{ selected_person.get_access_level_display|lower }}</span>{% endif %}
+    </p>
   </div>
   <div class="person-header-actions">
-    <a
-      class="secondary-button"
-      href="{% url 'people:pdf-export' selected_person.pk %}"
-      target="_blank"
-      rel="noopener"
-    >Export PDF</a>
-    {% with archive_count=person_archive_count %}
-      {% if archive_count is not None and archive_count != "" %}
-        <a class="secondary-button" data-person-browser-link href="{% url 'people:archive' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:archive' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv ({{ archive_count }})</a>
-      {% endif %}
-    {% endwith %}
-    {% if perms.people.change_person %}
-      <a
-        class="secondary-button person-edit-action"
-        data-person-browser-link
-        href="{% url 'people:edit' selected_person.pk %}{{ person_browser_query_suffix }}"
-        hx-get="{% url 'people:edit' selected_person.pk %}{{ person_browser_query_suffix }}"
-        hx-target="#person-detail"
-        hx-push-url="true"
-      >Upravit osobu</a>
-    {% endif %}
+    {% if person_add_groups %}<details class="more-menu add-menu">
+      <summary class="primary-button">+ Přidat</summary>
+      <div class="more-menu-list">
+        {% for group in person_add_groups %}<p class="menu-heading">{{ group.label }}</p>
+        {% for action in group.actions %}<a data-person-browser-link href="{{ action.url }}" hx-get="{{ action.url }}" hx-target="#person-detail" hx-push-url="true">{{ action.label }}</a>
+        {% endfor %}{% endfor %}
+      </div>
+    </details>{% endif %}
+    {% if perms.people.change_person %}{% url 'people:edit' selected_person.pk as edit_url %}<a class="secondary-button person-edit-action" aria-label="Upravit osobu" data-person-browser-link href="{{ edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>{% endif %}
+    <details class="more-menu is-bordered">
+      <summary aria-label="Další akce osoby">⋯</summary>
+      <div class="more-menu-list">
+        <a href="{% url 'people:pdf-export' selected_person.pk %}" target="_blank" rel="noopener">Export PDF</a>
+        {% with archive_count=person_archive_count %}{% if archive_count is not None and archive_count != "" %}{% url 'people:archive' selected_person.pk as archive_url %}<a data-person-browser-link href="{{ archive_url }}{{ person_browser_query_suffix }}" hx-get="{{ archive_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archiv ({{ archive_count }})</a>{% endif %}{% endwith %}
+      </div>
+    </details>
   </div>
-</header>
+</header>{% endwith %}

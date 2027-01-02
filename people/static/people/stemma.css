@@ -246,7 +246,7 @@ h1, h2, h3, .brand {
 
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.75rem; margin: 0 .5rem .65rem; }
 .panel-heading h1 { margin: 0; font-size: 1.25rem; }
-.person-header h2 { margin: .15rem 0; font-size: 1.95rem; }
+.person-header h2 { margin: 0; font-size: 1.95rem; line-height: 1.15; overflow-wrap: anywhere; }
 .eyebrow { margin: 0; color: var(--primary); font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .person-browser-controls { display: grid; gap: .7rem; margin: 0 .5rem 1rem; }
 .person-search-field { position: relative; display: grid; gap: .35rem; }
@@ -289,24 +289,85 @@ h1, h2, h3, .brand {
 .detail-panel { min-width: 0; padding: 1.25rem 1.5rem 1.5rem; }
 .detail-loading { position: absolute; z-index: 2; top: .75rem; left: 50%; display: block; padding: .4rem .7rem; color: var(--primary); background: var(--surface); border-radius: 999px; opacity: 0; transform: translateX(-50%); }
 .detail-loading.htmx-request { opacity: 1; }
-.person-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); }
+.person-header { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem 1.125rem; }
 .person-heading-copy { min-width: 0; flex: 1 1 14rem; }
 .person-header-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.life-dates { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .4rem 0 0; color: var(--muted); }
+.life-dates { display: flex; flex-wrap: wrap; gap: .15rem .6rem; margin: .3rem 0 0; }
+.life-dates > span:not(:last-child)::after { content: "·"; margin-left: .6rem; color: var(--muted); }
 .portrait { width: 4.5rem; height: 4.5rem; flex: 0 0 auto; font: 600 1.55rem "Source Serif 4", Georgia, serif; }
 .person-overview { margin-top: 1rem; padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); }
-.person-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin-top: 1rem; border-bottom: 1px solid var(--border); }
-.person-tab { min-width: 0; min-height: 2.75rem; padding: .7rem .45rem; color: var(--muted); border-bottom: .2rem solid transparent; text-align: center; text-decoration: none; }
-.person-tab:hover, .person-tab:focus-visible { color: var(--text); }
-.person-tab.is-active { color: var(--text); background: var(--surface); border-bottom-color: var(--primary); font-weight: 700; }
-.person-tab.is-disabled { opacity: .62; cursor: default; }
-.person-tab small { display: block; margin-top: .15rem; font-size: .8125rem; }
 .section-heading, .health-record-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .section-heading h3, .health-record-heading h3 { margin: .2rem 0; }
 .health-record-list, .related-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); align-items: start; gap: .75rem; margin-top: 1rem; }
 .health-record-card, .related-card { display: grid; gap: .3rem; padding: 1rem; color: var(--text); background: var(--surface-muted); border: 1px solid var(--border); text-decoration: none; }
 .health-record-card:hover, .health-record-card:focus-visible { border-color: var(--primary); }
 .health-record-type { color: var(--primary); font-size: .8125rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+
+/* --- karta osoby na jedné stránce --- */
+.person-card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.125rem; margin-top: 1.125rem; }
+.card-section { flex: 1 1 23.75rem; display: flex; flex-direction: column; gap: .75rem; min-width: 0; padding: 1.125rem; background: var(--surface); border: 1px solid var(--border); }
+#zivot { flex: 1.7 1 32.5rem; }
+.person-card-side { flex: 1 1 20rem; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.125rem; min-width: 0; }
+.person-card-side .card-section { flex: 1 1 16.25rem; }
+.card-section h3 { margin: 0; font-size: 1.1875rem; }
+.card-section h3:focus { outline: none; }
+.card-section p { margin: 0; overflow-wrap: anywhere; }
+.card-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .625rem; }
+.card-link { display: inline-flex; align-items: center; align-self: flex-start; min-height: 2.75rem; color: var(--primary); font-weight: 600; }
+.is-square { width: 2.75rem; padding: 0; color: var(--primary); font-size: 1.125rem; }
+.family-heading { margin: 0; color: var(--muted); font: 400 .8125rem/1.5 Inter, system-ui, sans-serif; }
+.family-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
+.family-line { align-self: center; width: 2px; height: .875rem; background: var(--border); }
+.family-person { position: relative; min-width: 0; padding: .6875rem .8125rem; background: var(--surface-raised); border: 1px solid var(--border); overflow-wrap: anywhere; }
+.family-person.is-current { background: var(--primary-soft); border: 2px solid var(--primary); }
+.family-person.is-current p { font-size: .8125rem; }
+.family-person p { font-size: .8125rem; }
+.family-label { color: var(--muted); }
+.family-name { font-weight: 600; text-decoration: none; }
+a.family-name { display: flex; align-items: center; min-height: 2.75rem; margin-block: -.35rem; }
+a.family-name:hover { text-decoration: underline; }
+.family-person > .more-menu { position: absolute; top: 0; right: 0; }
+.family-person:has(> .more-menu) > .family-label:first-child { padding-right: 2rem; }
+.family-event { display: flex; align-items: center; min-height: 2.75rem; color: var(--primary); font-size: .8125rem; }
+.family-add { display: flex; flex-direction: column; justify-content: center; min-height: 2.75rem; padding: .5rem .8125rem; color: var(--primary); border: 1.5px dashed var(--border); font-weight: 600; text-decoration: none; }
+.family-add:has(span) { border-color: var(--primary); }
+.family-add:hover { background: var(--primary-soft); }
+.family-add span { color: var(--muted); font-size: .8125rem; font-weight: 400; }
+.family-others { display: flex; flex-direction: column; }
+.family-others .family-heading { padding-bottom: .375rem; }
+.family-others .family-person { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6rem; min-height: 2.75rem; padding: 0 2.75rem 0 0; background: transparent; border-width: 1px 0 0; }
+.family-others a.family-name { margin-block: 0; }
+.family-others .family-add { margin-top: .5rem; }
+.life-filters { display: flex; flex-wrap: wrap; gap: .375rem; }
+.life-filters a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .8125rem; color: var(--text); border: 1px solid var(--border); font-size: .8125rem; text-decoration: none; }
+.life-filters a[aria-current] { background: var(--primary-soft); font-weight: 600; }
+.life-filters a:hover { border-color: var(--primary); }
+.life-list { margin: 0; padding: 0; list-style: none; }
+.life-item { display: grid; grid-template-columns: 6.75rem 1.25rem minmax(0, 1fr) 2.75rem; align-items: center; column-gap: .625rem; min-height: 3.625rem; border-top: 1px solid var(--border); }
+.life-when { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.life-marker { justify-self: center; width: .75rem; height: .75rem; border: 2px solid var(--primary); }
+.life-marker.is-event { border-radius: 50%; }
+.life-marker:is(.is-event, .is-grave) { background: var(--primary); }
+.life-copy { min-width: 0; padding-bottom: .375rem; overflow-wrap: anywhere; }
+.life-copy a { display: flex; align-items: center; min-height: 2.75rem; color: var(--text); font-weight: 600; text-decoration: none; }
+.life-copy a:hover { text-decoration: underline; }
+.life-copy a ~ p { margin-top: -.5rem; }
+.life-copy strong { display: block; padding-top: .5rem; }
+.life-copy p { color: var(--muted); font-size: .8125rem; white-space: pre-line; }
+.card-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.card-photos a { display: block; aspect-ratio: 1; background: var(--primary-soft); }
+.card-photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-files, .card-names ul { margin: 0; padding: 0; list-style: none; }
+.card-files a { display: flex; align-items: center; min-height: 2.75rem; color: var(--text); border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.card-prose { max-width: 75ch; line-height: 1.55; }
+.card-names { padding-top: .75rem; border-top: 1px solid var(--border); }
+.card-names li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.75rem; }
+.card-names li > div { min-width: 0; overflow-wrap: anywhere; }
+.more-menu.is-bordered > summary { background: var(--surface-raised); border: 1px solid var(--border); }
+.more-menu.add-menu > summary { display: inline-flex; color: var(--surface); background: var(--primary); font-weight: 600; }
+.menu-heading { margin: 0; padding: .5rem .75rem .25rem; color: var(--muted); font-size: .8125rem; }
+.more-menu-list .secondary-button.menu-item { justify-content: flex-start; }
+
 .back-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-bottom: 1rem; color: var(--primary); }
 .health-record-date { margin: .2rem 0; color: var(--muted); }
 .health-metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; margin: 1rem 0; }
@@ -433,13 +494,17 @@ h1, h2, h3, .brand {
   .people-panel.is-open { visibility: visible; transform: translateX(0); transition-delay: 0s; }
   .people-panel.is-open + .drawer-scrim { display: block; position: fixed; z-index: 10; inset: 3.75rem 0 0; width: 100%; border: 0; background: rgb(0 0 0 / 45%); }
   .detail-panel { padding: 1rem; }
-  .person-header { flex-wrap: wrap; align-items: flex-start; padding: 1rem; }
+  .person-card, .person-card-side { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+  .card-section, #zivot, .person-card-side, .person-card-side .card-section { flex: none; }
+  .card-section { padding: 1rem; }
+  .life-item { grid-template-columns: 1.25rem minmax(0, 1fr) 2.75rem; padding-block: .375rem; }
+  .life-when { grid-column: 2; grid-row: 1; font-size: .8125rem; }
+  .life-marker { grid-column: 1; grid-row: 1 / 3; }
+  .life-copy { grid-column: 2; grid-row: 2; padding-block: 0; }
+  .life-item > .more-menu { grid-column: 3; grid-row: 1 / 3; }
   .person-header-actions { width: 100%; }
   .person-header-actions .secondary-button { flex: 1 1 auto; }
   .portrait { width: 4rem; height: 4rem; }
-  .person-tabs { display: flex; overflow-x: auto; }
-  .person-tab { min-width: max-content; padding-inline: .75rem; }
-  .person-tab small { display: inline; margin: 0 0 0 .25rem; }
   .section-heading, .health-record-heading { flex-wrap: wrap; gap: .5rem; }
   .section-heading > :first-child, .health-record-heading > :first-child { flex-basis: 100%; }
   .health-related-grid { grid-template-columns: 1fr; }

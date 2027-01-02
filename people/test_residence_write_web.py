@@ -179,7 +179,7 @@ class ResidenceWriteTests(ResidenceTestCase):
             self.create_url,
             self.edit_url(residence),
             self.url("residence-archive", self.person.pk, residence.pk),
-            self.url("residence-archive-list", self.person.pk),
+            self.url("archive", self.person.pk),
         )
         response = self.client.get(card)
         for url in actions:

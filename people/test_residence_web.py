@@ -130,7 +130,7 @@ class PersonResidenceWebTests(TestCase):
 
         self.assertContains(response, "1910–1920")
         self.assertContains(response, "někdy mezi válkami")
-        self.assertEqual(response.content.count(b'class="related-card"'), 3)
+        self.assertEqual(response.content.count(b'class="life-item"'), 3)
 
     def test_empty_and_hidden_only_residences_share_empty_state(self) -> None:
         empty_person = self.create_person("Prázdná")
@@ -141,7 +141,7 @@ class PersonResidenceWebTests(TestCase):
             place=secret_place,
             access_level=AccessLevel.RESTRICTED,
         )
-        empty_message = "Pro tuto osobu nejsou dostupná žádná bydliště."
+        empty_message = "Nejsou tu žádné záznamy, které můžete zobrazit."
 
         empty_response = self.client.get(
             reverse("people:residences", args=(empty_person.pk,))
@@ -167,14 +167,13 @@ class PersonResidenceWebTests(TestCase):
         self.assertContains(full_response, "Seznam osob")
         self.assertTemplateUsed(
             htmx_response,
-            "people/partials/person_residences.html",
+            "people/partials/person_card.html",
         )
         self.assertNotContains(htmx_response, "Seznam osob")
+        # Adresa bývalé záložky otevře kartu u příslušné části.
         self.assertContains(
-            htmx_response,
-            'class="person-tab is-active"',
+            htmx_response, 'id="life-heading" tabindex="-1" autofocus'
         )
-        self.assertContains(htmx_response, 'aria-current="page"')
 
     def test_residence_access_levels_use_central_policy(self) -> None:
         restricted_place = self.create_place("Omezené bydliště")
@@ -309,7 +308,7 @@ class PersonResidenceWebTests(TestCase):
         self.client.force_login(actor)
 
         with patch(
-            "people.views.get_visible_person_residences",
+            "people.person_card.get_visible_person_residences",
             wraps=get_visible_person_residences,
         ) as selector:
             response = self.client.get(

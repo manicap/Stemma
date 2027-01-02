@@ -153,7 +153,7 @@ class PersonGraveSiteWebTests(TestCase):
 
         self.assertContains(response, "A – dlouhý název")
         self.assertContains(response, "Zaniklé")
-        self.assertEqual(response.content.count(b'class="related-card"'), 2)
+        self.assertEqual(response.content.count(b'class="life-item"'), 2)
         content = response.content.decode()
         self.assertLess(
             content.index("A – dlouhý název"),
@@ -171,7 +171,7 @@ class PersonGraveSiteWebTests(TestCase):
         )
         self.create_link(person=hidden_person, grave_site=secret_site)
         empty_message = (
-            "Pro tuto osobu nejsou dostupná žádná hrobová místa."
+            "Nejsou tu žádné záznamy, které můžete zobrazit."
         )
 
         empty_response = self.client.get(
@@ -199,14 +199,13 @@ class PersonGraveSiteWebTests(TestCase):
         self.assertContains(full_response, "Seznam osob")
         self.assertTemplateUsed(
             htmx_response,
-            "people/partials/person_grave_sites.html",
+            "people/partials/person_card.html",
         )
         self.assertNotContains(htmx_response, "Seznam osob")
+        # Adresa bývalé záložky otevře kartu u příslušné části.
         self.assertContains(
-            htmx_response,
-            'class="person-tab is-active"',
+            htmx_response, 'id="life-heading" tabindex="-1" autofocus'
         )
-        self.assertContains(htmx_response, 'aria-current="page"')
 
     def test_access_levels_use_central_policy(self) -> None:
         restricted_site = self.create_grave_site(
@@ -392,7 +391,7 @@ class PersonGraveSiteWebTests(TestCase):
         self.client.force_login(actor)
 
         with patch(
-            "people.views.get_visible_person_grave_site_links",
+            "people.person_card.get_visible_person_grave_site_links",
             wraps=get_visible_person_grave_site_links,
         ) as selector:
             response = self.client.get(

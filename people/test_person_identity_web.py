@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.db import connection
@@ -61,6 +63,15 @@ class PersonIdentityTests(TestCase):
             event=event,
             person=person,
             role=ParticipantRole.objects.get(code="born_person"),
+        )
+
+    def assert_card_person(self, html: str, name: str, years: str) -> None:
+        """Na kartě je jméno odkaz a roky života jsou na řádku pod ním."""
+
+        self.assertRegex(
+            html,
+            rf'{re.escape(name)}</a>\s*<p class="family-label">'
+            rf"{re.escape(years)}</p>",
         )
 
     def pages(self, client=None) -> dict[str, str]:
@@ -133,7 +144,7 @@ class PersonIdentityTests(TestCase):
             self.assertIn(f"Josef Dvořák II. {NO_DATE}", html)
         self.assertIn(f"Josef Dvořák I. {NO_DATE}", pages["restore_confirm"])
         self.assertIn(f"Dvořák Josef II. {NO_DATE}", pages["picker"])
-        self.assertIn(f"Josef Dvořák II. {NO_DATE}", pages["card"])
+        self.assert_card_person(pages["card"], "Josef Dvořák II.", NO_DATE)
 
     def test_birth_orders_by_age_and_removes_text_when_visible(self) -> None:
         self.birth(self.n2, 1921)
@@ -144,7 +155,7 @@ class PersonIdentityTests(TestCase):
                 self.assertNotIn(NO_DATE, html)
         self.assertIn("Dvořák Josef I. (nar. 1921)", pages["picker"])
         self.assertIn("Dvořák Josef II. (nar. 1950)", pages["picker"])
-        self.assertIn("Josef Dvořák II. (nar. 1950)", pages["card"])
+        self.assert_card_person(pages["card"], "Josef Dvořák II.", "* 1950")
         self.assertIn("Josef Dvořák II. (nar. 1950)", pages["edit"])
         self.assertIn(
             "Josef Dvořák II. (nar. 1950)", pages["archive_confirm"]
@@ -157,8 +168,8 @@ class PersonIdentityTests(TestCase):
     def test_one_birth_other_has_no_date_text(self) -> None:
         self.birth(self.n1, 1921)
         html = self.pages()["card"]
-        self.assertIn("Josef Dvořák I. (nar. 1921)", html)
-        self.assertIn(f"Josef Dvořák II. {NO_DATE}", html)
+        self.assert_card_person(html, "Josef Dvořák I.", "* 1921")
+        self.assert_card_person(html, "Josef Dvořák II.", NO_DATE)
         self.assertEqual(html.count(NO_DATE), 1)
 
     def test_person_without_namesake_or_birth_shows_name_only(self) -> None:
@@ -176,8 +187,8 @@ class PersonIdentityTests(TestCase):
             reverse("people:relationships", args=(self.host.pk,))
         ).content.decode()
         self.assertNotIn("1950", card)
-        self.assertIn("Josef Dvořák I. (nar. 1921)", card)
-        self.assertIn(f"Josef Dvořák II. {NO_DATE}", card)
+        self.assert_card_person(card, "Josef Dvořák I.", "* 1921")
+        self.assert_card_person(card, "Josef Dvořák II.", NO_DATE)
         # výběr protistrany pro uživatele s právem zápisu, bez restricted
         adder = get_user_model().objects.create_user(username="idn-adder")
         adder.user_permissions.add(

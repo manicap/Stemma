@@ -124,7 +124,7 @@ class PersonCreateWebTests(TestCase):
             reverse("people:detail", args=(created.pk,)),
         )
         self.assertContains(response, "Osoba byla vytvořena.")
-        self.assertContains(response, "Anna Nováková", count=2)
+        self.assertContains(response, "Anna Nováková", count=3)
         self.assertContains(response, "Bohumil")
         self.assertContains(response, 'id="person-list"')
         self.assertContains(response, 'hx-swap-oob="outerHTML"')

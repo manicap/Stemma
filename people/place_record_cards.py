@@ -71,7 +71,6 @@ class RecordKind:
 
     slug: str
     model: type
-    tab: str
     card_url_name: str
     change_permission: str
     noun: str
@@ -138,7 +137,6 @@ def _describe_residence(
 RESIDENCE_KIND = RecordKind(
     slug="residence",
     model=Residence,
-    tab="residences",
     card_url_name="people:residences",
     change_permission=RESIDENCE_CHANGE_PERMISSION,
     noun="bydliště",
@@ -187,7 +185,6 @@ def _describe_grave_link(
 GRAVE_LINK_KIND = RecordKind(
     slug="grave-link",
     model=PersonGraveSite,
-    tab="grave_sites",
     card_url_name="people:grave-sites",
     change_permission=GRAVE_LINK_CHANGE_PERMISSION,
     noun="vazbu na hrob",
@@ -325,14 +322,14 @@ def archived_record_count(*, person: Person, actor) -> int | None:
     return sum(counts) if counts else None
 
 
-def _card_context(
+def _add_action_urls(
     *,
     kind: RecordKind,
     person: Person,
     actor,
     records: list,
-) -> dict[str, object]:
-    """Doplň záznamům adresy povolených akcí a vrať údaje o archivu."""
+) -> None:
+    """Doplň záznamům adresy povolených akcí."""
 
     can_change = actor_has_permission(
         actor=actor, permission=kind.change_permission
@@ -357,17 +354,6 @@ def _card_context(
             if manageable
             else ""
         )
-    return {
-        "active_person_tab": kind.tab,
-        "record_archive_url": (
-            kind.url("archive-list", person.pk) if can_change else ""
-        ),
-        "record_archive_count": (
-            _archived_records(kind=kind, person=person, actor=actor).count()
-            if can_change
-            else 0
-        ),
-    }
 
 
 def residence_card_context(
@@ -376,15 +362,16 @@ def residence_card_context(
     actor,
     residences,
 ) -> dict[str, object]:
-    """Kontext karty Bydliště nad již autorizovaným výběrem."""
+    """Bydliště pro kartu osoby nad již autorizovaným výběrem."""
 
     records = list(residences)
     levels = get_visible_access_levels(actor)
     for residence in records:
         residence.place_name = visible_place_name(residence.place, levels)
-    return _card_context(
+    _add_action_urls(
         kind=RESIDENCE_KIND, person=person, actor=actor, records=records
-    ) | {
+    )
+    return {
         "residences": records,
         "residence_create_url": (
             RESIDENCE_KIND.url("create", person.pk)
@@ -402,10 +389,10 @@ def grave_link_card_context(
     actor,
     links,
 ) -> dict[str, object]:
-    """Kontext karty Hrobová místa nad již autorizovaným výběrem."""
+    """Vazby na hrob pro kartu osoby nad již autorizovaným výběrem."""
 
     records = list(links)
-    context = _card_context(
+    _add_action_urls(
         kind=GRAVE_LINK_KIND, person=person, actor=actor, records=records
     )
     can_change_site = actor_has_permission(
@@ -428,7 +415,7 @@ def grave_link_card_context(
     can_add_site = can_add_link and actor_has_permission(
         actor=actor, permission=GRAVE_SITE_ADD_PERMISSION
     )
-    return context | {
+    return {
         "grave_site_links": records,
         "grave_create_url": (
             GRAVE_LINK_KIND.url("create", person.pk) if can_add_site else ""

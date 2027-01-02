@@ -1,6 +1,6 @@
 {% load partial_dates %}<article class="person-detail">
   {% include "people/partials/person_header.html" %}
-  {% include "people/partials/person_tabs.html" %}
+  {% include "people/partials/back_to_card.html" %}
   <section class="person-overview health-section" aria-labelledby="health-archive-heading">
     <a class="back-link" href="{% url 'people:health' selected_person.pk %}" hx-get="{% url 'people:health' selected_person.pk %}" hx-target="#person-detail" hx-push-url="true">← Zpět na zdravotní záznamy</a>
     <div class="section-heading">

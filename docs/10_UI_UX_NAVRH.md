@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.49
+**Verze:** 0.50
 **Stav:** schválený pracovní základ  
 **Datum revize:** 2. 1. 2027
 
@@ -155,7 +155,7 @@ Základní barevné proměnné:
 - Tlumená modrošedá je hlavní akcentní barva aplikace.
 - Text má vůči všem plochám motivu kontrast nejméně 4,5 : 1.
 - Odkazy mají akcentní barvu, nikdy výchozí barvu prohlížeče.
-- Používá se pro hlavní tlačítka, aktivní záložku, vybranou osobu, ikony, odkazy a indikátor načítání.
+- Používá se pro hlavní tlačítka, vybranou osobu, ikony, odkazy a indikátor načítání.
 - Jména mužů uvedená jako druhotné informace nebo odkazy se výchozím způsobem zobrazují modře.
 - Jména žen uvedená jako druhotné informace nebo odkazy se výchozím způsobem zobrazují červeně.
 - Barevné rozlišení pohlaví se nepoužívá na hlavní jméno osoby v záhlaví.
@@ -364,33 +364,26 @@ Detail osoby se skládá z trvale viditelného záhlaví, záložek a obsahu zvo
 
 ### 8.1 Záhlaví osoby
 
-Záhlaví zůstává viditelné při přepínání mezi kartami.
+Záhlaví je první část karty osoby. Vidět je i na stránkách zdraví, příloh,
+detailu události, archivů a formulářů. Obsahuje:
 
-Obsahuje:
+- čtverec s iniciálami (hlavní fotografie přijde později),
+- jméno, příjmení a případné římské pořadí,
+- narození a úmrtí i s viditelným místem, například
+  „* 1. 1. 1900 Kolín · † 1. 1. 1980 Kutná Hora · 80 let“,
+- „Žijící osoba“ nebo „Zemřelá osoba“, chybí-li datum úmrtí,
+- úroveň přístupu osoby pro přihlášené,
+- **+ Přidat** jen s akcemi, na které má uživatel právo a které jsou u osoby
+  možné (druhé narození ne),
+- **Upravit** podle oprávnění,
+- nabídku **⋯**: Export PDF a Archiv (N).
 
-- hlavní fotografii nebo výchozí bustu,
-- jméno a příjmení,
-- případnou římskou číslici,
-- kategorii osoby,
-- pohlaví,
-- věk,
-- datum narození,
-- datum úmrtí, pokud existuje,
-- tlačítka **Zpět** a **Vpřed**,
-- tlačítko **Upravit osobu** pro oprávněného uživatele,
-- tlačítko pro vytvoření souhrnného **PDF A4**.
+Pohlaví a kategorie jsou textem v části O osobě. Historii zobrazených osob
+obsluhují tlačítka prohlížeče, aplikace vlastní nemá.
 
-Tlačítka Zpět a Vpřed procházejí historii zobrazených osob podobně jako v prohlížeči.
-
-Zobrazené narození, úmrtí, věk a stav žijící/zemřelý vycházejí pouze
-ze zdrojů viditelných aktuálnímu uživateli. Skrytá událost nesmí být
-nepřímo prozrazena odvozeným údajem, takže se výsledek může podle
-oprávnění lišit.
-
-- Pokud v daném směru žádná historie neexistuje, tlačítko je šedé a neaktivní.
-- Po otevření další osoby se aktivuje Zpět.
-- Po návratu zpět se aktivuje Vpřed.
-- Otevření nové osoby po návratu zpět odstraní dosavadní větev historie vpřed.
+Narození, úmrtí, místa, věk a stav vycházejí jen ze zdrojů viditelných
+uživateli. Skrytá událost se nesmí projevit ani nepřímo, výsledek se proto
+může podle oprávnění lišit.
 
 ### 8.2 Souhrnné PDF A4
 
@@ -418,67 +411,70 @@ narození/úmrtí a actorovi dostupné Vztahy, Bydliště, Hrobová místa a Ud�
 Health, Materials, fotografie, přílohy a zdroje nejsou součástí. Rozsah může
 být podle množství dat vícestránkový.
 
-## 9. Záložky detailu osoby
+## 9. Karta osoby na jedné stránce
 
-Pod záhlavím jsou hlavní záložky:
+Karta nemá záložky (body 268 a 269 v `06`). Pod záhlavím jsou tři sloupce:
+**Rodina**, **Život** a třetí sloupec s přílohami, textem o osobě a zdravím.
+Při menší šířce se skládají pod sebe, na telefonu jsou v jednom sloupci.
 
-1. Přehled
-2. Vztahy
-3. Události
-4. Bydliště
-5. Hrobová místa
-6. Zdraví
-7. Materiály
+| Adresa | Co otevře |
+| --- | --- |
+| `/osoby/<id>/` | kartu od začátku |
+| `vztahy/` | kartu u části Rodina |
+| `udalosti/`, `bydliste/`, `hrobova-mista/` | kartu u části Život |
+| `zdravi/`, `materialy/`, detail události, archivy, formuláře | vlastní stránku se záhlavím a odkazem zpět na kartu |
 
-Výchozí záložkou je **Přehled**.
+Všechny počty, filtry a prázdná políčka vycházejí jen z viditelných záznamů.
+Skrytý záznam vypadá stejně jako neexistující. Počet dotazů do databáze
+nezávisí na počtu záznamů.
 
-Aktivní záložka bude označena kombinací:
+### 9.1 Rodina
 
-- výraznějšího textu,
-- odlišného pozadí,
-- barevné spodní linky.
+- Nahoře rodiče, uprostřed právě prohlížená osoba s partnery, dole děti od
+  nejstaršího. U každého je vztah, jméno a roky života.
+- Pod nimi jako řádky sourozenci, kmotři, poručníci, přátelé a jiné vazby
+  včetně povinné poznámky u jiné vazby.
+- Úpravy uložené vazby jsou v nabídce **⋯**.
+- Prázdná políčka **+ Přidat otce** a **+ Přidat matku** vidí jen ten, kdo smí
+  zapisovat vztahy, a jen když chybí viditelný biologický rodič daného pohlaví.
+  Má-li osoba rodiče, kterého uživatel nevidí, je stránka stejná, jako by
+  zapsaný nebyl.
 
-Obsah každé karty bude mít vlastní nadpis a může obsahovat velmi jemný tematický piktogram v pozadí. Piktogram je pouze dekorativní a nesmí rušit text.
+### 9.2 Život
 
-Implementované taby zpřístupňují Přehled, read-only Vztahy, read-only Bydliště,
-read-only Hrobová místa, Zdraví a Materiály osoby; ostatní karty jsou ve
-společné navigaci jasně označené jako plánované. Všechny funkční
-karty používají stejný person header, full-page fallback a HTMX výměnu
-v `#person-detail`. Karta Zdraví zobrazuje seznam záznamů a jejich detail s
-bezpečnými metadaty příloh a zdrojů. Příloha zde není odkazem ke stažení a UI
-nezobrazuje storage klíč ani stav, který by suploval autorizační rozhodnutí.
+Časová osa spojuje události, bydliště a hroby. Je to jen zobrazení, nic se
+neukládá podruhé.
 
-Samostatný navazující řez přidává oprávněnému uživateli tlačítka pro vytvoření
-a úpravu zdravotního záznamu. Formulář používá stejné rozvržení, chybový souhrn,
-ochranu neuložených změn, full-page fallback a HTMX výměnu jako editace osoby.
-Po uložení zobrazí detail záznamu a aktualizuje kanonickou URL. Neobsahuje
-lifecycle akce, správu příloh či zdrojů ani upload nebo download souborů.
+| Druh | Značka |
+| --- | --- |
+| událost | plné kolečko |
+| bydliště | prázdný čtverec |
+| hrob | plný čtverec |
 
-## 10. Karta Přehled
+- Řadí se podle začátku, období jen s koncem podle konce. Neznámé datum je až
+  za známými, hrob poslední. Druh záznamu je i textem pro čtečky.
+- Filtry Vše, Události, Bydliště a Hroby jsou odkazy (`?zivot=udalosti`,
+  `bydliste`, `hroby`) a fungují bez JavaScriptu.
+- Nad 30 položek se zobrazí prvních 30 a **Zobrazit všech N** (`?vse=1`).
 
-Karta Přehled není tabulka. Je to stylizovaný životní profil osoby.
+## 10. Přílohy, O osobě a Zdraví
 
-Obsahuje:
+- **Fotografie a dokumenty:** nejvýš tři obrázky s odloženým načítáním přes
+  chráněnou adresu přílohy, nejvýš pět dalších souborů jako řádky s názvem
+  a odkaz na všechny přílohy. Obrázky se načítají v plné velikosti, zmenšeniny
+  přijdou samostatně.
+- **O osobě:** pohlaví, kategorie, poznámka a další jména s odkazem na archiv
+  jmen pro oprávněného.
+- **Zdraví:** jen počet viditelných záznamů a odkaz, nikdy názvy. Kdo žádný
+  nevidí, čte „Žádné záznamy, které můžete zobrazit.“ bez ohledu na to, zda
+  nějaké existují.
 
-- podrobnější informace o narození,
-- podrobnější informace o sňatku nebo partnerství,
-- podrobnější informace o úmrtí,
-- krátký životopisný text,
-- klíčové životní události,
-- zajímavosti,
-- stručný přehled nejbližších rodinných vazeb.
+Životopisný přehled s návrhem textu od AI zůstává plánovaný.
 
-Událost může mít příznak **Zobrazit v přehledu osoby**. Takto označené události se zobrazí mezi klíčovými životními okamžiky.
+## 11. Vztahy
 
-Životopisný text může být navržen pomocí AI z evidovaných informací. AI:
-
-- pracuje pouze s dostupnými údaji,
-- nesmí doplňovat vymyšlená fakta,
-- musí respektovat nejistá a neúplná data,
-- vytváří pouze návrh,
-- výsledný text může uživatel před uložením upravit.
-
-## 11. Karta Vztahy
+Vztahy jsou v části Rodina (kapitola 9.1). Níže uvedená „karta Vztahy“ znamená
+tuto část.
 
 **Identifikace osoby ve vztazích.** Osoba má na všech místech (výběr
 protistrany, karta Vztahy, formulář úpravy vztahu, seznam Archiv, potvrzení
@@ -490,9 +486,8 @@ interního pořadí; text je stejný pro skrytý i chybějící rok. Údaje se b
 jen z actor-aware odvozených faktů, tvar zajišťuje jedna funkce
 (`people/identity.py`).
 
-Implementovaná karta zobrazuje jednoduchý seznam bezpečně dostupných
-propojených osob. U každé osoby se zobrazuje pouze jméno, příjmení a jeden nebo
-více směrových popisků, které vydal actor-aware overview. Pokud je protějšek
+Zobrazují se jen bezpečně dostupné propojené osoby. U každé je jméno, roky
+života a jeden nebo více směrových popisků, které vydal actor-aware overview. Pokud je protějšek
 dostupný i v běžném person detailu, karta na něj bezpečně odkazuje.
 
 Manžel, manželka a jejich „bývalé“ podoby jsou odvozené ze sňatku a rozvodu.
@@ -570,20 +565,23 @@ do stavu před smazáním) a **Smazat trvale** (potvrzovací stránka s varován
 rámeček. Potvrzení trvalého smazání uvede počet odpojovaných příloh a zdrojů;
 položka napojená na materiály bez přístupu má místo tlačítka obecnou poznámku. Admin Koše je jen superuser.
 
-## 12. Karta Události
+## 12. Události
 
-Implementovaná karta zobrazuje bezpečně dostupné události v
-jednoduchých responzivních kartách podle řazení actor-aware selectoru. Každá
-karta může obsahovat typ, datum nebo období bez falešné přesnosti, název,
+Události jsou na časové ose Život (kapitola 9.2). Níže uvedená „karta Události“
+znamená tuto osu.
+
+Zobrazují se jen bezpečně dostupné události. Každý
+řádek může obsahovat typ, datum nebo období bez falešné přesnosti, název,
 stručný popis, lokalizační detail a bezpečný textový název Place bez odkazu.
 U sňatku a rozvodu je v nadpisu jméno druhého manžela („Sňatek · Jan Novák“).
 Vedlejší účastník vidí svou roli a hlavní osoby („Svědek · Sňatek: Jan Novák a
-Anna Nováková“). Skrytá osoba se vynechá beze stopy. Počet účastníků, přílohy a
-zdroje se na kartě nezobrazují.
+Anna Nováková“). Vedlejší účastníci jsou v řádku s rolí
+(„Kmotr nebo kmotra: Jan Novák“). Skrytá osoba se vynechá beze stopy. Přílohy a
+zdroje události se na kartě nezobrazují.
 Název každé položky odkazuje na detail události.
 
-**Detail události.** Zobrazí se pod záhlavím a záložkami osoby (aktivní
-záložka Události) s odkazem „Zpět na události“. Obsahuje typ, název, datum,
+**Detail události.** Zobrazí se pod záhlavím osoby s odkazem „Zpět na
+kartu osoby“. Obsahuje typ, název, datum,
 bezpečný text místa, upřesnění místa, popis a seznam účastníků. Účastník je
 jméno s odkazem na kartu osoby a název role; poznámka se nezobrazuje. Skrytí
 účastníci se vynechávají beze stopy, bez počtu a zástupného řádku. Kdo smí
@@ -598,7 +596,7 @@ Archivované a soft-deleted události ani skryté, archivované či soft-deleted
 Place se v běžném přehledu nevydávají.
 
 Aktivní uživatel s `events.add_event` vidí podle aktuálního stavu jedinou
-nabídku **Přidat událost** (rozbalovací blok) s akcemi Přidat narození, úmrtí,
+nabídku **+ Přidat** v záhlaví s akcemi Přidat narození, úmrtí,
 křest, pohřeb, vzdělání, absolvování, vojenskou službu, zaměstnání, sňatek, rozvod a jinou
 událost. Typy
 „jednou na osobu“ (narození, úmrtí, křest, pohřeb) se v nabídce skryjí, jakmile
@@ -628,22 +626,18 @@ je místo formuláře vysvětlení a odkaz **Přidat sňatek**. Úprava ukazuje 
 manžela jen jako text. Potvrzení archivace, smazání a obnovy upozorní, že akce
 platí i pro druhého manžela.
 
-**Plánovaný cílový stav:** svislá časová osa a Materials.
-Úzké formuláře životních událostí tyto obecné funkce nepředstavují.
-
 **Archiv událostí.** Uživatel s `events.change_event` vidí u každé události na
 kartě i detailu akci **Archivovat** (potvrzovací stránka s nepovinným důvodem;
 u narození a úmrtí s upozorněním, že se věk a životní stav z události přestanou
-odvozovat) a na kartě odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
+odvozovat) a v nabídce záhlaví odkaz **Archiv (N)**. Samostatný seznam Archiv ukazuje
 typ, název, datum, místo, důvod a datum archivace a akci **Obnovit**
 (potvrzovací stránka; obnova se odmítne, pokud osoba už má aktivní událost
 téhož typu „jednou na osobu“). Archivovaná událost nemá detail ani úpravu.
 Texty používají „Archivovat“, nikoli „Smazat“. Nezahrnuto: hromadné operace a zobrazení autora archivace. Dále nezahrnuto (zápis událostí): ochrana proti dvojímu odeslání u opakovatelných typů, chronologické řazení karty nad rámec stávajícího.
 
-## 13. Karta Bydliště
+## 13. Bydliště
 
-Karta zobrazuje nearchivovaná bydliště v pořadí actor-aware
-selectoru od neznámých po chronologicky řazené historické záznamy.
+Časová osa zobrazuje nearchivovaná bydliště podle času, bez data až za známými.
 
 Každý záznam obsahuje:
 
@@ -653,30 +647,29 @@ Každý záznam obsahuje:
 
 Název Place je pouze textový kontext bez odkazu na neexistující Place detail.
 Smazané ani skryté záznamy se nezobrazují a empty state jejich existenci
-nerozlišuje. Oprávněný uživatel má na kartě „Přidat bydliště“ a „Archiv (N)“,
+nerozlišuje. Oprávněný uživatel má v záhlaví „Přidat bydliště“,
 u záznamu „Upravit“, „Archivovat“ a pro autora „Smazat“; potvrzení archivace nabízí nepovinný důvod.
 Formulář má výběr místa a pod ním název a typ nového místa. Upozornění na
 shodný název se ukáže až po odeslání. Karta podporuje full-page i HTMX režim ve
 společném responzivním shellu. Materials UI není implementované.
 
-## 14. Karta Hrobová místa
+## 14. Hrobová místa
 
-Karta zobrazuje bezpečně dostupné nearchivované vazby osoby k
-hrobovým a pamětním místům v pořadí actor-aware selectoru. Karta uvádí typ a
-stav místa, roli osoby, textový kontext hřbitova, lokality a Place, oddíl, řadu,
+Na konci časové osy jsou bezpečně dostupné nearchivované vazby osoby k
+hrobovým a pamětním místům. Řádek uvádí stav místa, roli osoby, textový kontext hřbitova, lokality a Place, oddíl, řadu,
 číslo hrobu a případnou poznámku vazby. Place je pouze text bez odkazu a
 souřadnice, nápis ani další metadata se v tomto řezu nezobrazují.
 
-Archivované vazby jsou v Archivu pod kartou, zaniklá místa na kartě zůstávají.
-Oprávněný uživatel má na kartě „Přidat nový hrob“, „Připojit k existujícímu
-hrobu“ (seznam s hledáním) a „Archiv (N)“, u záznamu „Upravit vazbu“, „Upravit
+Archivované vazby jsou v Archivu osoby, zaniklá místa na kartě zůstávají.
+Oprávněný uživatel má v záhlaví „Přidat nový hrob“ a „Připojit k existujícímu
+hrobu“ (seznam s hledáním), u záznamu „Upravit vazbu“, „Upravit
 hrob“, „Archivovat“ a pro autora „Smazat“. Úprava hrobu upozorní, že platí pro všechny osoby
 u hrobu. Soft-deleted nebo obsahově skryté vazby a místa se nezobrazují a
 empty state jejich existenci nerozlišuje. Karta podporuje full-page i HTMX
 režim ve společném responzivním shellu. Materials a samostatný GraveSite
 detail nejsou implementované.
 
-## 15. Karta Zdraví
+## 15. Stránka Zdraví
 
 Karta Zdraví je dostupná u každé osoby, kterou actor smí vidět. Její obsah vždy
 pochází z actor-aware health hranice; bez oprávnění k jednotlivým záznamům karta
@@ -702,7 +695,7 @@ Příklad historického záznamu:
 
 U dlouhodobého stavu lze uvést období nebo počáteční datum.
 
-## 16. Karta Materiály
+## 16. Stránka Přílohy
 
 Karta Materiály představuje souhrnný pohled na všechny přílohy propojené s osobou.
 
@@ -851,7 +844,7 @@ Pokud není vybrána osoba:
 
 Pokud karta neobsahuje data:
 
-> Tato karta zatím neobsahuje žádné údaje.
+> Nejsou tu žádné záznamy, které můžete zobrazit.
 
 Editor může v prázdném stavu vidět odpovídající tlačítko pro přidání prvního záznamu.
 

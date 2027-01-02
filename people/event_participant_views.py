@@ -77,7 +77,6 @@ def _render_participant_page(
         presentation=presentation,
         template_name=template_name,
         context={
-            "active_person_tab": "events",
             "selected_event": event,
             "selected_participant": participant,
             "participant_form": form,

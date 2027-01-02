@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.29
+**Verze:** 1.30
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 2. 1. 2027
 
@@ -734,6 +734,14 @@ pole, čtverce s iniciálami a dialogy mají ostré rohy. Kulaté jsou jen znač
 událostí na časové ose a ukazatel načítání. Hlavní navigace je na PC svislý pruh
 84 px, horní lišta zůstává jen na tabletu a telefonu. Písma Inter a Source
 Serif 4 jsou součástí aplikace.
+
+268. Karta osoby nemá záložky (leden 2027). Schváleno: rodina, život, přílohy,
+text o osobě a zdraví jsou na jedné stránce. Adresy bývalých záložek zůstávají
+platné a otevřou kartu u příslušné části.
+
+269. Časová osa Život (leden 2027). Schváleno: spojuje události, bydliště a
+hrobová místa. Je to jen zobrazení, nic se neukládá podruhé. Neznámé datum je až
+za známými, hrob poslední.
 
 ## 2. Otevřené otázky
 

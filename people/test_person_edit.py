@@ -391,7 +391,7 @@ class PersonEditWebTests(TestCase):
             reverse("people:detail", args=(self.person.pk,)),
         )
         self.assertContains(response, "Změny byly uloženy.")
-        self.assertContains(response, "Jana Novotná", count=2)
+        self.assertContains(response, "Jana Novotná", count=3)
         self.assertContains(response, 'hx-swap-oob="outerHTML"')
         self.assertNotContains(response, "<!doctype html>")
 

@@ -25,6 +25,7 @@ from .views import (
     _person_browser_query_suffix,
     _prepare_accessible_form_errors,
     _refreshed_person_page,
+    _render_person_card,
     _render_person_content,
     _visible_person_page,
 )
@@ -95,15 +96,11 @@ def _done(
                 message=message,
             )
         else:
-            response = _render_person_content(
+            response = _render_person_card(
                 request,
                 presentations=presentations,
                 presentation=presentation,
-                template_name="people/partials/person_detail.html",
-                context={
-                    "active_person_tab": "overview",
-                    "person_name_message": message,
-                },
+                message=message,
             )
         response["HX-Push-Url"] = target
         return response
@@ -127,7 +124,6 @@ def _render_form(
         presentation=presentation,
         template_name="people/partials/person_name_form.html",
         context={
-            "active_person_tab": "overview",
             "person_name_form": form,
             "person_name_form_title": title,
             "person_name_form_url": url + _query_suffix(request),
@@ -249,7 +245,6 @@ def _render_confirm(
         presentation=presentation,
         template_name=template,
         context={
-            "active_person_tab": "overview",
             "selected_person_name": person_name,
             "person_name_lifecycle_form": form,
         },
@@ -307,7 +302,6 @@ def _render_archive(request, *, presentations, presentation, message=None):
         presentation=presentation,
         template_name="people/partials/person_name_archive.html",
         context={
-            "active_person_tab": "overview",
             "archived_person_names": get_archived_person_names(
                 person=presentation.person,
                 actor=request.user,

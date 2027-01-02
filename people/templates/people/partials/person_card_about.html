@@ -1,0 +1,36 @@
+{% load partial_dates %}<section class="card-section" aria-labelledby="about-heading">
+  <div class="card-section-heading">
+    <h3 id="about-heading">O osobě</h3>
+    {% if can_add_person_name or can_change_person_name %}<details class="more-menu">
+      <summary aria-label="Další akce: jména">⋯</summary>
+      <div class="more-menu-list">
+        {% if can_add_person_name %}{% url 'people:name-create' selected_person.pk as name_url %}{% include "people/partials/detail_link.html" with url=name_url label="Přidat jméno" css="menu-item" %}{% endif %}
+        {% if can_change_person_name %}{% url 'people:name-archive-list' selected_person.pk as name_url %}{% include "people/partials/detail_link.html" with url=name_url label="Archiv jmen" css="menu-item" %}{% endif %}
+      </div>
+    </details>{% endif %}
+  </div>
+  <p class="muted-copy">{{ selected_person.get_gender_display }} · {{ selected_person.category.name|default:"Bez kategorie" }}</p>
+  {% if selected_person.notes %}<p class="card-prose">{{ selected_person.notes|linebreaksbr }}</p>{% else %}<p class="empty-state">Tato osoba zatím nemá doplněnou poznámku.</p>{% endif %}
+  {% if person_names %}
+    <div class="card-names">
+      <h4 class="family-heading">Další jména</h4>
+      <ul>
+        {% for person_name in person_names %}
+          <li>
+            <div>
+              <strong>{{ person_name.value }}</strong> <span class="muted-copy">({{ person_name.name_type.name }}{% if person_name.date_precision != "unknown" or person_name.original_date_text %}, {{ person_name|record_date }}{% endif %})</span>
+              {% if person_name.note %}<p>{{ person_name.note|linebreaksbr }}</p>{% endif %}
+            </div>
+            {% if can_change_person_name %}<details class="more-menu">
+              <summary aria-label="Další akce: {{ person_name.value }}">⋯</summary>
+              <div class="more-menu-list">
+                {% url 'people:name-edit' selected_person.pk person_name.pk as name_url %}{% include "people/partials/detail_link.html" with url=name_url label="Upravit" css="menu-item" %}
+                {% url 'people:name-archive' selected_person.pk person_name.pk as name_url %}{% include "people/partials/detail_link.html" with url=name_url label="Archivovat" css="menu-item" %}
+              </div>
+            </details>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</section>

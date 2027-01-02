@@ -1,0 +1,37 @@
+<section class="card-section" aria-labelledby="family-heading">
+  <h3 id="family-heading" tabindex="-1"{% if card_section == "family" %} autofocus{% endif %}>Rodina</h3>
+  {% if family.parents or family_add_father or family_add_mother %}
+    <h4 class="family-heading">Rodiče</h4>
+    <div class="family-grid">
+      {% for item in family.parents %}{% include "people/partials/family_person.html" %}{% endfor %}
+      {% include "people/partials/family_add.html" with url=family_add_father label="+ Přidat otce" hint="zatím neznámý" %}
+      {% include "people/partials/family_add.html" with url=family_add_mother label="+ Přidat matku" hint="zatím neznámá" %}
+    </div>
+    <div class="family-line" aria-hidden="true"></div>
+  {% endif %}
+  <div class="family-grid">
+    <div class="family-person is-current" aria-current="true">
+      <p>právě prohlížíte</p>
+      <strong class="family-name">{{ selected_person.first_name }} {{ selected_person.last_name }}{% if selected_facts.roman_suffix %} {{ selected_facts.roman_suffix }}{% endif %}</strong>
+      {% if selected_years %}<p>{{ selected_years }}</p>{% endif %}
+    </div>
+    {% for item in family.partners %}{% include "people/partials/family_person.html" %}{% endfor %}
+    {% include "people/partials/family_add.html" with url=family_add_spouse label="+ Přidat manžela nebo manželku" hint="" %}
+  </div>
+  {% if family.children or family_add_child %}
+    <div class="family-line" aria-hidden="true"></div>
+    <h4 class="family-heading">Děti</h4>
+    <div class="family-grid">
+      {% for item in family.children %}{% include "people/partials/family_person.html" %}{% endfor %}
+      {% include "people/partials/family_add.html" with url=family_add_child label="+ Přidat dítě" hint="" %}
+    </div>
+  {% endif %}
+  {% if family.others or family_add_sibling %}
+    <div class="family-others">
+      <h4 class="family-heading">Sourozenci a další vazby</h4>
+      {% for item in family.others %}{% include "people/partials/family_person.html" %}{% endfor %}
+      {% include "people/partials/family_add.html" with url=family_add_sibling label="+ Přidat sourozence" hint="" %}
+    </div>
+  {% endif %}
+  {% if family_is_empty %}<p class="empty-state">Pro tuto osobu nejsou dostupné žádné vztahy.</p>{% endif %}
+</section>

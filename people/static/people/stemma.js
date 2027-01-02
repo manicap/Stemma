@@ -171,20 +171,26 @@
     if (query.get("sort") === "youngest") query.delete("sort");
     return query.toString();
   };
+  // Návratový cíl (next) a filtr životní osy nepatří k hledání osob.
+  const mergePersonBrowserQuery = (url, query) => {
+    const merged = new URLSearchParams(query);
+    ["next", "zivot", "vse"].forEach((name) => {
+      const value = url.searchParams.get(name);
+      if (value) merged.set(name, value);
+    });
+    return merged.toString();
+  };
   const replacePersonBrowserQuery = (element, attribute, query) => {
     const rawUrl = element.getAttribute(attribute);
     if (!rawUrl) return;
     const url = new URL(rawUrl, window.location.origin);
-    // Návratový cíl akce (next) nepatří k hledání a musí zůstat zachovaný.
-    const next = url.searchParams.get("next");
-    url.search = query;
-    if (next) url.searchParams.set("next", next);
+    url.search = mergePersonBrowserQuery(url, query);
     element.setAttribute(attribute, `${url.pathname}${url.search}`);
   };
   const syncPersonBrowserContext = () => {
     const query = currentPersonBrowserQuery();
     const currentUrl = new URL(window.location.href);
-    currentUrl.search = query;
+    currentUrl.search = mergePersonBrowserQuery(currentUrl, query);
     window.history.replaceState(
       window.history.state,
       "",
@@ -278,6 +284,10 @@
     if (target.id === "person-detail") {
       const region = target.closest(".detail-region");
       if (region) region.scrollTop = 0;
+      // Adresa bývalé záložky otevře kartu u příslušné části.
+      const section = target.querySelector(".card-section h3[autofocus]");
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: "nearest" });
       selectCurrentPerson();
       setListOpen(false);
       syncRelationshipPersonIdentification(target);

@@ -414,7 +414,7 @@ class LifeEventTypesWebTests(TestCase):
         for code in NEW_CODES + ("birth", "death"):
             self.assertContains(response, url(code, "create", self.person.pk))
         self.assertContains(response, "Přidat vojenskou službu")
-        self.assertContains(response, 'class="add-menu"')
+        self.assertContains(response, "+ Přidat</summary>")
 
         self.make_event("baptism")
         self.make_event("funeral")
@@ -457,7 +457,7 @@ class LifeEventTypesWebTests(TestCase):
         reader = self.client_class()
         reader.force_login(self.user("Čtenář", "card-reader"))
         response = reader.get(card)
-        self.assertNotContains(response, 'class="add-menu"')
+        self.assertNotContains(response, "+ Přidat</summary>")
         self.assertNotContains(response, "/upravit/")
 
     def test_pdf_export_with_range_event(self) -> None:

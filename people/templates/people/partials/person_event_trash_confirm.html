@@ -1,6 +1,6 @@
 <article class="person-detail person-edit" aria-labelledby="event-lifecycle-heading">
   {% include "people/partials/person_header.html" %}
-  {% include "people/partials/person_tabs.html" %}
+  {% include "people/partials/back_to_card.html" %}
   <form class="person-form person-overview" method="post" action="{% url 'people:event-trash' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-post="{% url 'people:event-trash' selected_person.pk selected_event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
     {% csrf_token %}
     {% if archive_return_url %}<input type="hidden" name="next" value="{{ archive_return_url }}">{% endif %}

@@ -1,0 +1,8 @@
+{% load czech %}<section class="card-section" aria-labelledby="card-health-heading">
+  <div class="card-section-heading">
+    <h3 id="card-health-heading">Zdraví</h3>
+    <span class="muted-copy">omezený přístup</span>
+  </div>
+  <p>{% if card_health_count %}{{ card_health_count }} {{ card_health_count|czech_plural:"záznam,záznamy,záznamů" }}{% else %}Žádné záznamy, které můžete zobrazit.{% endif %}</p>
+  {% url 'people:health' selected_person.pk as health_url %}<a class="card-link" data-person-browser-link href="{{ health_url }}{{ person_browser_query_suffix }}" hx-get="{{ health_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zobrazit zdravotní záznamy</a>
+</section>

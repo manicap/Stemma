@@ -560,9 +560,9 @@ class SeedDemoDataCommandTests(TestCase):
 
         response = self.client.get(f"/osoby/{older.pk}/")
 
-        self.assertContains(response, "Josef Dvořák I.", count=2)
-        self.assertContains(response, "Narození:</strong> 1. 1. 1900")
-        self.assertContains(response, "Úmrtí:</strong> 1. 1. 1980")
+        self.assertContains(response, "Josef Dvořák I.", count=3)
+        self.assertContains(response, "Narození:</span> 1. 1. 1900")
+        self.assertContains(response, "Úmrtí:</span> 1. 1. 1980")
         self.assertContains(response, "80 let")
 
     def test_seeded_health_data_is_visible_in_real_read_only_flow(self) -> None:

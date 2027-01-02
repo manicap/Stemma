@@ -1,6 +1,6 @@
 <article class="person-detail person-edit" aria-labelledby="health-restore-confirm-heading">
   {% include "people/partials/person_header.html" %}
-  {% include "people/partials/person_tabs.html" %}
+  {% include "people/partials/back_to_card.html" %}
   <form class="person-form person-overview" method="post" action="{% url 'people:health-record-restore' selected_person.pk selected_health_record.pk %}" hx-post="{% url 'people:health-record-restore' selected_person.pk selected_health_record.pk %}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
     {% csrf_token %}
     <p class="eyebrow">Zdraví</p>

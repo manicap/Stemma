@@ -1,6 +1,6 @@
 <article class="person-detail person-edit" aria-labelledby="participant-form-heading">
   {% include "people/partials/person_header.html" %}
-  {% include "people/partials/person_tabs.html" %}
+  {% include "people/partials/back_to_card.html" %}
   {% url 'people:event-detail' selected_person.pk selected_event.pk as event_url %}
   <form
     class="person-form person-overview"

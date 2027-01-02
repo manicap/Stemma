@@ -144,7 +144,7 @@ class TrashWebTests(TestCase):
         html = self.client.get(
             reverse("people:relationships", args=(person.pk,))
         ).content.decode()
-        return html.split('id="relationships-heading"', 1)[1]
+        return html.split('id="family-heading"', 1)[1]
 
     def archive_list(self, person=None) -> str:
         return self.client.get(
@@ -859,7 +859,7 @@ class TrashWebTests(TestCase):
     def test_untitled_event_shows_type_once_everywhere(self) -> None:
         event = self.make_event("birth", title="")
         card = self.events_card()
-        self.assertNotIn(self.TYPE_LABEL, card)
+        self.assertNotIn("<p>Narození</p>", card)
         self.assertIn(">Narození</a>", card)
         archive_event(event=event, archived_by=self.editor)
         self.assertNotIn(self.TYPE_LABEL, self.archive_list())
@@ -877,7 +877,7 @@ class TrashWebTests(TestCase):
     def test_titled_event_shows_type_and_title(self) -> None:
         event = self.make_event("birth", title="Domácí porod")
         card = self.events_card()
-        self.assertIn(self.TYPE_LABEL, card)
+        self.assertIn("<p>Narození</p>", card)
         self.assertIn(">Domácí porod</a>", card)
         confirm = self.client.get(
             reverse("people:event-trash", args=(self.anna.pk, event.pk))

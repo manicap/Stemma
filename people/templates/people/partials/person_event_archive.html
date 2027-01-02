@@ -1,8 +1,7 @@
 <article class="person-detail">
   {% include "people/partials/person_header.html" %}
-  {% include "people/partials/person_tabs.html" %}
   <section class="person-overview" aria-labelledby="event-archive-heading">
-    <a class="back-link" data-person-browser-link href="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">← Zpět na události</a>
+    <a class="back-link" data-person-browser-link href="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">← Zpět na kartu osoby</a>
     <div class="section-heading">
       <div>
         <p class="eyebrow">Události</p>

@@ -97,6 +97,10 @@ class ApplicationShellWebTests(TestCase):
     def test_styles_are_local_square_and_have_czech_fonts(self) -> None:
         css = Path(finders.find("people/stemma.css")).read_text("utf-8")
         self.assertNotRegex(css, r"https?:|@import")
+        # Kulatá smí být jen značka události na časové ose (bod 267).
+        marker = ".life-marker.is-event { border-radius: 50%; }"
+        self.assertEqual(css.count(marker), 1)
+        css = css.replace(marker, "")
         self.assertEqual(
             set(re.findall(r"border-radius:\s*([^;}]+)", css)),
             {"0", "999px"},

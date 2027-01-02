@@ -1,0 +1,18 @@
+<section class="card-section" aria-labelledby="attachments-heading">
+  <div class="card-section-heading">
+    <h3 id="attachments-heading">Fotografie a dokumenty</h3>
+    {% if card_can_upload %}{% url 'people:material-attachment-create' selected_person.pk as upload_url %}<a class="secondary-button is-square" aria-label="Přidat přílohu" data-person-browser-link href="{{ upload_url }}{{ person_browser_query_suffix }}" hx-get="{{ upload_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">+</a>{% endif %}
+  </div>
+  {% if card_photos %}
+    <div class="card-photos">
+      {% for link in card_photos %}{% with name=link.attachment.display_name|default:link.attachment.original_filename %}{% url 'materials:open-attachment' 'person' selected_person.pk link.pk as open_url %}<a href="{{ open_url }}" target="_blank" rel="noopener"><img src="{{ open_url }}" alt="{{ name }}" loading="lazy" decoding="async"></a>{% endwith %}{% endfor %}
+    </div>
+  {% endif %}
+  {% if card_files %}
+    <ul class="card-files">
+      {% for link in card_files %}<li><a href="{% url 'materials:open-attachment' 'person' selected_person.pk link.pk %}" target="_blank" rel="noopener">{{ link.attachment.display_name|default:link.attachment.original_filename }}</a></li>{% endfor %}
+    </ul>
+  {% endif %}
+  {% if not card_attachment_count %}<p class="empty-state">Žádné přílohy, které můžete zobrazit.</p>{% endif %}
+  {% url 'people:materials' selected_person.pk as materials_url %}<a class="card-link" data-person-browser-link href="{{ materials_url }}{{ person_browser_query_suffix }}" hx-get="{{ materials_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{% if card_attachment_count %}Všechny přílohy ({{ card_attachment_count }}){% else %}Přílohy{% endif %}</a>
+</section>

@@ -146,14 +146,13 @@ class PersonRelationshipWebTests(TestCase):
         self.assertContains(full_response, "Seznam osob")
         self.assertTemplateUsed(
             htmx_response,
-            "people/partials/person_relationships.html",
+            "people/partials/person_card.html",
         )
         self.assertNotContains(htmx_response, "Seznam osob")
+        # Adresa bývalé záložky otevře kartu u příslušné části.
         self.assertContains(
-            htmx_response,
-            'class="person-tab is-active"',
+            htmx_response, 'id="family-heading" tabindex="-1" autofocus'
         )
-        self.assertContains(htmx_response, 'aria-current="page"')
 
     def test_relationship_access_levels_use_central_policy(self) -> None:
         restricted_partner = self.create_person(

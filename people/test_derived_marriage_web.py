@@ -28,7 +28,7 @@ class DerivedMarriageWebTests(FamilyTestCase):
             (self.jan, self.anna, "manželka"),
         ):
             card = self.card("relationships", person)
-            self.assertIn(f"<small>{label}</small>", card)
+            self.assertIn(f'<p class="family-label">{label}</p>', card)
             self.assertIn("Sňatek 1950", card)
             self.assertIn(self.url("event-detail", person, event), card)
             self.assertNotIn("Upravit vztah", card)
@@ -42,7 +42,7 @@ class DerivedMarriageWebTests(FamilyTestCase):
     def test_unknown_date_and_gender(self) -> None:
         self.marriage(second=self.person("Alex"))
         self.assertIn(
-            "<small>manžel nebo manželka</small>",
+            '<p class="family-label">manžel nebo manželka</p>',
             self.card("relationships", self.anna),
         )
         self.assertEqual(
@@ -56,7 +56,7 @@ class DerivedMarriageWebTests(FamilyTestCase):
             year=1951, date_qualifier=DateQualifier.APPROXIMATE
         )
         card = self.card("relationships", self.anna)
-        self.assertEqual(card.count("<small>manžel</small>"), 1)
+        self.assertEqual(card.count('<p class="family-label">manžel</p>'), 1)
         for event in (first, second):
             self.assertIn(self.url("event-detail", self.anna, event), card)
         self.assertIn("Sňatek asi 1951", card)
@@ -121,6 +121,8 @@ class DerivedMarriageWebTests(FamilyTestCase):
             self.assertEqual(self.labels(self.anna, actor), {})
             self.assertEqual(self.pdf(self.anna, actor).relationships, ())
             card = self.card("relationships", self.anna, client)
+            # Prázdné políčko není údaj, vypadá stejně u každého bez partnera.
+            card = card.replace("+ Přidat manžela nebo manželku", "")
             self.assertNotIn("manžel", card)
             self.assertNotIn("Skrytec", card)
 
@@ -170,7 +172,7 @@ class DerivedMarriageWebTests(FamilyTestCase):
 
     def test_spouse_type_is_not_offered_for_writing(self) -> None:
         card = self.card("relationships", self.anna)
-        self.assertNotIn("Přidat manžel", card)
+        self.assertNotIn("vztahy/manzel", card)
         self.assertEqual(
             self.client.get(
                 f"/osoby/{self.anna.pk}/vztahy/manzel/pridat/"

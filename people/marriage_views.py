@@ -90,7 +90,7 @@ def person_shared_event_create(
                 presentations=presentations,
                 presentation=presentation,
                 template_name="people/partials/person_divorce_unavailable.html",
-                context={"active_person_tab": "events"},
+                context={},
             )
         candidates = {
             facts.spouse.pk: candidates[facts.spouse.pk] for facts in married

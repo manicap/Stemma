@@ -209,7 +209,7 @@ class PersonWebFlowTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "people/partials/person_detail.html")
+        self.assertTemplateUsed(response, "people/partials/person_card.html")
         self.assertNotContains(response, "Seznam osob")
 
     @override_settings(DEBUG=False)
