@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.30
+**Verze:** 1.31
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 2. 1. 2027
 
@@ -742,6 +742,10 @@ platné a otevřou kartu u příslušné části.
 269. Časová osa Život (leden 2027). Schváleno: spojuje události, bydliště a
 hrobová místa. Je to jen zobrazení, nic se neukládá podruhé. Neznámé datum je až
 za známými, hrob poslední.
+
+270. Boční panel pro zápis (leden 2027). Schváleno: přidání, úpravy a potvrzení
+na kartě osoby se otevírají v panelu nad kartou. Přímé otevření adresy a
+prohlížeč bez JavaScriptu dostanou celou stránku s kartou a otevřeným panelem.
 
 ## 2. Otevřené otázky
 

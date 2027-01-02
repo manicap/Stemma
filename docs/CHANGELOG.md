@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.58 – 2. 1. 2027
+
+- `10` 0.51 (kapitoly 17, 18 a 25 nově, 9 a 24 doplněny), `06` 1.31
+  (bod 270), `07` 0.94, `00_README` 1.03: boční panel pro zápis
+  a výběr Co přidat (`/osoby/<id>/pridat/`); `?v=20270102-panel`,
+- oprava: tlačítko Zpět po uložení neotevře už odeslaný formulář,
+- bez migrace a bez nového oprávnění.
+
 ## Verze 1.57 – 2. 1. 2027
 
 - `10` 0.50 (kapitoly 8.1, 9 a 10 nově, 11 až 16 opraveny), `02` 0.98

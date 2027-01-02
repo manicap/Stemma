@@ -356,7 +356,7 @@ class MarriageEventsWebTests(FamilyTestCase):
         )
         for client in denied:
             self.assertIn("Sňatek · Jan Novák", self.card("events", self.anna, client))
-            self.assertNotIn("Přidat sňatek", self.card("events", self.anna, client))
+            self.assertNotIn("Přidat sňatek", self.card("add", self.anna, client))
             for url in (
                 self.url("marriage-create", self.anna),
                 self.url("divorce-create", self.anna),
@@ -375,7 +375,7 @@ class MarriageEventsWebTests(FamilyTestCase):
                     actor=actor,
                 )
         self.assertEqual(Event.objects.count(), 1)
-        self.assertIn("Přidat sňatek", self.card("events", self.anna))
+        self.assertIn("Přidat sňatek", self.card("add", self.anna))
         manager = self.user("Správce", "manager")
         expected = 200 if manager.has_perm("events.add_event") else 403
         self.assertEqual(

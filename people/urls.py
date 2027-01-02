@@ -7,6 +7,7 @@ from . import (
     grave_site_views,
     marriage_views,
     name_views,
+    person_panel,
     place_record_views,
     residence_views,
     views,
@@ -95,6 +96,11 @@ urlpatterns = [
         "<int:person_id>/archiv/",
         views.person_archive,
         name="archive",
+    ),
+    path(
+        "<int:person_id>/pridat/",
+        person_panel.person_add,
+        name="add",
     ),
     path(
         "<int:person_id>/vztahy/",

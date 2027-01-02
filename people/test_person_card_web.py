@@ -119,17 +119,13 @@ class PersonCardTests(FamilyTestCase):
         )
         html = self.html().split("</header>")[0]
         self.assertIn("Narození:</span> 1900", html)
-        self.assertIn("+ Přidat</summary>", html)
+        self.assertIn(f'href="{self.url("add", self.anna)}"', html)
         self.assertIn(self.url("edit", self.anna), html)
         self.assertIn(self.url("pdf-export", self.anna), html)
         self.assertIn(self.url("archive", self.anna), html)
-        # Druhé narození ani úmrtí navíc se nenabízí.
-        self.assertNotIn(
-            self.url("birth-create", self.anna), html
-        )
 
         html = self.html(self.client_for(self.reader)).split("</header>")[0]
-        self.assertNotIn("+ Přidat</summary>", html)
+        self.assertNotIn(self.url("add", self.anna), html)
         self.assertNotIn(self.url("edit", self.anna), html)
         self.assertNotIn(self.url("archive", self.anna), html)
         self.assertIn(self.url("pdf-export", self.anna), html)

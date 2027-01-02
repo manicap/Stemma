@@ -11,14 +11,7 @@
     </p>
   </div>
   <div class="person-header-actions">
-    {% if person_add_groups %}<details class="more-menu add-menu">
-      <summary class="primary-button">+ Přidat</summary>
-      <div class="more-menu-list">
-        {% for group in person_add_groups %}<p class="menu-heading">{{ group.label }}</p>
-        {% for action in group.actions %}<a data-person-browser-link href="{{ action.url }}" hx-get="{{ action.url }}" hx-target="#person-detail" hx-push-url="true">{{ action.label }}</a>
-        {% endfor %}{% endfor %}
-      </div>
-    </details>{% endif %}
+    {% if person_can_add %}{% url 'people:add' selected_person.pk as add_url %}<a class="primary-button" data-person-browser-link href="{{ add_url }}{{ person_browser_query_suffix }}" hx-get="{{ add_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">+ Přidat</a>{% endif %}
     {% if perms.people.change_person %}{% url 'people:edit' selected_person.pk as edit_url %}<a class="secondary-button person-edit-action" aria-label="Upravit osobu" data-person-browser-link href="{{ edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>{% endif %}
     <details class="more-menu is-bordered">
       <summary aria-label="Další akce osoby">⋯</summary>

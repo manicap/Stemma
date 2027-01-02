@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.50
+**Verze:** 0.51
 **Stav:** schválený pracovní základ  
 **Datum revize:** 2. 1. 2027
 
@@ -422,7 +422,8 @@ Při menší šířce se skládají pod sebe, na telefonu jsou v jednom sloupci.
 | `/osoby/<id>/` | kartu od začátku |
 | `vztahy/` | kartu u části Rodina |
 | `udalosti/`, `bydliste/`, `hrobova-mista/` | kartu u části Život |
-| `zdravi/`, `materialy/`, detail události, archivy, formuláře | vlastní stránku se záhlavím a odkazem zpět na kartu |
+| `zdravi/`, `materialy/`, detail události, archivy | vlastní stránku se záhlavím a odkazem zpět na kartu |
+| formuláře a potvrzení | kartu s otevřeným bočním panelem (kapitola 17) |
 
 Všechny počty, filtry a prázdná políčka vycházejí jen z viditelných záznamů.
 Skrytý záznam vypadá stejně jako neexistující. Počet dotazů do databáze
@@ -595,8 +596,8 @@ světlý i tmavý motiv. Prázdný stav nerozlišuje chybějící a skryté udá
 Archivované a soft-deleted události ani skryté, archivované či soft-deleted
 Place se v běžném přehledu nevydávají.
 
-Aktivní uživatel s `events.add_event` vidí podle aktuálního stavu jedinou
-nabídku **+ Přidat** v záhlaví s akcemi Přidat narození, úmrtí,
+Aktivní uživatel s `events.add_event` má podle aktuálního stavu ve výběru
+**+ Přidat** akce Přidat narození, úmrtí,
 křest, pohřeb, vzdělání, absolvování, vojenskou službu, zaměstnání, sňatek, rozvod a jinou
 událost. Typy
 „jednou na osobu“ (narození, úmrtí, křest, pohřeb) se v nabídce skryjí, jakmile
@@ -647,7 +648,7 @@ Každý záznam obsahuje:
 
 Název Place je pouze textový kontext bez odkazu na neexistující Place detail.
 Smazané ani skryté záznamy se nezobrazují a empty state jejich existenci
-nerozlišuje. Oprávněný uživatel má v záhlaví „Přidat bydliště“,
+nerozlišuje. Oprávněný uživatel má ve výběru **+ Přidat** „Přidat bydliště“,
 u záznamu „Upravit“, „Archivovat“ a pro autora „Smazat“; potvrzení archivace nabízí nepovinný důvod.
 Formulář má výběr místa a pod ním název a typ nového místa. Upozornění na
 shodný název se ukáže až po odeslání. Karta podporuje full-page i HTMX režim ve
@@ -661,7 +662,7 @@ hrobovým a pamětním místům. Řádek uvádí stav místa, roli osoby, textov
 souřadnice, nápis ani další metadata se v tomto řezu nezobrazují.
 
 Archivované vazby jsou v Archivu osoby, zaniklá místa na kartě zůstávají.
-Oprávněný uživatel má v záhlaví „Přidat nový hrob“ a „Připojit k existujícímu
+Oprávněný uživatel má ve výběru **+ Přidat** „Přidat nový hrob“ a „Připojit k existujícímu
 hrobu“ (seznam s hledáním), u záznamu „Upravit vazbu“, „Upravit
 hrob“, „Archivovat“ a pro autora „Smazat“. Úprava hrobu upozorní, že platí pro všechny osoby
 u hrobu. Soft-deleted nebo obsahově skryté vazby a místa se nezobrazují a
@@ -740,77 +741,65 @@ kategorie přílohy a jedna aktivní role vazby. Pokud některý z těchto katal
 nemá aktivní hodnotu, karta akci nezobrazí a místo nefunkčního formuláře
 vysvětlí, že je nejprve nutné doplnit katalogy ve správě systému.
 
-## 17. Přidání a editace osoby
+## 17. Boční panel pro zápis
 
-Implementovaný řez zobrazuje nad seznamem tlačítko **+ Přidat osobu** pouze
-aktuálnímu aktivnímu uživateli s `people.add_person`. Skupina Editor toto
-oprávnění získává automaticky, stejně jako Správce; Čtenář je nemá.
+Přidání, úpravy i potvrzení archivace a smazání na kartě osoby se otevírají
+v panelu vpravo (bod 270 v `06`). Panel je široký 520 px a na telefonu zabírá
+celou obrazovku. Karta pod ním zůstává načtená, ale je `inert`. Seznam osob je
+dál použitelný.
 
-Po kliknutí se formulář zobrazí v pravém panelu místo detailu osoby.
+- Nahoře je jméno osoby, které se zápis týká, a křížek. Pole krátkých údajů
+  jsou ve dvou sloupcích, na telefonu v jednom.
+- Poznámky, přístup a ověření jsou sbalené v **Další údaje**. Chyba nebo
+  vyplněný text tuto část rozbalí. Povinný text, například význam jiné vazby,
+  se nesbaluje.
+- Panel drží fokus. Zavírá se křížkem, **Zrušit**, klávesou Escape a tlačítkem
+  Zpět. Fokus se vrátí na prvek, který panel otevřel.
+- Po uložení se panel zavře a karta i seznam osob se obnoví bez načtení celé
+  stránky. Fokus je na nadpisu dotčené části. Chyba nechá panel otevřený
+  s vyplněnými hodnotami a fokus je na souhrnu chyb.
+- Otevřený panel je v historii prohlížeče jedna položka. Po uložení proto
+  tlačítko Zpět neotevře už odeslaný formulář.
+- Přímé otevření adresy a prohlížeč bez JavaScriptu ukážou celou stránku
+  s kartou a otevřeným panelem.
 
-Formulář vizuálně vychází ze stejného rozložení jako detail osoby:
+O umístění rozhoduje server: odpověď s panelem má hlavičku
+`HX-Retarget: #person-panel`, odkazy a formuláře samy míří na `#person-detail`.
+Seznam šablon panelu je v `people/person_panel.py`.
 
-- stejné místo pro fotografii nebo bustu,
-- pole jména v místě běžného záhlaví,
-- stejné rozestupy, typografie a komponenty,
-- hlavní akce **Uložit osobu**,
-- vedlejší akce **Zrušit**.
+### 17.1 Výběr Co přidat
 
-Po uložení se nová osoba:
+**+ Přidat** v záhlaví karty vede na `/osoby/<id>/pridat/`. Panel nabídne jen
+akce, na které má uživatel právo a které jsou u osoby možné, ve skupinách
+Rodina, Život a Ostatní. Druhé narození ani úmrtí nenabízí. Kdo nesmí
+přidat nic, tlačítko nevidí.
 
-- přidá do seznamu,
-- automaticky vybere,
-- otevře v detailu,
-- získá případnou automaticky dopočítanou římskou číslici.
+### 17.2 Osoba
 
-Implementovaný formulář obsahuje titul před a za jménem, jméno, příjmení,
-pohlaví, aktivní kategorii, poznámku a dostupnou přístupovou úroveň. Vyžaduje
-alespoň jméno nebo příjmení a chyby zobrazuje u polí. Narození, úmrtí, vztahy,
-přílohy, životopis, ověření a lifecycle do něj nepatří. Úspěšný HTMX tok bez
-reloadu nahradí detail i celý seznam; Zrušit vrátí pravý panel do prázdného
-stavu a seznam zachová.
+**+ Osoba** nad seznamem vidí jen aktuální aktivní uživatel
+s `people.add_person` (Editor a Správce). Povinné je jméno nebo příjmení.
+V Další údaje jsou tituly, kategorie, poznámka a přístup. Po uložení se nová
+osoba objeví v seznamu a otevře se její karta. **Upravit** v záhlaví karty mění
+základní údaje osoby.
 
-Tlačítko **Upravit osobu** v záhlaví upravuje základní údaje osoby a záhlaví.
+## 18. Úpravy a odstranění záznamů
 
-## 18. Editace jednotlivých záznamů
+Méně časté akce záznamu (Upravit, Archivovat, Smazat) jsou v nabídce **⋯**
+u jeho řádku. Nabídka i potvrzení jsou dostupné jen oprávněnému uživateli.
+Archivace a smazání mají vždy potvrzení v panelu a stav mění jen POST.
 
-U jednotlivých položek v kartách mohou být podle schváleného doménového
-kontraktu pro oprávněného uživatele dostupné malé akce, například:
+Lifecycle se řídí doménovým kontraktem záznamu, archivaci a odstranění nelze
+zaměňovat. U `HealthRecord` platí ACP-010 a ACP-011:
 
-- Upravit,
-- Odstranit.
+- archivace má volitelný důvod, přesun do koše důvod povinný,
+- **Archivované záznamy** a **Koš** jsou samostatné stránky, ukazují jen
+  bezpečné základní údaje a akci **Obnovit**, prázdný stav je rozlišuje,
+- obnova má vlastní potvrzení a po úspěchu otevře aktivní detail,
+- odstraněný záznam nelze upravit ani archivovat a trvalé smazání není
+  dostupné.
 
-Před odstraněním se vždy zobrazí potvrzovací dialog.
-
-Lifecycle jednotlivých záznamů se řídí jejich doménovým kontraktem; nelze obecně
-zaměňovat archivaci a měkké odstranění. Pro `HealthRecord` ACP-010 schvaluje
-samostatnou archivaci a obnovení archivovaného záznamu. Aktivní Health detail
-nabízí oprávněnému uživateli akci **Archivovat**, po níž následuje potvrzení s
-volitelným důvodem a stav mění pouze POST. Po úspěchu se full-page i HTMX tok
-vrací do běžného Health seznamu osoby.
-
-Běžný Health seznam nabízí oprávněnému uživateli samostatnou cestu
-**Archivované záznamy**. Tento management seznam ukazuje pouze bezpečné základní
-údaje archivovaných záznamů a akci **Obnovit**. Obnova má vlastní potvrzení,
-stav mění pouze POST a po úspěchu otevře full-page nebo HTMX běžný aktivní
-detail s kanonickou URL. Empty state jasně říká, že archiv neobsahuje dostupné
-záznamy. Běžný seznam a detail archivované záznamy nezobrazují.
-
-ACP-011 deletion management je samostatná cesta **Koš**, nikoli varianta
-archivu. Oprávněný uživatel na aktivním detailu volí **Přesunout do koše** a na
-potvrzení povinně uvede důvod. Stav mění pouze POST a úspěšný full-page i HTMX
-tok vrátí běžný Health seznam. Koš zobrazuje jen bezpečné identifikační údaje,
-důvod odstranění a akci **Obnovit**; nenačítá přílohy ani zdroje. Obnova má
-vlastní potvrzení, pouze POST mění stav a po úspěchu otevře běžný detail s
-kanonickou URL. Empty state jasně odlišuje prázdný Koš od archivu. Odstraněný
-záznam nelze editovat ani archivovat a produktový hard delete není dostupný.
-Celá osoba se nikdy běžně nemaže, ale pouze archivuje.
-
-Archivace osoby:
-
-- je umístěna v méně výrazné doplňkové nabídce,
-- vyžaduje potvrzení,
-- umožňuje pozdější obnovení.
+Osoba se běžně nemaže, pouze archivuje. Archivace je méně výrazná, vyžaduje
+potvrzení a lze ji vrátit.
 
 ## 19. Okamžitá aktualizace rozhraní
 
@@ -914,17 +903,15 @@ Akce:
 - **Pokračovat v úpravě**
 - **Zahodit změny**
 
+Platí pro zavření panelu, výběr jiné osoby, tlačítko Zpět i opuštění stránky.
+Našeptávání osob a míst ani potvrzení data změnou není.
+
 ## 25. Vizuální reference
 
-Schváleným výchozím směrem je klidný modrošedý shell ve světlém a tmavém
-režimu včetně Přehledu, globální navigace, sekce Osoby, seznamu, detailu a
-základních komponent.
-
-Doporučený soubor reference v projektu:
-
-`docs/references/stemma-light-dark-ui-concept.png`
-
-Reference určuje vizuální směr, nikoli přesné pixelové rozměry všech prvků.
+Platí tmavý a světlý motiv, ostré rohy, svislá navigace a karta osoby na jedné
+stránce podle kapitol 4 až 9 a 17. Předloha z ledna 2027 určila směr, závazný
+je tento dokument. Starší obrázek
+`docs/references/stemma-light-dark-ui-concept.png` je jen historický.
 
 ## 26. Otevřené otázky pro další fázi
 

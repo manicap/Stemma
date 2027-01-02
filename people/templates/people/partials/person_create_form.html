@@ -1,11 +1,6 @@
-<article class="person-detail person-edit" aria-labelledby="person-create-heading">
-  <header class="person-header">
-    <div class="portrait" aria-hidden="true">+</div>
-    <div>
-      <p class="eyebrow">Nová osoba</p>
-      <h2 id="person-create-heading">Přidat osobu</h2>
-    </div>
-  </header>
+<article class="side-panel" role="dialog" aria-labelledby="person-create-heading">
+  {% include "people/partials/panel_close.html" %}
+  <h3 id="person-create-heading">Přidat osobu</h3>
   <form
     class="person-form person-overview"
     data-person-browser-form
@@ -32,9 +27,7 @@
       </div>
     {% endif %}
     {% include "common/form_legend.html" with form=person_create_form %}
-    {% for field in person_create_form %}
-      {% include "common/form_field.html" with field=field %}
-    {% endfor %}
+    {% include "common/form_fields.html" with form=person_create_form %}
     <div class="form-actions">
       <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit osobu" data-loading-label="Ukládám…">Uložit osobu</button>
       <a

@@ -249,7 +249,13 @@ class ResidenceForm(PartialDateFormMixin, RecordWithPlaceForm):
         "address_text",
         "date_text",
     )
-    more_fields = ("original_date_text", "date_note")
+    more_fields = (
+        "original_date_text",
+        "date_note",
+        "note",
+        "access_level",
+        "verification_status",
+    )
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -320,6 +326,11 @@ class GraveSiteForm(RecordWithPlaceForm):
         "new_place_type",
         "confirm_duplicate",
     )
+    more_fields = (
+        "note",
+        "access_level",
+        "verification_status",
+    )
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -344,10 +355,13 @@ class NewGraveSiteForm(GraveSiteForm):
     )
 
     field_order = ("role", *GraveSiteForm.field_order)
+    more_fields = ("link_note", *GraveSiteForm.more_fields)
 
 
 class GraveLinkForm(forms.ModelForm):
     """Vazba osoby na hrob; osobu i hrob určuje URL."""
+
+    more_fields = ("note", "access_level", "verification_status")
 
     # Šablona formuláře záznamu vynechává pole uvedená v tomto atributu.
     hidden_field_names = ()

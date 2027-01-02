@@ -20,6 +20,8 @@ from .models import (
 class PersonForm(forms.ModelForm):
     """RC formulář pro základní identifikační údaje osoby."""
 
+    more_fields = ("category", "notes")
+
     class Meta:
         model = Person
         fields = (
@@ -66,6 +68,14 @@ class PersonCreateForm(forms.ModelForm):
     """Validate the approved person-creation fields for one current actor."""
 
     access_level = forms.ChoiceField(label="Přístup")
+    field_order = ("first_name", "last_name", "gender")
+    more_fields = (
+        "title_before_name",
+        "title_after_name",
+        "category",
+        "notes",
+        "access_level",
+    )
 
     class Meta:
         model = Person
@@ -171,7 +181,13 @@ class PersonRelationshipForm(PartialDateFormMixin, forms.ModelForm):
         "counterpart",
         "date_text",
     )
-    more_fields = ("original_date_text", "date_note")
+    more_fields = (
+        "original_date_text",
+        "date_note",
+        "note",
+        "access_level",
+        "verification_status",
+    )
 
     class Meta:
         model = Relationship
@@ -267,7 +283,13 @@ class PersonNameForm(PartialDateFormMixin, forms.ModelForm):
     """HTTP validace alternativního jména; normalizace se nepřijímá."""
 
     field_order = ("name_type", "value", "date_text")
-    more_fields = ("original_date_text", "date_note")
+    more_fields = (
+        "original_date_text",
+        "date_note",
+        "note",
+        "access_level",
+        "verification_status",
+    )
 
     class Meta:
         model = PersonName

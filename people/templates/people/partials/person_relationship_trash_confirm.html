@@ -1,6 +1,5 @@
-<article class="person-detail person-edit" aria-labelledby="relationship-lifecycle-heading">
-  {% include "people/partials/person_header.html" %}
-  {% include "people/partials/back_to_card.html" %}
+<article class="side-panel" role="dialog" aria-labelledby="relationship-lifecycle-heading">
+  {% include "people/partials/panel_close.html" %}
   <form class="person-form person-overview" method="post" action="{% url 'people:relationship-trash' selected_person.pk selected_relationship.pk %}{{ person_browser_query_suffix }}" hx-post="{% url 'people:relationship-trash' selected_person.pk selected_relationship.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
     {% csrf_token %}
     {% if archive_return_url %}<input type="hidden" name="next" value="{{ archive_return_url }}">{% endif %}
@@ -22,7 +21,7 @@
     </div>
     <div class="form-actions">
       <button class="primary-button" type="submit">Přesunout do koše</button>
-      {% if archive_return_url %}<a class="secondary-button" data-person-browser-link href="{{ archive_return_url }}{{ person_browser_query_suffix }}" hx-get="{{ archive_return_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>{% else %}<a class="secondary-button" data-person-browser-link href="{% if selected_relationship.archived_at %}{% url 'people:relationship-archive-list' selected_person.pk %}{% else %}{% url 'people:relationships' selected_person.pk %}{% endif %}{{ person_browser_query_suffix }}" hx-get="{% if selected_relationship.archived_at %}{% url 'people:relationship-archive-list' selected_person.pk %}{% else %}{% url 'people:relationships' selected_person.pk %}{% endif %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>{% endif %}
+      {% if archive_return_url %}<a class="secondary-button" data-cancel-edit data-person-browser-link href="{{ archive_return_url }}{{ person_browser_query_suffix }}" hx-get="{{ archive_return_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>{% else %}<a class="secondary-button" data-cancel-edit data-person-browser-link href="{% if selected_relationship.archived_at %}{% url 'people:relationship-archive-list' selected_person.pk %}{% else %}{% url 'people:relationships' selected_person.pk %}{% endif %}{{ person_browser_query_suffix }}" hx-get="{% if selected_relationship.archived_at %}{% url 'people:relationship-archive-list' selected_person.pk %}{% else %}{% url 'people:relationships' selected_person.pk %}{% endif %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>{% endif %}
     </div>
   </form>
 </article>

@@ -1,6 +1,5 @@
-<article class="person-detail person-edit" aria-labelledby="relationship-lifecycle-heading">
-  {% include "people/partials/person_header.html" %}
-  {% include "people/partials/back_to_card.html" %}
+<article class="side-panel" role="dialog" aria-labelledby="relationship-lifecycle-heading">
+  {% include "people/partials/panel_close.html" %}
   <form class="person-form person-overview" method="post" action="{% url 'people:relationship-archive' selected_person.pk selected_relationship.pk %}{{ person_browser_query_suffix }}" hx-post="{% url 'people:relationship-archive' selected_person.pk selected_relationship.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
     {% csrf_token %}
     <p class="eyebrow">Vztahy</p>
@@ -21,7 +20,7 @@
     </div>
     <div class="form-actions">
       <button class="primary-button" type="submit">Archivovat</button>
-      <a class="secondary-button" data-person-browser-link href="{% url 'people:relationships' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:relationships' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+      <a class="secondary-button" data-cancel-edit data-person-browser-link href="{% url 'people:relationships' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:relationships' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
     </div>
   </form>
 </article>

@@ -1,7 +1,6 @@
-<article class="person-detail">
-  {% include "people/partials/person_header.html" %}
-  <section class="person-overview" aria-labelledby="grave-picker-heading">
-    {% include "people/partials/detail_link.html" with url=record_card_url label="← Zpět na kartu" css="back-link" %}
+<article class="side-panel" role="dialog" aria-labelledby="grave-picker-heading">
+  {% include "people/partials/panel_close.html" %}
+  <section class="person-overview">
     <p class="eyebrow">Hrobová místa</p>
     <h3 id="grave-picker-heading">Připojit k existujícímu hrobu</h3>
     <form class="person-form place-search" role="search" method="get" action="{{ grave_picker_url }}" hx-get="{{ grave_picker_url }}" hx-target="#grave-results" hx-select="#grave-results" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#detail-loading" hx-trigger="input changed delay:250ms from:#grave-search, submit">

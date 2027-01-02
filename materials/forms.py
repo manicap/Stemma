@@ -13,6 +13,8 @@ from .models import AttachmentCategory, AttachmentRole
 class PersonAttachmentUploadForm(forms.Form):
     """Validate user-editable metadata for one person attachment upload."""
 
+    more_fields = ("description", "access_level")
+
     file = forms.FileField(
         label="Soubor",
         help_text=(

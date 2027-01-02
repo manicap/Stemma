@@ -67,7 +67,13 @@ class HealthRecordForm(PartialDateFormMixin, forms.ModelForm):
         }
 
     field_order = ("record_type", "title", "date_text")
-    more_fields = ("original_date_text", "date_note")
+    more_fields = (
+        "original_date_text",
+        "date_note",
+        "note",
+        "access_level",
+        "verification_status",
+    )
 
     def __init__(self, *args, actor, **kwargs) -> None:
         super().__init__(*args, **kwargs)

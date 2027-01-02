@@ -80,17 +80,14 @@
   <button class="drawer-scrim" type="button" data-person-list-close aria-label="Zavřít seznam osob"></button>
   <div class="detail-region">
     <span id="detail-loading" class="detail-loading htmx-indicator" role="status">Načítám detail…</span>
-    <section id="person-detail" class="detail-panel" aria-live="polite">
-      {% if person_create_form %}
-        {% include "people/partials/person_create_form.html" %}
-      {% elif person_form %}
-        {% include "people/partials/person_form.html" %}
-      {% elif selected_person %}
+    <section id="person-detail" class="detail-panel" aria-live="polite"{% if person_panel_template %} inert{% endif %}>
+      {% if person_content_template %}
         {% include person_content_template %}
       {% else %}
         {% include "people/partials/person_empty.html" %}
       {% endif %}
     </section>
   </div>
+  <div id="person-panel" class="panel-host">{% if person_panel_template %}{% include person_panel_template %}{% endif %}</div>
 </main>
 {% endblock %}

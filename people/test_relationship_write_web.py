@@ -105,7 +105,7 @@ class PersonRelationshipWriteWebTests(TestCase):
         self.client.force_login(actor)
 
         page = self.client.get(
-            reverse("people:relationships", args=(self.person.pk,)),
+            reverse("people:add", args=(self.person.pk,)),
             HTTP_HX_REQUEST="true",
         )
         self.assertContains(page, "Přidat rodiče")
@@ -579,7 +579,7 @@ class PersonRelationshipWriteWebTests(TestCase):
         self.client.force_login(actor)
 
         page = self.client.get(
-            reverse("people:relationships", args=(self.person.pk,)),
+            reverse("people:add", args=(self.person.pk,)),
             HTTP_HX_REQUEST="true",
         )
         self.assertContains(page, "Přidat rodiče")

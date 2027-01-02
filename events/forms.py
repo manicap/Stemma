@@ -41,7 +41,13 @@ class PersonLifeEventForm(PartialDateFormMixin, forms.ModelForm):
         }
 
     field_order = ("date_text",)
-    more_fields = ("original_date_text", "date_note")
+    more_fields = (
+        "original_date_text",
+        "date_note",
+        "description",
+        "access_level",
+        "verification_status",
+    )
     # Pole, která šablona zatím nevykreslí (viz SharedLifeEventForm).
     hidden_field_names: tuple[str, ...] = ()
 
@@ -146,6 +152,8 @@ class SharedLifeEventForm(PersonLifeEventForm):
 
 class EventParticipantForm(forms.Form):
     """Vedlejší účastník události; bez ``counterpart_labels`` osobu nemění."""
+
+    more_fields = ("note",)
 
     counterpart = forms.ModelChoiceField(
         queryset=Person.objects.none(),

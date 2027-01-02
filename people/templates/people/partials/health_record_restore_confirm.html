@@ -1,6 +1,5 @@
-<article class="person-detail person-edit" aria-labelledby="health-restore-confirm-heading">
-  {% include "people/partials/person_header.html" %}
-  {% include "people/partials/back_to_card.html" %}
+<article class="side-panel" role="dialog" aria-labelledby="health-restore-confirm-heading">
+  {% include "people/partials/panel_close.html" %}
   <form class="person-form person-overview" method="post" action="{% url 'people:health-record-restore' selected_person.pk selected_health_record.pk %}" hx-post="{% url 'people:health-record-restore' selected_person.pk selected_health_record.pk %}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
     {% csrf_token %}
     <p class="eyebrow">Zdraví</p>
@@ -14,7 +13,7 @@
     {% endif %}
     <div class="form-actions">
       <button class="primary-button" type="submit">Obnovit</button>
-      <a class="secondary-button" href="{% url 'people:health-archive' selected_person.pk %}" hx-get="{% url 'people:health-archive' selected_person.pk %}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+      <a class="secondary-button" data-cancel-edit href="{% url 'people:health-archive' selected_person.pk %}" hx-get="{% url 'people:health-archive' selected_person.pk %}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
     </div>
   </form>
 </article>

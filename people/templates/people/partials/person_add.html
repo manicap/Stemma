@@ -1,0 +1,14 @@
+<article class="side-panel" role="dialog" aria-labelledby="person-add-heading">
+  {% include "people/partials/panel_close.html" %}
+  <h3 id="person-add-heading">Co přidat</h3>
+  {% for group in person_add_groups %}
+    <section aria-label="{{ group.label }}">
+      <h4 class="family-heading">{{ group.label }}</h4>
+      <ul class="panel-choices">
+        {% for action in group.actions %}<li><a data-person-browser-link href="{{ action.url }}" hx-get="{{ action.url }}" hx-target="#person-detail" hx-push-url="true">{{ action.label }}</a></li>{% endfor %}
+      </ul>
+    </section>
+  {% empty %}
+    <p class="empty-state">K této osobě teď nemůžete nic přidat.</p>
+  {% endfor %}
+</article>

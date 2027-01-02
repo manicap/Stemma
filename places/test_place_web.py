@@ -492,7 +492,10 @@ class ArchivedPlaceOnEventTests(PlaceTestCase):
         self.assertEqual(self.event.place, self.old)
         self.assertEqual(self.event.description, "Doplněno")
         create_url = reverse("people:death-create", args=(self.person.pk,))
-        self.assertNotContains(self.client.get(create_url), "Zaniklá Lhota")
+        # Jen panel: karta pod ním místo u uložené události ukazuje dál.
+        panel = self.client.get(create_url, headers={"HX-Request": "true"})
+        self.assertContains(panel, 'name="place"')
+        self.assertNotContains(panel, "Zaniklá Lhota")
         rejected = self.client.post(create_url, self.event_data())
         self.assertIn("place", rejected.context["life_event_form"].errors)
 

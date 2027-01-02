@@ -20,7 +20,15 @@ from events.selectors import get_visible_person_events
 from health.use_cases import list_health_records
 from materials.selectors import get_visible_person_attachment_links
 from places.grave_selectors import describe_grave_site
-from places.place_selectors import get_visible_access_levels
+from places.grave_use_cases import (
+    GRAVE_LINK_ADD_PERMISSION,
+    GRAVE_SITE_ADD_PERMISSION,
+)
+from places.place_selectors import (
+    actor_has_permission,
+    get_visible_access_levels,
+)
+from places.residence_use_cases import RESIDENCE_ADD_PERMISSION
 from places.selectors import (
     get_visible_person_grave_site_links,
     get_visible_person_residences,
@@ -29,7 +37,13 @@ from places.selectors import (
 from .identity import life_years_text
 from .place_record_cards import grave_link_card_context, residence_card_context
 
-__all__ = ("PERSON_CARD_TEMPLATE", "person_card_context", "person_life_places")
+__all__ = (
+    "PERSON_CARD_TEMPLATE",
+    "person_add_groups",
+    "person_can_add",
+    "person_card_context",
+    "person_life_places",
+)
 
 PERSON_CARD_TEMPLATE = "people/partials/person_card.html"
 
@@ -350,6 +364,108 @@ def _attachment_context(request: HttpRequest, person) -> dict[str, object]:
     }
 
 
+def _is_active(person) -> bool:
+    return person.archived_at is None and person.deleted_at is None
+
+
+def _add_permissions(request: HttpRequest) -> dict[str, bool]:
+    """Co smí uživatel k osobě přidat; u skrytých dat nerozlišuje nic."""
+
+    from . import views
+
+    def allowed(permission: str) -> bool:
+        return actor_has_permission(
+            actor=request.user, permission=permission
+        )
+
+    return {
+        "relationship": views._current_actor_with_permission(
+            request, "people.add_relationship"
+        )
+        is not None,
+        "event": views._can_write_life_event(
+            request, permission="events.add_event"
+        ),
+        "residence": allowed(RESIDENCE_ADD_PERMISSION),
+        "grave_link": allowed(GRAVE_LINK_ADD_PERMISSION),
+        "grave_site": allowed(GRAVE_LINK_ADD_PERMISSION)
+        and allowed(GRAVE_SITE_ADD_PERMISSION),
+        "name": views._current_actor_with_permission(
+            request, "people.add_personname"
+        )
+        is not None,
+        "attachment": views._current_actor_can_change_person(request),
+        "health": views._current_actor_can_write_health(
+            request, permission="health.add_healthrecord"
+        ),
+    }
+
+
+def person_can_add(request: HttpRequest, person) -> bool:
+    """Má tlačítko „+ Přidat“ co nabídnout?"""
+
+    return _is_active(person) and any(_add_permissions(request).values())
+
+
+def person_add_groups(request: HttpRequest, person) -> list[dict[str, object]]:
+    """Povolené a u osoby možné akce přidání, seskupené podle oblasti."""
+
+    from . import views
+
+    if not _is_active(person):
+        return []
+    allowed = _add_permissions(request)
+    suffix = views._person_browser_query_suffix(views._person_browser(request))
+
+    def action(label: str, name: str, permission: str) -> list[dict[str, str]]:
+        if not allowed[permission]:
+            return []
+        url = reverse(f"people:{name}", args=(person.pk,)) + suffix
+        return [{"label": label, "url": url}]
+
+    events = views._life_event_context(
+        request, person=person, events=_visible_events(request, person)
+    )["life_event_add_actions"]
+    groups = (
+        {
+            "label": "Rodina",
+            "actions": views._relationship_add_actions(
+                request, person=person
+            ),
+        },
+        {
+            "label": "Život",
+            "actions": [
+                *({**item, "url": item["url"] + suffix} for item in events),
+                *action("Přidat bydliště", "residence-create", "residence"),
+                *action("Přidat nový hrob", "grave-link-create", "grave_site"),
+                *action(
+                    "Připojit k existujícímu hrobu",
+                    "grave-link-picker",
+                    "grave_link",
+                ),
+            ],
+        },
+        {
+            "label": "Ostatní",
+            "actions": [
+                *action("Přidat jméno", "name-create", "name"),
+                *action(
+                    "Přidat přílohu",
+                    "material-attachment-create",
+                    "attachment",
+                ),
+                *action(
+                    "Přidat zdravotní záznam",
+                    "health-record-create",
+                    "health",
+                ),
+            ],
+        },
+    )
+    return [group for group in groups if group["actions"]]
+
+
 def person_card_context(
     request: HttpRequest,
     *,
@@ -380,22 +496,19 @@ def person_card_context(
         ),
     )
     names = views._person_names_context(request, person)
-    is_active = person.archived_at is None and person.deleted_at is None
-    can_upload = is_active and views._current_actor_can_change_person(request)
+    can_upload = _is_active(person) and (
+        views._current_actor_can_change_person(request)
+    )
     health_count = len(list_health_records(**subject))
 
     relationship_urls = {
         action["kind"]: action["url"]
         for action in relationships["relationship_add_actions"]
     }
-    event_actions = [
-        action | {"url": action["url"] + suffix}
-        for action in life_events["life_event_add_actions"]
-    ]
     marriage_url = next(
         (
-            action["url"]
-            for action in event_actions
+            action["url"] + suffix
+            for action in life_events["life_event_add_actions"]
             if action["code"] == "marriage"
         ),
         "",
@@ -408,46 +521,6 @@ def person_card_context(
         "spouse": marriage_url,
     }
 
-    def with_suffix(label: str, url: str) -> list[dict[str, str]]:
-        return [{"label": label, "url": url + suffix}] if url else []
-
-    record_actions = is_active and [
-        *with_suffix("Přidat bydliště", residences["residence_create_url"]),
-        *with_suffix("Přidat nový hrob", graves["grave_create_url"]),
-        *with_suffix(
-            "Připojit k existujícímu hrobu", graves["grave_picker_url"]
-        ),
-    ]
-    other_actions = [
-        *(
-            with_suffix(
-                "Přidat jméno", reverse("people:name-create", args=(person.pk,))
-            )
-            if names["can_add_person_name"]
-            else []
-        ),
-        *(
-            with_suffix(
-                "Přidat přílohu",
-                reverse(
-                    "people:material-attachment-create", args=(person.pk,)
-                ),
-            )
-            if can_upload
-            else []
-        ),
-        *(
-            with_suffix(
-                "Přidat zdravotní záznam",
-                reverse("people:health-record-create", args=(person.pk,)),
-            )
-            if views._current_actor_can_write_health(
-                request, permission="health.add_healthrecord"
-            )
-            else []
-        ),
-    ]
-    life_actions = [*event_actions, *(record_actions or [])]
     return (
         names
         | _family_context(
@@ -476,17 +549,5 @@ def person_card_context(
             "card_section": section,
             "card_health_count": health_count,
             "card_can_upload": can_upload,
-            "person_add_groups": [
-                group
-                for group in (
-                    {
-                        "label": "Rodina",
-                        "actions": relationships["relationship_add_actions"],
-                    },
-                    {"label": "Život", "actions": life_actions},
-                    {"label": "Ostatní", "actions": other_actions},
-                )
-                if group["actions"]
-            ],
         }
     )

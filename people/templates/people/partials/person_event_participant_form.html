@@ -1,6 +1,5 @@
-<article class="person-detail person-edit" aria-labelledby="participant-form-heading">
-  {% include "people/partials/person_header.html" %}
-  {% include "people/partials/back_to_card.html" %}
+<article class="side-panel" role="dialog" aria-labelledby="participant-form-heading">
+  {% include "people/partials/panel_close.html" %}
   {% url 'people:event-detail' selected_person.pk selected_event.pk as event_url %}
   <form
     class="person-form person-overview"
@@ -23,13 +22,7 @@
     {% endif %}
     {% include "common/form_errors.html" with form=participant_form %}
     {% include "common/form_legend.html" with form=participant_form %}
-    {% for field in participant_form %}
-      {% if field.name == "counterpart" %}
-        {% include "people/partials/person_picker_field.html" with field=field %}
-      {% else %}
-        {% include "common/form_field.html" with field=field show_help=True %}
-      {% endif %}
-    {% endfor %}
+    {% include "common/form_fields.html" with form=participant_form show_help=True %}
     <div class="form-actions">
       <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
       <a class="secondary-button" data-cancel-edit data-person-browser-link href="{{ event_url }}{{ person_browser_query_suffix }}" hx-get="{{ event_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>

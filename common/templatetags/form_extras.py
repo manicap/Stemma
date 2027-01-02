@@ -26,16 +26,29 @@ def _visible_fields(form):
 def main_fields(form):
     """Pole mimo sbalenou část „Další údaje“."""
 
-    more = getattr(form, "more_fields", ())
-    return [field for field in _visible_fields(form) if field.name not in more]
+    more = more_fields(form)
+    return [field for field in _visible_fields(form) if field not in more]
 
 
 @register.filter
 def more_fields(form):
-    """Pole ve sbalené části „Další údaje“."""
+    """Pole ve sbalené části „Další údaje“.
+
+    Povinný text, který uživatel musí sám vyplnit, se nikdy nesbalí.
+    """
 
     more = getattr(form, "more_fields", ())
-    return [field for field in _visible_fields(form) if field.name in more]
+    return [
+        field
+        for field in _visible_fields(form)
+        if field.name in more
+        and not (
+            field.field.required
+            and isinstance(
+                field.field.widget, (forms.TextInput, forms.Textarea)
+            )
+        )
+    ]
 
 
 @register.filter

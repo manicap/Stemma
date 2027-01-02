@@ -1,6 +1,5 @@
-<article class="person-detail person-edit" aria-labelledby="record-confirm-heading">
-  {% include "people/partials/person_header.html" %}
-  {% include "people/partials/back_to_card.html" %}
+<article class="side-panel" role="dialog" aria-labelledby="record-confirm-heading">
+  {% include "people/partials/panel_close.html" %}
   <form class="person-form person-overview" method="post" action="{{ record_confirm_url }}" hx-post="{{ record_confirm_url }}" hx-target="#person-detail" hx-indicator="#detail-loading" hx-disabled-elt="find button[type='submit']">
     {% csrf_token %}
     {% if archive_return_url %}<input type="hidden" name="next" value="{{ archive_return_url }}">{% endif %}
@@ -16,7 +15,7 @@
     {% if record_reason_form %}{% include "common/form_field.html" with field=record_reason_form.reason %}{% endif %}
     <div class="form-actions">
       <button class="primary-button" type="submit">{{ record_confirm_submit }}</button>
-      {% include "people/partials/detail_link.html" with url=record_cancel_url label="Zrušit" %}
+      {% include "people/partials/detail_link.html" with url=record_cancel_url label="Zrušit" cancel=True %}
     </div>
   </form>
 </article>

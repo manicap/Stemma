@@ -129,7 +129,13 @@ class GraveWriteTests(GraveTestCase):
             self.client.logout()
             if actor:
                 self.client.force_login(actor)
-            card = self.client.get(self.card)
+            # Přidání nabízí výběr v panelu, úpravy karta.
+            offered = (
+                self.client.get(self.card).content.decode()
+                + self.client.get(
+                    self.url("add", self.person.pk), headers=HTMX
+                ).content.decode()
+            )
             for url in urls:
                 with self.subTest(actor=actor, url=url):
                     self.assertEqual(self.client.get(url).status_code, status)
@@ -140,7 +146,7 @@ class GraveWriteTests(GraveTestCase):
                         )
                     if url != self.attach_url(link.grave_site):
                         self.assertEqual(
-                            f'href="{url}"' in card.content.decode(),
+                            f'href="{url}"' in offered,
                             status == 200,
                         )
         self.assertEqual(PersonGraveSite.objects.count(), 1)
@@ -271,7 +277,8 @@ class GraveWriteTests(GraveTestCase):
             with self.subTest(changes=changes):
                 original = {name: getattr(event, name) for name in changes}
                 Event.objects.filter(pk=event.pk).update(**changes)
-                page = self.client.get(self.create_url)
+                page = self.client.get(self.create_url, headers=HTMX)
+                self.assertContains(page, "new_place_name")
                 self.assertNotContains(page, selected)
                 self.assertNotContains(page, "Tajná osada")
                 self.assertNotContains(page, "Zaniklá ves")
@@ -471,7 +478,10 @@ class SharedGraveTests(GraveTestCase):
         ):
             response = method(self.edit_url, self.site_data(), headers=headers)
             self.assertContains(response, SHARED_REFUSAL)
-            self.assertNotContains(response, "Městský hřbitov")
+            # Pod panelem je karta s hrobem osoby; odmítnutí nic nepřidá.
+            panel = response.content.decode().split('id="person-panel"')[-1]
+            self.assertIn(SHARED_REFUSAL, panel)
+            self.assertNotIn("Městský hřbitov", panel)
             if headers:
                 self.assertNotContains(response, "Karel")
         self.shared.refresh_from_db()

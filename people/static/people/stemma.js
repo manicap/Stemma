@@ -261,6 +261,112 @@
         && !optionMatchesQuery(option.textContent, query);
     });
   };
+  // Boční panel: karta pod ním zůstává, jen je dočasně nepřístupná.
+  const sidePanel = () => document.querySelector("#person-panel .side-panel");
+  let panelOpener = null;
+  let pathBeforePanel = null;
+  const focusQuietly = (element) => {
+    if (!element) return false;
+    if (!element.matches("a[href], button, input, select, textarea, summary")) {
+      element.setAttribute("tabindex", "-1");
+    }
+    element.focus({ preventScroll: true });
+    return document.activeElement === element;
+  };
+  const focusPanel = () => {
+    const panel = sidePanel();
+    if (!panel) return;
+    const first = panel.querySelector("[data-form-error-summary]")
+      ?? [...panel.querySelectorAll("form :is(input, select, textarea, button), .panel-choices a")]
+        .find((field) => field.type !== "hidden" && field.offsetParent);
+    if (!focusQuietly(first)) focusQuietly(panel.querySelector("h3"));
+  };
+  const syncPanel = () => {
+    const detail = document.querySelector("#person-detail");
+    if (detail) detail.inert = Boolean(sidePanel());
+    document.body.classList.toggle("has-side-panel", Boolean(sidePanel()));
+  };
+  const clearPanel = () => {
+    document.querySelector("#person-panel")?.replaceChildren();
+    window.stemmaPanelPath = null;
+    syncPanel();
+  };
+  const returnFocusFromPanel = () => {
+    const opener = panelOpener?.isConnected ? panelOpener : null;
+    panelOpener = null;
+    const target = opener?.closest(".more-menu-list")
+      ? opener.closest(".more-menu").querySelector("summary")
+      : opener;
+    if (!focusQuietly(target)) {
+      focusQuietly(document.querySelector("#person-detail :is(h2, h3)"));
+    }
+  };
+  window.addEventListener("stemma:panel-close", () => {
+    clearPanel();
+    try {
+      window.sessionStorage.setItem(
+        "htmx-current-path-for-history",
+        window.location.pathname + window.location.search,
+      );
+    } catch {
+      // Bez úložiště htmx historii stejně neukládá.
+    }
+    syncPersonBrowserContext();
+    returnFocusFromPanel();
+  });
+  // Karta, nad kterou se panel otevřel, je předchozí položka historie.
+  // Po přímém otevření formuláře žádná není a odkaz normálně vede na kartu.
+  document.addEventListener("click", (event) => {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const link = event.target.closest?.("#person-panel [data-cancel-edit]");
+    if (!link || !window.stemmaPanelPath) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.history.back();
+  }, true);
+  document.addEventListener("keydown", (event) => {
+    const panel = sidePanel();
+    if (!panel || document.querySelector("dialog[open]")) return;
+    if (event.key === "Escape" && !event.defaultPrevented) {
+      if (event.target.closest?.("[data-person-search-input], .person-suggestion")) return;
+      event.preventDefault();
+      panel.querySelector("[data-panel-close]")?.click();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const fields = [...panel.querySelectorAll("a[href], button, input, select, textarea, summary")]
+      .filter((field) => !field.disabled && field.type !== "hidden" && field.offsetParent);
+    const edge = event.shiftKey ? fields[0] : fields.at(-1);
+    const inside = panel.contains(document.activeElement);
+    if (inside && document.activeElement !== edge && fields.includes(document.activeElement)) return;
+    if (inside && !event.shiftKey && !fields.includes(document.activeElement)) return;
+    event.preventDefault();
+    (event.shiftKey ? fields.at(-1) : fields[0])?.focus();
+  });
+  document.body.addEventListener("htmx:beforeHistoryUpdate", (event) => {
+    // V historii je panel jediná položka: další krok v něm ani uložení
+    // novou nepřidá, takže Zpět nikdy neotevře už odeslaný formulář.
+    if (sidePanel()) event.detail.history.type = "replace";
+    else pathBeforePanel = window.location.pathname;
+  });
+  document.body.addEventListener("htmx:afterRequest", (event) => {
+    if (event.detail.requestConfig?.verb !== "post" || !event.detail.successful) return;
+    if (event.detail.target?.id !== "person-detail") return;
+    // Uložené kopie stránek pro tlačítko Zpět už neplatí.
+    try {
+      window.sessionStorage.removeItem("htmx-history-cache");
+    } catch {
+      // Bez úložiště není co mazat.
+    }
+  });
+  document.body.addEventListener("htmx:historyRestore", () => {
+    window.stemmaPanelPath = null;
+    panelOpener = null;
+    syncPanel();
+    focusPanel();
+  });
+  syncPanel();
+  focusPanel();
   syncPersonSearchAccessibility();
   syncRelationshipPersonIdentification();
   document.body.addEventListener("htmx:oobAfterSwap", (event) => {
@@ -281,7 +387,22 @@
       target.querySelector("[data-form-error-summary]")?.focus();
       return;
     }
+    if (target.id === "person-panel") {
+      const opener = event.detail.requestConfig?.elt;
+      if (!document.querySelector("#person-detail").inert) {
+        panelOpener = opener ?? null;
+        window.stemmaPanelPath = pathBeforePanel;
+      }
+      syncPanel();
+      setListOpen(false);
+      syncRelationshipPersonIdentification(target);
+      focusPanel();
+      return;
+    }
     if (target.id === "person-detail") {
+      const wasPanelOpen = Boolean(sidePanel());
+      clearPanel();
+      panelOpener = null;
       const region = target.closest(".detail-region");
       if (region) region.scrollTop = 0;
       // Adresa bývalé záložky otevře kartu u příslušné části.
@@ -290,8 +411,9 @@
       section?.scrollIntoView({ block: "nearest" });
       selectCurrentPerson();
       setListOpen(false);
-      syncRelationshipPersonIdentification(target);
-      target.querySelector("[data-form-error-summary]")?.focus();
+      if (wasPanelOpen && !section) {
+        focusQuietly(target.querySelector(".success-message, h2, h3"));
+      }
     }
   });
   document.body.addEventListener("input", (event) => {
@@ -358,7 +480,8 @@
   const showRequestError = (event) => {
     const detail = event.detail.target;
     if (!(detail instanceof Element) || !["person-detail", "place-content"].includes(detail.id)) return;
-    const form = detail.querySelector("[data-person-form]");
+    const form = event.detail.elt?.closest?.("[data-person-form]")
+      ?? detail.querySelector("[data-person-form]");
     if (form) {
       form.dataset.dirty = "true";
       form.dataset.submitting = "false";
@@ -438,6 +561,10 @@
       if (!discard) return;
       const form = dirtyPersonForm();
       if (form) form.dataset.dirty = "false";
+      if (window.stemmaPanelPath) {
+        window.history.go(event.detail.delta);
+        return;
+      }
       window.location.assign(event.detail.targetUrl);
     });
   });

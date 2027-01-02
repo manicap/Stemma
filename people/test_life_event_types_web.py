@@ -410,16 +410,17 @@ class LifeEventTypesWebTests(TestCase):
 
     def test_card_buttons_follow_permissions_and_existence(self) -> None:
         card = reverse("people:events", args=(self.person.pk,))
-        response = self.client.get(card)
+        add = reverse("people:add", args=(self.person.pk,))
+        self.assertContains(self.client.get(card), f'href="{add}"')
+        response = self.client.get(add, headers={"HX-Request": "true"})
         for code in NEW_CODES + ("birth", "death"):
             self.assertContains(response, url(code, "create", self.person.pk))
         self.assertContains(response, "Přidat vojenskou službu")
-        self.assertContains(response, "+ Přidat</summary>")
 
         self.make_event("baptism")
         self.make_event("funeral")
         self.make_event("education", title="Škola")
-        response = self.client.get(card)
+        response = self.client.get(add, headers={"HX-Request": "true"})
         self.assertNotContains(
             response, url("baptism", "create", self.person.pk)
         )
@@ -429,6 +430,7 @@ class LifeEventTypesWebTests(TestCase):
         self.assertContains(
             response, url("education", "create", self.person.pk)
         )
+        response = self.client.get(card)
         for event in Event.objects.all():
             code = event.event_type.code
             self.assertContains(

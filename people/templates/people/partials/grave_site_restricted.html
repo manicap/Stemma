@@ -1,14 +1,13 @@
-<article class="person-detail">
-  {% include "people/partials/person_header.html" %}
-  {% include "people/partials/back_to_card.html" %}
-  <section class="person-overview" aria-labelledby="grave-restricted-heading">
+<article class="side-panel" role="dialog" aria-labelledby="grave-restricted-heading">
+  {% include "people/partials/panel_close.html" %}
+  <section class="person-overview">
     <p class="eyebrow">Hrobová místa</p>
     <h3 id="grave-restricted-heading">Upravit hrobové místo</h3>
     <div class="form-errors" role="alert">
       {% for message in grave_messages %}<p>{{ message }}</p>{% endfor %}
     </div>
     <div class="form-actions">
-      {% include "people/partials/detail_link.html" with url=record_card_url label="Zpět na kartu" %}
+      {% include "people/partials/detail_link.html" with url=record_card_url label="Zpět na kartu" cancel=True %}
     </div>
   </section>
 </article>

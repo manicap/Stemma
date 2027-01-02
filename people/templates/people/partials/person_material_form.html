@@ -1,6 +1,5 @@
-<article class="person-detail person-edit" aria-labelledby="material-form-heading">
-  {% include "people/partials/person_header.html" %}
-  {% include "people/partials/back_to_card.html" %}
+<article class="side-panel" role="dialog" aria-labelledby="material-form-heading">
+  {% include "people/partials/panel_close.html" %}
   <form
     class="person-form person-overview"
     data-person-form
@@ -31,9 +30,7 @@
     {% endif %}
     {% if attachment_upload_configured %}
       {% include "common/form_legend.html" with form=attachment_form %}
-    {% for field in attachment_form %}
-        {% include "common/form_field.html" with field=field show_help=True %}
-      {% endfor %}
+      {% include "common/form_fields.html" with form=attachment_form show_help=True %}
     {% endif %}
     <div class="form-actions">
       {% if attachment_upload_configured %}<button class="primary-button" type="submit" data-person-submit data-idle-label="Nahrát přílohu" data-loading-label="Nahrávám…">Nahrát přílohu</button>{% endif %}

@@ -181,13 +181,21 @@ class ResidenceWriteTests(ResidenceTestCase):
             self.url("residence-archive", self.person.pk, residence.pk),
             self.url("archive", self.person.pk),
         )
-        response = self.client.get(card)
+        add = self.url("add", self.person.pk)
+
+        def offered() -> str:
+            return "".join(
+                self.client.get(page, headers=HTMX).content.decode()
+                for page in (card, add)
+            )
+
+        page = offered()
         for url in actions:
-            self.assertNotContains(response, url)
+            self.assertNotIn(url, page)
         self.client.force_login(self.editor)
-        response = self.client.get(card)
+        page = offered()
         for url in actions:
-            self.assertContains(response, url)
+            self.assertIn(url, page)
 
     def test_create_with_range_ignores_forged_person(self) -> None:
         self.client.force_login(self.editor)

@@ -98,9 +98,11 @@ from .models import Person, Relationship, RelationshipType
 from .pdf_exports import build_person_pdf, get_person_pdf_export
 from .person_card import (
     PERSON_CARD_TEMPLATE,
+    person_can_add,
     person_card_context,
     person_life_places,
 )
+from .person_panel import is_panel, render_panel
 from .place_record_cards import (
     archived_record_count,
     archived_record_sections,
@@ -196,6 +198,11 @@ def _shell_context(
             (lambda: person_life_places(request, selected_person))
             if selected_person is not None
             else None
+        ),
+        "person_can_add": (
+            (lambda: person_can_add(request, selected_person))
+            if selected_person is not None
+            else False
         ),
         "can_add_person": (
             _current_actor_with_permission(request, "people.add_person")
@@ -345,7 +352,12 @@ def _render_person_content(
         "selected_person": presentation.person,
         "selected_facts": presentation.facts,
     }
-    if template_name == PERSON_CARD_TEMPLATE:
+    is_htmx = request.headers.get("HX-Request") == "true"
+    # Celá stránka formuláře má pod panelem vždy kartu osoby.
+    shows_card = template_name == PERSON_CARD_TEMPLATE or (
+        is_panel(template_name) and not is_htmx
+    )
+    if shows_card:
         content_context |= person_card_context(
             request,
             person=presentation.person,
@@ -353,7 +365,14 @@ def _render_person_content(
         ) | {"selected_years": life_years_text(presentation.facts)}
     if context is not None:
         content_context.update(context)
-    if request.headers.get("HX-Request") == "true":
+    if is_panel(template_name):
+        return render_panel(
+            request,
+            template_name,
+            content_context,
+            page_template=PERSON_CARD_TEMPLATE,
+        )
+    if is_htmx:
         return render(request, template_name, content_context)
     return render(
         request,
@@ -522,6 +541,32 @@ _RELATIONSHIP_PERIOD_CODES = frozenset(
 )
 
 
+def _relationship_add_actions(
+    request: HttpRequest,
+    *,
+    person: Person,
+) -> tuple[dict[str, str], ...]:
+    if (
+        person.archived_at is not None
+        or person.deleted_at is not None
+        or _current_actor_with_permission(request, "people.add_relationship")
+        is None
+    ):
+        return ()
+    query_suffix = _person_browser_query_suffix(_person_browser(request))
+    return tuple(
+        {
+            "kind": kind,
+            "label": label,
+            "url": reverse(
+                f"people:relationship-create-{kind}", args=(person.pk,)
+            )
+            + query_suffix,
+        }
+        for kind, label in _RELATIONSHIP_ADD_LABELS.items()
+    )
+
+
 def _relationship_context(
     request: HttpRequest,
     *,
@@ -538,10 +583,6 @@ def _relationship_context(
     }
     active_person = (
         person.archived_at is None and person.deleted_at is None
-    )
-    can_add = active_person and (
-        _current_actor_with_permission(request, "people.add_relationship")
-        is not None
     )
     can_change = active_person and (
         _current_actor_with_permission(
@@ -675,20 +716,9 @@ def _relationship_context(
     return {
         "relationships_by_id": relationships_by_id,
         "relationship_overview": tuple(relationship_presentations),
-        "relationship_add_actions": tuple(
-            {
-                "kind": kind,
-                "label": label,
-                "url": reverse(
-                    f"people:relationship-create-{kind}",
-                    args=(person.pk,),
-                )
-                + query_suffix,
-            }
-            for kind, label in _RELATIONSHIP_ADD_LABELS.items()
-        )
-        if can_add
-        else (),
+        "relationship_add_actions": _relationship_add_actions(
+            request, person=person
+        ),
     }
 
 
@@ -3232,12 +3262,8 @@ def person_create(request: HttpRequest) -> HttpResponse:
         "person_create_form": form,
         "form_submitted": request.method == "POST",
     }
-    if request.headers.get("HX-Request") == "true":
-        return render(request, "people/partials/person_create_form.html", context)
-    return render(
-        request,
-        "people/person_shell.html",
-        context,
+    return render_panel(
+        request, "people/partials/person_create_form.html", context
     )
 
 
@@ -3245,7 +3271,8 @@ def person_create(request: HttpRequest) -> HttpResponse:
 def person_edit(request: HttpRequest, person_id: int) -> HttpResponse:
     """Uprav základní údaje viditelné osoby přes doménovou službu."""
 
-    person = _visible_person_or_404(request, person_id)
+    presentations, presentation = _visible_person_page(request, person_id)
+    person = presentation.person
     if not _current_actor_can_change_person(request):
         raise PermissionDenied("K úpravě osoby nemáte oprávnění.")
 
@@ -3285,17 +3312,15 @@ def person_edit(request: HttpRequest, person_id: int) -> HttpResponse:
             )
 
     _prepare_accessible_form_errors(form)
-    context = _shell_context(request, selected_person=person) | {
-        "selected_person": person,
-        "person_form": form,
-        "form_submitted": request.method == "POST",
-    }
-    if request.headers.get("HX-Request") == "true":
-        return render(request, "people/partials/person_form.html", context)
-    return render(
+    return _render_person_content(
         request,
-        "people/person_shell.html",
-        context,
+        presentations=presentations,
+        presentation=presentation,
+        template_name="people/partials/person_form.html",
+        context={
+            "person_form": form,
+            "form_submitted": request.method == "POST",
+        },
     )
 
 
