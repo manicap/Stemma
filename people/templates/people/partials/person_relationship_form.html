@@ -16,6 +16,7 @@
     {% csrf_token %}
     <p class="eyebrow">Vztahy</p>
     <h3 id="relationship-form-heading">{{ relationship_form_title }}</h3>
+    {% include "people/partials/family_switch.html" %}
     {% if relationship_counterpart %}
       <p class="muted-copy">{{ relationship_form.instance.relationship_type.name }}: {{ relationship_counterpart.first_name }} {{ relationship_counterpart.last_name }}{{ relationship_counterpart_suffix }}. {% if relationship_form.fields.relationship_type_code %}Zúčastněné osoby nelze měnit; typ lze změnit jen v rámci nabízené skupiny.{% else %}Typ vztahu ani zúčastněné osoby nelze měnit.{% endif %}</p>
     {% elif not relationship_form.fields.relationship_type_code %}

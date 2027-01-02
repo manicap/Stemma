@@ -354,8 +354,10 @@ def _render_person_content(
     }
     is_htmx = request.headers.get("HX-Request") == "true"
     # Celá stránka formuláře má pod panelem vždy kartu osoby.
-    shows_card = template_name == PERSON_CARD_TEMPLATE or (
-        is_panel(template_name) and not is_htmx
+    shows_card = (
+        template_name == PERSON_CARD_TEMPLATE
+        or (is_panel(template_name) and not is_htmx)
+        or (context or {}).get("refresh_card", False)
     )
     if shows_card:
         content_context |= person_card_context(
@@ -782,6 +784,8 @@ def _render_relationship_form(
     form_url: str,
     counterpart: Person | None = None,
 ) -> HttpResponse:
+    from .family_views import family_switch
+
     _prepare_accessible_form_errors(form)
     return _render_person_content(
         request,
@@ -802,6 +806,9 @@ def _render_relationship_form(
                 else ""
             ),
             "form_submitted": request.method == "POST",
+            "family_switch": None
+            if counterpart is not None
+            else family_switch(request, presentation.person),
         },
     )
 
@@ -857,9 +864,16 @@ def person_relationship_create(
         for item in _person_browser(request).visible_presentations
         if item.person.pk != person.pk
     )
+    from .family_views import preselected_person_id
+
     form = PersonRelationshipForm(
         request.POST or None,
         instance=Relationship(relationship_type=types[0]),
+        initial={
+            "counterpart": preselected_person_id(
+                request, {item.person.pk for item in counterpart_items}
+            )
+        },
         actor=request.user,
         kind=kind,
         types=types,
@@ -1685,6 +1699,8 @@ def _render_life_event_form(
     mode: str,
     event: Event | None = None,
 ) -> HttpResponse:
+    from .family_views import family_switch
+
     _prepare_accessible_form_errors(form)
     if event is not None:
         annotate_event_labels(
@@ -1716,6 +1732,9 @@ def _render_life_event_form(
             "life_event_mode": mode,
             "selected_life_event": event,
             "form_submitted": request.method == "POST",
+            "family_switch": family_switch(request, presentation.person)
+            if event_type_code == "marriage" and mode == "create"
+            else None,
         },
     )
 

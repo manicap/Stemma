@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.51
+**Verze:** 0.52
 **Stav:** schválený pracovní základ  
 **Datum revize:** 2. 1. 2027
 
@@ -440,6 +440,9 @@ nezávisí na počtu záznamů.
   zapisovat vztahy, a jen když chybí viditelný biologický rodič daného pohlaví.
   Má-li osoba rodiče, kterého uživatel nevidí, je stránka stejná, jako by
   zapsaný nebyl.
+- Políčka **+ Přidat dítě**, **+ Přidat manžela nebo manželku** (jen bez
+  zapsaného partnera) a **+ Přidat sourozence** otevřou stejný panel jako
+  rodiče (kapitola 17.3).
 
 ### 9.2 Život
 
@@ -781,6 +784,29 @@ s `people.add_person` (Editor a Správce). Povinné je jméno nebo příjmení.
 V Další údaje jsou tituly, kategorie, poznámka a přístup. Po uložení se nová
 osoba objeví v seznamu a otevře se její karta. **Upravit** v záhlaví karty mění
 základní údaje osoby.
+
+### 17.3 Rychlé přidání rodiny
+
+Políčka v části Rodina (matka, otec, dítě, manžel nebo manželka, sourozenec)
+otevřou panel s volbou **Nová osoba** a **Vybrat existující** (bod 271 v `06`).
+Existující osobu řeší dosavadní formulář vztahu nebo sňatku. Kdo nesmí založit
+osobu, dostane rovnou výběr existující.
+
+- Nová osoba má Jméno, Příjmení, Rodné příjmení, Pohlaví, Narození, Místo
+  narození a Úmrtí, v Další údaje kategorii, poznámku a přístup. Pole, na které
+  uživatel nemá oprávnění, chybí.
+- Matka má předvyplněné pohlaví žena, otec muž. Příjmení se předvyplní otci
+  mužské osoby a synovi muže, jemu až po zvolení pohlaví a jen v prohlížeči
+  s JavaScriptem. Ženské tvary aplikace netvoří.
+- Dítě má **Druhý rodič** z viditelných partnerů nebo **Neuvádět**. Jediný
+  partner je předvybraný. Sourozenec má **Společní rodiče** z viditelných
+  biologických rodičů. Manžel nebo manželka má nepovinné **Datum sňatku**.
+- **Možná shoda** ukáže viditelné osoby stejného jména a příjmení s roky života
+  a nabídne je vybrat, nebo **Přesto vytvořit**. Skrytou ani archivovanou osobu
+  nenaznačí. Jmenovce, jehož kartu uživatel prohlíží, nehlásí.
+- Tlačítka: **Uložit**, u dítěte a sourozence **Uložit a přidat další**,
+  u ostatních **Uložit a otevřít kartu**. Další formulář má stejné rodiče
+  a zprávu, kdo byl uložen; karta pod panelem se obnoví.
 
 ## 18. Úpravy a odstranění záznamů
 

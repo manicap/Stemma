@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.31
+**Verze:** 1.32
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 2. 1. 2027
 
@@ -746,6 +746,12 @@ za známými, hrob poslední.
 270. Boční panel pro zápis (leden 2027). Schváleno: přidání, úpravy a potvrzení
 na kartě osoby se otevírají v panelu nad kartou. Přímé otevření adresy a
 prohlížeč bez JavaScriptu dostanou celou stránku s kartou a otevřeným panelem.
+
+271. Rychlé přidání rodiny (leden 2027). Schváleno: nová osoba vznikne
+z políčka v části Rodina rovnou s vazbou, a to celá, nebo vůbec. Dítě má dvě
+biologické vazby, manžel sňatek (bod 243), sourozenec vazby na společné rodiče
+a bez nich vazbu `sibling` (bod 248). Shoda jména s viditelnou osobou vyžaduje
+potvrzení. Vzniklé záznamy mají přístup nové osoby.
 
 ## 2. Otevřené otázky
 

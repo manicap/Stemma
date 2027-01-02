@@ -1,0 +1,4 @@
+{% if family_switch %}<nav class="panel-switch" aria-label="Koho přidat">
+  <a data-person-browser-link href="{{ family_switch.new_url }}" hx-get="{{ family_switch.new_url }}" hx-target="#person-detail" hx-push-url="true"{% if family_switch.active == "new" %} aria-current="true"{% endif %}>Nová osoba</a>
+  <a data-person-browser-link href="{{ family_switch.existing_url }}" hx-get="{{ family_switch.existing_url }}" hx-target="#person-detail" hx-push-url="true"{% if family_switch.active == "existing" %} aria-current="true"{% endif %}>Vybrat existující</a>
+</nav>{% endif %}

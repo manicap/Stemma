@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.59 – 2. 1. 2027
+
+- `02` 0.99 (kapitola 3), `03` 0.72 (kapitola 5.2), `06` 1.32
+  (bod 271), `07` 0.95, `10` 0.52 (kapitoly 9.1 a 17.3), `00_README`
+  1.04: rychlé přidání matky, otce, dítěte, manžela a sourozence
+  (`/osoby/<id>/rodina/…/`); `?v=20270102-rodina`,
+- bez migrace a bez nového oprávnění.
+
 ## Verze 1.58 – 2. 1. 2027
 
 - `10` 0.51 (kapitoly 17, 18 a 25 nově, 9 a 24 doplněny), `06` 1.31

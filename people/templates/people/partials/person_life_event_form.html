@@ -16,6 +16,7 @@
     {% csrf_token %}
     <p class="eyebrow">Události</p>
     <h3 id="life-event-form-heading">{% if life_event_mode == "edit" %}Upravit{% else %}Přidat{% endif %} {{ life_event_name }}</h3>
+    {% include "people/partials/family_switch.html" %}
     <p class="muted-copy">Typ události a hlavní role osoby jsou pevně dané touto akcí.</p>
     {% if selected_life_event.shared_with %}
       <p class="muted-copy" role="note">Společná událost, druhá hlavní osoba: {{ selected_life_event.shared_with }}. Změna se projeví i na její kartě. Osoby nelze vyměnit; chybně zadanou událost smažte a založte znovu.</p>

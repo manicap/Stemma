@@ -130,8 +130,11 @@ class PlaceForm(ConfirmDuplicateMixin, forms.ModelForm):
         return cleaned
 
 
-class RecordWithPlaceForm(ConfirmDuplicateMixin, forms.ModelForm):
-    """Záznam s místem: výběr ze seznamu, nebo název a typ nového místa."""
+class PlaceChoiceMixin(ConfirmDuplicateMixin, forms.Form):
+    """Výběr místa ze seznamu, nebo název a typ nového místa.
+
+    Potomek má pole ``place`` a ``access_level``.
+    """
 
     new_place_name = forms.CharField(
         label="Nebo název nového místa",
@@ -149,31 +152,28 @@ class RecordWithPlaceForm(ConfirmDuplicateMixin, forms.ModelForm):
         required=False,
     )
 
-    _NEW_PLACE_FIELDS = (
+    NEW_PLACE_FIELDS = (
         "new_place_name",
         "new_place_type",
         "confirm_duplicate",
     )
 
-    def __init__(self, *args, actor, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
+    def setup_place_choice(
+        self, *, actor, current_place_id: int | None = None
+    ) -> None:
         self.actor = actor
         place = self.fields["place"]
         place.queryset = get_selectable_places(
             actor=actor,
-            current_place_id=self.instance.place_id,
+            current_place_id=current_place_id,
         )
         place.empty_label = "Bez místa ze seznamu"
         place.label_from_instance = place_option_label
-        self.fields["access_level"].choices = visible_access_choices(actor)
         if actor_has_permission(actor=actor, permission=PLACE_ADD_PERMISSION):
             self.fields["new_place_type"].queryset = place_type_queryset()
         else:
-            for name in self._NEW_PLACE_FIELDS:
+            for name in self.NEW_PLACE_FIELDS:
                 del self.fields[name]
-
-    def _post_clean(self) -> None:
-        """Model validuje až služba, protože nové místo ještě neexistuje."""
 
     @property
     def new_place(self) -> NewPlaceInput | None:
@@ -186,8 +186,7 @@ class RecordWithPlaceForm(ConfirmDuplicateMixin, forms.ModelForm):
             confirm_duplicate=self.cleaned_data["confirm_duplicate"],
         )
 
-    def clean(self):
-        cleaned = super().clean()
+    def clean_place_choice(self, cleaned: dict) -> dict:
         name = cleaned.get("new_place_name")
         place_type = cleaned.get("new_place_type")
         if name and cleaned.get("place"):
@@ -202,6 +201,23 @@ class RecordWithPlaceForm(ConfirmDuplicateMixin, forms.ModelForm):
         elif place_type:
             self.add_error("new_place_name", "Zadejte název nového místa.")
         return cleaned
+
+
+class RecordWithPlaceForm(PlaceChoiceMixin, forms.ModelForm):
+    """Záznam s místem, které lze rovnou založit."""
+
+    def __init__(self, *args, actor, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.setup_place_choice(
+            actor=actor, current_place_id=self.instance.place_id
+        )
+        self.fields["access_level"].choices = visible_access_choices(actor)
+
+    def _post_clean(self) -> None:
+        """Model validuje až služba, protože nové místo ještě neexistuje."""
+
+    def clean(self):
+        return self.clean_place_choice(super().clean())
 
 
 def _active_or_current(queryset, current_id: int | None):

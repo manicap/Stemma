@@ -278,7 +278,8 @@ class PersonPanelTests(TestCase):
         page = self.client.get(self.url("add"), headers=HTMX)
         for name in (
             "death-create",
-            "relationship-create-child",
+            "family-child",
+            "relationship-create-partner",
             "residence-create",
             "grave-link-picker",
             "name-create",

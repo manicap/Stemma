@@ -1,7 +1,7 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.94
+**Verze:** 0.95
 **Stav:** zápis, archiv a Koš všech nabízených vztahů a událostí, bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 2. 1. 2027
 
@@ -815,7 +815,8 @@ provede majitel, a zkouška obnovy na Funboxu.
 
 **Nové rozhraní (leden 2027, body 264 až 271):** šest řezů podle schváleného
 zadání. Hotovo: datum v jednom poli a otevřené období,
-základ vzhledu, karta osoby na jedné stránce, boční panel pro zápis.
+základ vzhledu, karta osoby na jedné stránce, boční panel pro zápis,
+rychlé přidání rodiny.
 
 ## Fáze 7 – Testování v rodině
 

@@ -108,7 +108,8 @@ class PersonRelationshipWriteWebTests(TestCase):
             reverse("people:add", args=(self.person.pk,)),
             HTTP_HX_REQUEST="true",
         )
-        self.assertContains(page, "Přidat rodiče")
+        self.assertContains(page, "Přidat matku")
+        self.assertContains(page, "Přidat otce")
         self.assertContains(page, "Přidat dítě")
         self.assertContains(page, "Přidat partnera")
 
@@ -582,7 +583,8 @@ class PersonRelationshipWriteWebTests(TestCase):
             reverse("people:add", args=(self.person.pk,)),
             HTTP_HX_REQUEST="true",
         )
-        self.assertContains(page, "Přidat rodiče")
+        self.assertContains(page, "Přidat matku")
+        self.assertContains(page, "Přidat otce")
         self.assertContains(page, "Přidat dítě")
         self.assertContains(page, "Přidat partnera")
 

@@ -16,6 +16,7 @@ ADD_TEMPLATE = "people/partials/person_add.html"
 _PANELS = frozenset(
     f"people/partials/{name}.html"
     for name in (
+        "family_new_person",
         "grave_site_picker",
         "grave_site_restricted",
         "health_record_archive_confirm",

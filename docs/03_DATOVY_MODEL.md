@@ -1,7 +1,7 @@
 # Návrh datového modelu
 
 **Dokument:** 03  
-**Verze:** 0.71
+**Verze:** 0.72
 **Stav:** koncept  
 **Datum revize:** 2. 1. 2027
 
@@ -320,6 +320,19 @@ se po rollbacku převede na `duplicate_relationship` pouze tehdy, pokud
 databázový dotaz potvrdí konflikt stejné schválené časové identity. Jiná
 integritní chyba se nemaskuje. M2.5c nevytváří migraci a neřeší rodičovské
 cykly, věk, překryvy období ani automaticky odvozené nebo opačné vztahy.
+
+Rychlé přidání příbuzného (`create_relative()` v `people/family_use_cases.py`)
+nemá vlastní model. V jedné transakci volá stávající hranice zápisu:
+
+| Příbuzný | Co vznikne vedle osoby |
+| --- | --- |
+| matka, otec | `biological_parent` k prohlížené osobě |
+| dítě | `biological_parent` od prohlížené osoby a od druhého rodiče, je-li zvolen |
+| manžel, manželka | událost `marriage` s oběma manžely, bez záznamu `Relationship` |
+| sourozenec | `biological_parent` od zvolených společných rodičů; nemá-li osoba viditelného biologického rodiče, vazba `sibling` |
+
+Rodné příjmení je `PersonName` typu `birth_name`, narození a úmrtí jsou události.
+Vše přebírá `access_level` nové osoby.
 
 ### 5.3 Rodičovský graf
 

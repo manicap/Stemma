@@ -379,6 +379,10 @@ def _add_permissions(request: HttpRequest) -> dict[str, bool]:
         )
 
     return {
+        "person": views._current_actor_with_permission(
+            request, "people.add_person"
+        )
+        is not None,
         "relationship": views._current_actor_with_permission(
             request, "people.add_relationship"
         )
@@ -404,13 +408,17 @@ def _add_permissions(request: HttpRequest) -> dict[str, bool]:
 def person_can_add(request: HttpRequest, person) -> bool:
     """Má tlačítko „+ Přidat“ co nabídnout?"""
 
-    return _is_active(person) and any(_add_permissions(request).values())
+    allowed = _add_permissions(request)
+    # Samotné právo zakládat osoby tuto osobu s novou nespojí.
+    del allowed["person"]
+    return _is_active(person) and any(allowed.values())
 
 
 def person_add_groups(request: HttpRequest, person) -> list[dict[str, object]]:
     """Povolené a u osoby možné akce přidání, seskupené podle oblasti."""
 
     from . import views
+    from .family_views import FAMILY_TITLES, new_relative_url
 
     if not _is_active(person):
         return []
@@ -426,13 +434,34 @@ def person_add_groups(request: HttpRequest, person) -> list[dict[str, object]]:
     events = views._life_event_context(
         request, person=person, events=_visible_events(request, person)
     )["life_event_add_actions"]
-    groups = (
-        {
-            "label": "Rodina",
-            "actions": views._relationship_add_actions(
-                request, person=person
+    family = list(views._relationship_add_actions(request, person=person))
+    if allowed["person"]:
+        # Nová osoba i výběr z evidence jsou v jednom panelu.
+        quick = [
+            kind
+            for kind in FAMILY_TITLES
+            if (
+                any(item["code"] == "marriage" for item in events)
+                if kind == "spouse"
+                else allowed["relationship"]
+            )
+        ]
+        family = [
+            *(
+                {
+                    "label": FAMILY_TITLES[kind],
+                    "url": new_relative_url(request, person, kind),
+                }
+                for kind in quick
             ),
-        },
+            *(
+                item
+                for item in family
+                if item["kind"] not in ("parent", "child", "sibling")
+            ),
+        ]
+    groups = (
+        {"label": "Rodina", "actions": family},
         {
             "label": "Život",
             "actions": [
@@ -475,6 +504,7 @@ def person_card_context(
     """Úplný kontext karty. ``section`` je část, u které se karta otevře."""
 
     from . import views
+    from .family_views import new_relative_url
 
     subject = {"person": person, "actor": request.user}
     suffix = views._person_browser_query_suffix(views._person_browser(request))
@@ -513,12 +543,23 @@ def person_card_context(
         ),
         "",
     )
-    add_urls = {
+    # Kdo smí zakládat osoby, začíná novou osobou; ostatní výběrem z evidence.
+    existing_urls = {
         "father": relationship_urls.get("parent", ""),
         "mother": relationship_urls.get("parent", ""),
         "child": relationship_urls.get("child", ""),
         "sibling": relationship_urls.get("sibling", ""),
         "spouse": marriage_url,
+    }
+    can_add_person = (
+        views._current_actor_with_permission(request, "people.add_person")
+        is not None
+    )
+    add_urls = {
+        kind: new_relative_url(request, person, kind)
+        if url and can_add_person
+        else url
+        for kind, url in existing_urls.items()
     }
 
     return (

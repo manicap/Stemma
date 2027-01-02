@@ -17,6 +17,7 @@ from events.marriage_use_cases import (
 )
 from events.models import Event
 
+from .family_views import preselected_person_id
 from .models import Person
 from .views import (
     _add_service_errors,
@@ -98,6 +99,8 @@ def person_shared_event_create(
         current = [facts.spouse.pk for facts in married if not facts.is_former]
         if len(current) == 1:
             initial["counterpart"] = current[0]
+    else:
+        initial["counterpart"] = preselected_person_id(request, candidates)
     form = SharedLifeEventForm(
         request.POST or None,
         instance=Event(

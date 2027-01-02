@@ -1,7 +1,7 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.98
+**Verze:** 0.99
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
 **Datum revize:** 2. 1. 2027
 
@@ -234,6 +234,15 @@ jsou části:
 Adresy bývalých záložek zůstávají platné a otevřou kartu u příslušné části.
 Karta nikde nenaznačuje skryté záznamy: počty, filtry i prázdná políčka
 vycházejí jen z viditelných dat.
+
+**Rychlé přidání rodiny** (implementováno) založí novou osobu rovnou jako matku,
+otce, dítě, manžela nebo sourozence. Osoba, vazba a vyplněné rodné příjmení,
+narození s místem, úmrtí a sňatek vzniknou v jedné transakci; selže-li
+cokoli, neuloží se nic. Je potřeba `people.add_person` a právo na danou vazbu
+(`people.add_relationship`, u sňatku `events.add_event`). Pole událostí, nového
+místa a rodného příjmení se řídí oprávněními `events.add_event`,
+`places.add_place` a `people.add_personname`; podvrženou hodnotu server odmítne.
+Všechny vzniklé záznamy mají úroveň přístupu nové osoby.
 
 Podrobný vzhled a chování rozhraní definuje `10_UI_UX_NAVRH.md`.
 

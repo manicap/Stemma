@@ -1,0 +1,47 @@
+<article class="side-panel" role="dialog" aria-labelledby="relative-form-heading">
+  {% include "people/partials/panel_close.html" %}
+  <h3 id="relative-form-heading">{{ relative_form_title }}</h3>
+  {% include "people/partials/family_switch.html" %}
+  {% if relative_message %}<p class="success-message" role="status">{{ relative_message }}</p>{% endif %}
+  <form
+    class="person-form person-overview"
+    data-person-form
+    data-person-browser-form
+    data-dirty="{% if form_submitted %}true{% else %}false{% endif %}"
+    method="post"
+    action="{{ relative_form_url }}"
+    hx-post="{{ relative_form_url }}"
+    hx-target="#person-detail"
+    hx-indicator="#detail-loading"
+    hx-disabled-elt="find [data-person-submit], find [data-person-submit-next]"
+    hx-sync="this:drop"
+    novalidate
+  >
+    {% csrf_token %}
+    {% include "common/form_errors.html" with form=relative_form %}
+    {% if relative_matches %}
+      <section class="panel-matches" aria-labelledby="relative-matches-heading">
+        <h4 id="relative-matches-heading" class="family-heading">Možná shoda</h4>
+        <ul class="panel-choices">
+          {% for match in relative_matches %}<li><a data-person-browser-link href="{{ match.url }}" hx-get="{{ match.url }}" hx-target="#person-detail" hx-push-url="true">Vybrat: {{ match.name }}{% if match.years %} ({{ match.years }}){% endif %}</a></li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    {% include "common/form_legend.html" with form=relative_form %}
+    {% include "common/form_fields.html" with form=relative_form %}
+    <div class="form-actions">
+      <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
+      {% if relative_is_repeated %}
+        <button class="secondary-button" type="submit" name="dalsi" value="znovu" data-person-submit-next>Uložit a přidat další</button>
+      {% else %}
+        <button class="secondary-button" type="submit" name="dalsi" value="karta" data-person-submit-next>Uložit a otevřít kartu</button>
+      {% endif %}
+      {% url 'people:relationships' selected_person.pk as family_url %}
+      <a class="secondary-button" data-cancel-edit data-person-browser-link href="{{ family_url }}{{ person_browser_query_suffix }}" hx-get="{{ family_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>
+    </div>
+  </form>
+</article>
+{% if refresh_card and not person_content_template %}
+  <div id="person-detail" hx-swap-oob="innerHTML">{% include "people/partials/person_card.html" with include_browser_oob=False %}</div>
+  {% include "people/partials/person_browser_results.html" with oob=True %}
+{% endif %}

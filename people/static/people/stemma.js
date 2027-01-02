@@ -174,7 +174,7 @@
   // Návratový cíl (next) a filtr životní osy nepatří k hledání osob.
   const mergePersonBrowserQuery = (url, query) => {
     const merged = new URLSearchParams(query);
-    ["next", "zivot", "vse"].forEach((name) => {
+    ["next", "zivot", "vse", "rodina", "vybrat"].forEach((name) => {
       const value = url.searchParams.get(name);
       if (value) merged.set(name, value);
     });
@@ -343,6 +343,22 @@
     event.preventDefault();
     (event.shiftKey ? fields.at(-1) : fields[0])?.focus();
   });
+  // Příjmení se synovi muže doplní, až když se zvolí pohlaví muž.
+  // Ženské tvary Stemma netvoří.
+  document.addEventListener("change", (event) => {
+    const gender = event.target.closest?.("[data-son-surname]");
+    const surname = gender?.form.elements.namedItem("last_name");
+    if (!surname) return;
+    const offered = gender.dataset.sonSurname;
+    if (gender.value === gender.dataset.sonGender) {
+      if (surname.value.trim()) return;
+      surname.value = offered;
+      surname.dataset.offered = "true";
+    } else if (surname.dataset.offered === "true" && surname.value === offered) {
+      surname.value = "";
+      surname.dataset.offered = "false";
+    }
+  });
   document.body.addEventListener("htmx:beforeHistoryUpdate", (event) => {
     // V historii je panel jediná položka: další krok v něm ani uložení
     // novou nepřidá, takže Zpět nikdy neotevře už odeslaný formulář.
@@ -351,7 +367,7 @@
   });
   document.body.addEventListener("htmx:afterRequest", (event) => {
     if (event.detail.requestConfig?.verb !== "post" || !event.detail.successful) return;
-    if (event.detail.target?.id !== "person-detail") return;
+    if (!["person-detail", "person-panel"].includes(event.detail.target?.id)) return;
     // Uložené kopie stránek pro tlačítko Zpět už neplatí.
     try {
       window.sessionStorage.removeItem("htmx-history-cache");

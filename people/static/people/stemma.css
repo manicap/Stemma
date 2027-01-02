@@ -324,7 +324,7 @@ h1, h2, h3, .brand {
 .family-person p { font-size: .8125rem; }
 .family-label { color: var(--muted); }
 .family-name { font-weight: 600; text-decoration: none; }
-a.family-name { display: flex; align-items: center; min-height: 2.75rem; margin-block: -.35rem; }
+a.family-name { box-sizing: border-box; display: flex; align-items: center; min-height: 2.75rem; margin-block: -.35rem; padding-block: .35rem; }
 a.family-name:hover { text-decoration: underline; }
 .family-person > .more-menu { position: absolute; top: 0; right: 0; }
 .family-person:has(> .more-menu) > .family-label:first-child { padding-right: 2rem; }
@@ -367,6 +367,13 @@ a.family-name:hover { text-decoration: underline; }
 .more-menu-list .secondary-button.menu-item { justify-content: flex-start; }
 
 /* --- boční panel pro zápis --- */
+.panel-switch { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; border: 1px solid var(--border); }
+.panel-switch a { display: grid; min-height: 2.75rem; place-items: center; padding: 0 .5rem; color: var(--text); font-weight: 600; text-align: center; text-decoration: none; }
+.panel-switch a[aria-current] { color: var(--surface); background: var(--primary); }
+.panel-matches { padding: .5rem .75rem 0; border: 1px solid var(--primary); }
+.panel-matches .panel-choices { margin-bottom: 0; }
+.side-panel .person-form > .form-field:has(#id_shared_parents) { grid-column: 1 / -1; }
+#id_shared_parents label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; font-weight: 400; }
 .panel-host { position: fixed; z-index: 48; inset: 0 0 0 auto; width: 32.5rem; max-width: 100%; }
 .panel-host:empty { display: none; }
 .side-panel { box-sizing: border-box; height: 100%; padding: 1.5rem 1.625rem; overflow-y: auto; overscroll-behavior: contain; background: var(--surface-raised); border-left: 1px solid var(--border); box-shadow: -1.1rem 0 3rem var(--shadow); }

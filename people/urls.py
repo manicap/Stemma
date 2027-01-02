@@ -4,6 +4,7 @@ from events.life_events import LIFE_EVENT_KINDS
 
 from . import (
     event_participant_views,
+    family_views,
     grave_site_views,
     marriage_views,
     name_views,
@@ -101,6 +102,21 @@ urlpatterns = [
         "<int:person_id>/pridat/",
         person_panel.person_add,
         name="add",
+    ),
+    *(
+        path(
+            f"<int:person_id>/rodina/{slug}/",
+            family_views.person_family_create,
+            {"kind": kind},
+            name=f"family-{kind}",
+        )
+        for kind, slug in (
+            ("mother", "matka"),
+            ("father", "otec"),
+            ("child", "dite"),
+            ("spouse", "manzel"),
+            ("sibling", "sourozenec"),
+        )
     ),
     path(
         "<int:person_id>/vztahy/",
