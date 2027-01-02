@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.56 – 2. 1. 2027
+
+- `10` 0.49 (kapitoly 4.1 až 4.4, 5, 6, 7.1), `06` 1.29 (bod 267), `07` 0.92,
+  `00_README` 1.01: svislá navigace, nabídka účtu, nabídky „⋯“, ostré rohy,
+  kontrast barev a písma Inter a Source Serif 4; `?v=20270102-vzhled`,
+- oprava: po návratu tlačítkem Zpět se `stemma.js` nespouští podruhé,
+- bez migrace a bez nového oprávnění.
+
 ## Verze 1.55 – 2. 1. 2027
 
 - `02` 0.97, `03` 0.71, `06` 1.28 (body 264 až 266), `07` 0.91, `10` 0.48,

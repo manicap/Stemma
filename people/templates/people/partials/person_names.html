@@ -20,10 +20,13 @@
           {% if person_name.date_precision != "unknown" or person_name.original_date_text %}<p class="health-record-date">{{ person_name|record_date }}</p>{% endif %}
           {% if person_name.note %}<p>{{ person_name.note|linebreaksbr }}</p>{% endif %}
           {% if can_change_person_name %}
-            <div class="form-actions">
-              <a class="secondary-button" data-person-browser-link href="{% url 'people:name-edit' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-edit' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
-              <a class="secondary-button" data-person-browser-link href="{% url 'people:name-archive' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-archive' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
-            </div>
+            <details class="more-menu">
+              <summary aria-label="Další akce: {{ person_name.value }}">⋯</summary>
+              <div class="more-menu-list">
+              <a data-person-browser-link href="{% url 'people:name-edit' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-edit' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Upravit</a>
+              <a data-person-browser-link href="{% url 'people:name-archive' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:name-archive' selected_person.pk person_name.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
+              </div>
+            </details>
           {% endif %}
         </article>
       {% endfor %}

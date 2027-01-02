@@ -1,7 +1,7 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.48
+**Verze:** 0.49
 **Stav:** schválený pracovní základ  
 **Datum revize:** 2. 1. 2027
 
@@ -62,7 +62,7 @@ Nejde o dvě odlišná rozhraní. Oba motivy používají:
 
 Liší se pouze vizuálním zpracováním.
 
-Přepínač světlého a tmavého režimu bude dostupný v horní liště i nepřihlášenému uživateli. Volba nepřihlášeného uživatele se uloží lokálně v prohlížeči. Později ji bude možné ukládat i k uživatelskému profilu.
+Přepínač světlého a tmavého režimu je v nabídce účtu, nepřihlášenému vedle tlačítka **Přihlásit se**. Volba nepřihlášeného uživatele se uloží lokálně v prohlížeči. Později ji bude možné ukládat i k uživatelskému profilu.
 
 Výchozím vzhledem je tmavý motiv. Pokud prohlížeč ještě nemá uloženou volbu,
 Stemma se otevře tmavě bez ohledu na systémové nastavení. Volba každého
@@ -89,15 +89,15 @@ Základní barevné proměnné:
   --color-surface-muted: #E8ECEB;
 
   --color-text: #202B30;
-  --color-text-muted: #68767C;
+  --color-text-muted: #56646A;
   --color-border: #CFD7D8;
 
-  --color-primary: #466D7D;
+  --color-primary: #3F6473;
   --color-primary-hover: #3C5E6B;
   --color-primary-soft: #DCE7EA;
 
-  --color-male: #3569A8;
-  --color-female: #C94F4F;
+  --color-male: #1F56A8;
+  --color-female: #A8322F;
 
   --color-success-bg: #E5F2DF;
   --color-success-text: #35602F;
@@ -136,8 +136,8 @@ Základní barevné proměnné:
   --color-primary-hover: #9ABCC8;
   --color-primary-soft: #243B45;
 
-  --color-male: #6E9ED8;
-  --color-female: #E06A6A;
+  --color-male: #93BDF5;
+  --color-female: #F2A7A2;
 
   --color-success-bg: #243B2A;
   --color-success-text: #A9D6A2;
@@ -153,32 +153,39 @@ Základní barevné proměnné:
 ### 4.3 Použití barev
 
 - Tlumená modrošedá je hlavní akcentní barva aplikace.
+- Text má vůči všem plochám motivu kontrast nejméně 4,5 : 1.
+- Odkazy mají akcentní barvu, nikdy výchozí barvu prohlížeče.
 - Používá se pro hlavní tlačítka, aktivní záložku, vybranou osobu, ikony, odkazy a indikátor načítání.
 - Jména mužů uvedená jako druhotné informace nebo odkazy se výchozím způsobem zobrazují modře.
 - Jména žen uvedená jako druhotné informace nebo odkazy se výchozím způsobem zobrazují červeně.
 - Barevné rozlišení pohlaví se nepoužívá na hlavní jméno osoby v záhlaví.
 - Význam chyby, varování nebo zamčení nesmí být vyjádřen pouze barvou; vždy jej doplní text nebo ikona.
 
+### 4.4 Tvary, písma a rozměry
+
+- Plochy, tlačítka, pole, čtverce s iniciálami a dialogy mají ostré rohy.
+  Kulaté jsou jen značky událostí na časové ose a ukazatel načítání (bod 267).
+- Text je písmem Inter, nadpisy Source Serif 4. Soubory s českými znaky i jejich
+  licence (SIL OFL 1.1) jsou v `people/static/people/fonts/`, nic se nenačítá
+  z cizího serveru. Náhrada je `system-ui` a `Georgia, serif`.
+- Základní text má 15 px, popisky 13 px, dotykové plochy nejméně 44 px. Výjimkou
+  je slovo „Plánováno“ pod ikonou (11 px).
+- Obsah využívá celou šířku okna. Souvislý text má řádek nejvýš asi 75 znaků,
+  samostatný formulář nejvýš 48 rem.
+
 ## 5. Globální aplikační shell
 
-Shell má tři úrovně: globální navigaci aplikace, konkrétní pracovní sekci a
-případnou kontextovou navigaci uvnitř sekce. Globální navigace je stabilní a
-oddělená od seznamu osob.
+Na PC (nad 64 rem) tvoří rámec svislý pruh široký 84 px s ikonou a textem pod
+ní. Ikony jsou vložené SVG. Horní lišta tam není. Na tabletu a telefonu zůstává
+lišta s tlačítkem **Menu**, které otevře tutéž navigaci jako vysouvací panel.
+Zavřený panel není součástí focus ani accessibility toku.
 
-Obsahuje oblasti:
+Navigace obsahuje Přehled, Osoby, Rodokmen (neaktivní, „Plánováno“), Místa a podle
+oprávnění Koš a Zálohy. Ostatní plánované oblasti jsou jen na stránce Přehled.
+Aktivní sekce je zřetelně označená.
 
-- Přehled,
-- Osoby,
-- Rodokmen,
-- Dokumenty,
-- Místa,
-- Materiály / zdroje,
-- Můj prostor.
-
-Aktivní sekce je zřetelně označená. Neimplementované oblasti jsou disabled a
-označené jako plánované; nevedou na falešná data ani prázdnou imitaci funkce.
-Na tabletu a mobilu se globální navigace otevírá vlastním tlačítkem jako
-vysouvací panel. Zavřený panel není součástí focus ani accessibility toku.
+Od 44 rem výš se seznam osob a obsah posouvají samostatně, na telefonu se
+posouvá celá stránka.
 
 ### 5.0 Sekce Místa
 
@@ -194,25 +201,19 @@ Dvě karty (NAS, počítač) a pod nimi seznam záloh. Superuser má odkaz v hla
 navigaci a na Přehledu připomínku, která se po 14 dnech nebo bez zálohy
 zvýrazní barvou chyby i textem.
 
-### 5.1 Horní lišta aplikace
+### 5.1 Nabídka účtu
 
-Horní lišta bude jednoduchá a nízká.
+Je dole v pruhu, na tabletu a telefonu vpravo v liště. Otevírá ji čtverec
+s iniciálami a obsahuje jméno, přepnutí motivu, **Změnu hesla** a **Odhlásit se**.
+Nepřihlášený tam má přepnutí motivu a **Přihlásit se**. Na telefonu je v liště
+i tlačítko **Osoby** pro seznam osob.
 
-### Vlevo
+### 5.2 Nabídka „⋯“
 
-- jednoduchý piktogram rozvětveného stromu,
-- název **Stemma**,
-- kliknutí na název nebo symbol otevře Přehled.
-
-### Vpravo
-
-- přepínač světlého a tmavého režimu,
-- u nepřihlášeného uživatele tlačítko **Přihlásit se**,
-- u přihlášeného uživatele profilové menu,
-- budoucí nastavení vzhledu bude součástí profilového menu.
-
-Do vzniku profilového menu je **Změna hesla** poslední položkou hlavní navigace,
-aby byla dostupná i na telefonu.
+Méně časté akce řádků (Upravit, Archivovat, Smazat) jsou v nabídce „⋯“. Je to
+nativní `<details>`, funguje proto i bez JavaScriptu. Skript doplňuje zavření
+klávesou Escape a kliknutím mimo, návrat fokusu, otevření nejvýš jedné nabídky
+a otevření nahoru, kdyby se dolů nevešla.
 
 ## 6. Přehled a pracovní sekce Osoby
 
@@ -223,7 +224,7 @@ existující actor-visible data; ostatní moduly mají jasný plánovaný stav.
 
 Sekce Osoby zachovává uvnitř globálního shellu dvousloupcový pracovní model:
 
-- vlevo je seznam osob,
+- vlevo je seznam osob široký 292 px: nadpis a **+ Osoba** v jednom řádku, pod nimi hledání a filtry,
 - vpravo je detail vybrané osoby.
 
 Kliknutí na osobu změní detail vpravo bez opuštění sekce Osoby.
@@ -251,13 +252,15 @@ Každá osoba zabírá přibližně dva textové řádky.
 
 Vlevo:
 
-- malá fotografie nebo výchozí busta přes výšku obou řádků.
+- čtverec s iniciálami přes výšku obou řádků.
 
 Vpravo nahoře:
 
 - jméno,
 - příjmení,
 - případná automaticky dopočítaná římská číslice.
+
+Jméno má barvu podle kapitoly 4.3, u vybrané osoby barvu textu.
 
 Vpravo dole:
 
@@ -270,7 +273,7 @@ Příklad:
 `Jan Novák II.  `  
 `12. 3. 1842–6. 8. 1901 · Přímá rodina`
 
-Vybraná osoba bude výrazně označena kombinací jemného podbarvení a barevného akcentu na okraji.
+Vybraná osoba je podbarvená a má `aria-current`.
 
 Římské pořadí a životní data se pro každého uživatele odvozují pouze
 z osob, událostí a dalších zdrojů, které tento uživatel smí vidět podle

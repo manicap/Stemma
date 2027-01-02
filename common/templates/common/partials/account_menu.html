@@ -1,0 +1,18 @@
+{% load shell %}
+{% if user.is_authenticated %}
+<details class="more-menu account-menu">
+  <summary aria-label="Účet, heslo a vzhled">{{ user|user_initials }}</summary>
+  <div class="more-menu-list">
+    <p class="account-name" aria-label="Přihlášený uživatel">{{ user.get_full_name|default:user.username }}</p>
+    <button type="button" data-theme-toggle hidden>Světlý motiv</button>
+    <a href="{% url 'accounts:password-change' %}"{% if request.resolver_match.view_name == 'accounts:password-change' %} aria-current="page"{% endif %}>Změna hesla</a>
+    <form class="logout-form" method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit">Odhlásit se</button>
+    </form>
+  </div>
+</details>
+{% else %}
+<button class="theme-toggle" type="button" data-theme-toggle hidden>Motiv</button>
+<a class="auth-action" href="{% url 'accounts:login' %}?next={{ login_return_path|default:request.get_full_path|urlencode }}">Přihlásit se</a>
+{% endif %}

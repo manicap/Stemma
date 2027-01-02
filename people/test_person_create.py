@@ -44,8 +44,8 @@ class PersonCreateWebTests(TestCase):
             headers={"HX-Request": "true"},
         )
 
-        self.assertNotContains(anonymous_index, "+ Přidat osobu")
-        self.assertContains(permitted_index, "+ Přidat osobu")
+        self.assertNotContains(anonymous_index, "+ Osoba")
+        self.assertContains(permitted_index, "+ Osoba")
         self.assertEqual(form_response.status_code, 200)
         self.assertTemplateUsed(
             form_response,

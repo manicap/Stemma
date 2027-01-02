@@ -37,14 +37,21 @@
             {% if event.presentation_place_name %}<p>{{ event.presentation_place_name }}</p>{% endif %}
             {% if event.location_detail %}<p>{{ event.location_detail }}</p>{% endif %}
             {% if event.description %}<p>{{ event.description }}</p>{% endif %}
+            {% if event.life_edit_url or event.life_archive_url or event.life_trash_url %}
+            <details class="more-menu">
+              <summary aria-label="Další akce: {{ event.card_title }}">⋯</summary>
+              <div class="more-menu-list">
             {% if event.life_edit_url %}
-              <a class="secondary-button" data-person-browser-link href="{{ event.life_edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ event.life_edit_label }}</a>
+              <a data-person-browser-link href="{{ event.life_edit_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_edit_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ event.life_edit_label }}</a>
             {% endif %}
             {% if event.life_archive_url %}
-              <a class="secondary-button" data-person-browser-link href="{{ event.life_archive_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_archive_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
+              <a data-person-browser-link href="{{ event.life_archive_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_archive_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
             {% endif %}
             {% if event.life_trash_url %}
-              <a class="secondary-button" data-person-browser-link href="{{ event.life_trash_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_trash_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>
+              <a data-person-browser-link href="{{ event.life_trash_url }}{{ person_browser_query_suffix }}" hx-get="{{ event.life_trash_url }}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>
+            {% endif %}
+              </div>
+            </details>
             {% endif %}
           </article>
         {% endfor %}

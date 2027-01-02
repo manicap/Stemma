@@ -12,7 +12,6 @@
 <main class="workspace people-workspace">
   <aside id="people-panel" class="people-panel{% if not selected_person %} is-open{% endif %}" aria-labelledby="people-heading">
     <div class="panel-heading">
-      <p class="eyebrow">Rodinný archiv</p>
       <h1 id="people-heading">Osoby</h1>
       {% if can_add_person %}
         <a
@@ -22,7 +21,8 @@
           hx-get="{% url 'people:create' %}{{ person_browser_query_suffix }}"
           hx-target="#person-detail"
           hx-push-url="true"
-        >+ Přidat osobu</a>
+          aria-label="Přidat osobu"
+        >+ Osoba</a>
       {% endif %}
     </div>
     <form
@@ -37,14 +37,14 @@
       data-person-search-form
     >
       <div class="person-search-field">
-        <label for="person-search">Vyhledat osobu</label>
+        <label class="visually-hidden" for="person-search">Vyhledat osobu</label>
         <input
           id="person-search"
           name="q"
           type="search"
           maxlength="200"
           value="{{ person_search_query }}"
-          placeholder="Jméno, jiné jméno nebo rok narození"
+          placeholder="Jméno nebo rok narození"
           autocomplete="off"
           role="combobox"
           aria-autocomplete="list"
@@ -56,7 +56,7 @@
       </div>
       <div class="person-browser-selects">
         <label>
-          <span>Kategorie</span>
+          <span class="visually-hidden">Kategorie</span>
           <select name="category">
             <option value="">Všechny osoby</option>
             {% for category in person_categories %}
@@ -65,7 +65,7 @@
           </select>
         </label>
         <label>
-          <span>Řazení</span>
+          <span class="visually-hidden">Řazení</span>
           <select name="sort">
             {% for value, label in person_sort_choices %}
               <option value="{{ value }}"{% if person_sort == value %} selected{% endif %}>{{ label }}</option>

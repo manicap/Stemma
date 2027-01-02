@@ -49,15 +49,22 @@
               {% for period in reason.periods %}
                 <small class="health-record-date">Období: {{ period|record_date }}</small>
               {% endfor %}
+              {% if reason.edit_urls or reason.archive_urls or reason.trash_urls %}
+              <details class="more-menu">
+                <summary aria-label="Další akce: {{ reason.label }} – {{ item.person.first_name }} {{ item.person.last_name }}">⋯</summary>
+                <div class="more-menu-list">
               {% for edit_url in reason.edit_urls %}
-                <a class="secondary-button" data-person-browser-link href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#person-detail" hx-push-url="true">Upravit vztah</a>
+                <a data-person-browser-link href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#person-detail" hx-push-url="true">Upravit vztah</a>
               {% endfor %}
               {% for archive_url in reason.archive_urls %}
-                <a class="secondary-button" data-person-browser-link href="{{ archive_url }}" hx-get="{{ archive_url }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
+                <a data-person-browser-link href="{{ archive_url }}" hx-get="{{ archive_url }}" hx-target="#person-detail" hx-push-url="true">Archivovat</a>
               {% endfor %}
               {% for trash_url in reason.trash_urls %}
-                <a class="secondary-button" data-person-browser-link href="{{ trash_url }}" hx-get="{{ trash_url }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>
+                <a data-person-browser-link href="{{ trash_url }}" hx-get="{{ trash_url }}" hx-target="#person-detail" hx-push-url="true">Smazat</a>
               {% endfor %}
+                </div>
+              </details>
+              {% endif %}
             {% endfor %}
           </div>
         {% endfor %}

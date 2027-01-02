@@ -1,4 +1,4 @@
-{% load static %}
+{% load static shell %}
 <!doctype html>
 <html lang="cs" data-theme="dark">
 <head>
@@ -15,78 +15,45 @@
       document.documentElement.dataset.theme = "dark";
     }
   </script>
-  <link rel="stylesheet" href="{% static 'people/stemma.css' %}?v=20270102-datum">
+  <link rel="preload" href="{% static 'people/fonts/inter-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'people/stemma.css' %}?v=20270102-vzhled">
   <script src="{% static 'people/history-guard.js' %}"></script>
   <script src="{% static 'people/htmx-2.0.10.min.js' %}"></script>
+  {# V hlavičce: skript v těle by HTMX po návratu Zpět spustilo podruhé. #}
+  <script defer src="{% static 'people/stemma.js' %}?v=20270102-vzhled"></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-start">
-      <button
-        class="app-menu-toggle"
-        type="button"
-        data-app-nav-open
-        aria-controls="app-navigation"
-        aria-expanded="false"
-      >Menu</button>
-      <a class="brand" href="{% url 'common:overview' %}" aria-label="Stemma – přehled">
-        <span class="brand-mark" aria-hidden="true">♧</span>
-        <span>Stemma</span>
-      </a>
-    </div>
-    <div class="topbar-actions">
-      {% block mobile_list_action %}{% endblock %}
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Přepnout na světlý motiv" aria-pressed="true">
-        Světlý motiv
-      </button>
-      {% if user.is_authenticated %}
-        <span class="profile-summary" aria-label="Přihlášený uživatel">{{ user.get_full_name|default:user.username }}</span>
-        <form class="logout-form" method="post" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <button class="auth-action" type="submit" data-short-label="Odhlásit">Odhlásit se</button>
-        </form>
-      {% else %}
-        <a class="auth-action" data-short-label="Přihlásit" href="{% url 'accounts:login' %}?next={{ login_return_path|default:request.get_full_path|urlencode }}">Přihlásit se</a>
-      {% endif %}
-    </div>
+    <button
+      class="app-menu-toggle"
+      type="button"
+      data-app-nav-open
+      aria-controls="app-navigation"
+      aria-expanded="false"
+    >Menu</button>
+    {% block mobile_list_action %}{% endblock %}
+    <a class="brand" href="{% url 'common:overview' %}" aria-label="Stemma – přehled">Stemma</a>
+    <div class="topbar-actions">{% include "common/partials/account_menu.html" %}</div>
   </header>
 
   <div class="app-frame">
     <aside id="app-navigation" class="app-sidebar" aria-label="Hlavní navigace">
-      <div class="app-sidebar-heading">
-        <p class="eyebrow">Rodinný archiv</p>
-        <p class="app-sidebar-title">Stemma</p>
-      </div>
+      <a class="rail-brand" href="{% url 'common:overview' %}" aria-label="Stemma – přehled">{% include "common/partials/brand_mark.html" %}</a>
       <nav class="app-nav" aria-label="Sekce aplikace">
-        <a class="app-nav-link{% if request.resolver_match.namespace == 'common' %} is-active{% endif %}" href="{% url 'common:overview' %}"{% if request.resolver_match.namespace == 'common' %} aria-current="page"{% endif %}>
-          <span>Přehled</span>
-        </a>
-        <a class="app-nav-link{% if request.resolver_match.namespace == 'people' %} is-active{% endif %}" href="{% url 'people:index' %}"{% if request.resolver_match.namespace == 'people' %} aria-current="page"{% endif %}>
-          <span>Osoby</span>
-        </a>
-        <span class="app-nav-link is-disabled" aria-disabled="true"><span>Rodokmen</span><small>Plánováno</small></span>
-        <span class="app-nav-link is-disabled" aria-disabled="true"><span>Dokumenty</span><small>Plánováno</small></span>
-        <a class="app-nav-link{% if request.resolver_match.namespace == 'places' %} is-active{% endif %}" href="{% url 'places:list' %}"{% if request.resolver_match.namespace == 'places' %} aria-current="page"{% endif %}>
-          <span>Místa</span>
-        </a>
-        <span class="app-nav-link is-disabled" aria-disabled="true"><span>Materiály / zdroje</span><small>Plánováno</small></span>
-        <span class="app-nav-link is-disabled" aria-disabled="true"><span>Můj prostor</span><small>Plánováno</small></span>
+        {% with section=request.resolver_match.namespace %}
+        {% url 'common:overview' as nav_url %}{% include "common/partials/nav_link.html" with url=nav_url label="Přehled" active=section|is_section:"common" path="M4 11l8-7 8 7v9H4z" %}
+        {% url 'people:index' as nav_url %}{% include "common/partials/nav_link.html" with url=nav_url label="Osoby" active=section|is_section:"people" path="M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c0-4 3-6 7-6s7 2 7 6" %}
+        <span class="app-nav-link is-disabled" aria-disabled="true">{% include "common/partials/nav_icon.html" with path="M12 4v6M6 20v-5h12v5M12 10v5M9 4h6" %}<span>Rodokmen</span><small>Plánováno</small></span>
+        {% url 'places:list' as nav_url %}{% include "common/partials/nav_link.html" with url=nav_url label="Místa" active=section|is_section:"places" path="M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" %}
         {% if user.is_authenticated and perms.events.change_event or user.is_authenticated and perms.people.change_relationship or user.is_authenticated and perms.health.delete_healthrecord or user.is_authenticated and perms.places.change_residence or user.is_authenticated and perms.places.change_persongravesite %}
-        <a class="app-nav-link{% if request.resolver_match.namespace == 'trash' %} is-active{% endif %}" href="{% url 'trash:list' %}"{% if request.resolver_match.namespace == 'trash' %} aria-current="page"{% endif %}>
-          <span>Koš</span>
-        </a>
+        {% url 'trash:list' as nav_url %}{% include "common/partials/nav_link.html" with url=nav_url label="Koš" active=section|is_section:"trash" path="M5 7h14M10 4h4M7 7l1 13h8l1-13" %}
         {% endif %}
         {% if user.is_superuser %}
-        <a class="app-nav-link{% if request.resolver_match.namespace == 'backups' %} is-active{% endif %}" href="{% url 'backups:index' %}"{% if request.resolver_match.namespace == 'backups' %} aria-current="page"{% endif %}>
-          <span>Zálohy</span>
-        </a>
+        {% url 'backups:index' as nav_url %}{% include "common/partials/nav_link.html" with url=nav_url label="Zálohy" active=section|is_section:"backups" path="M4 4h16v5H4zM5 9v11h14V9M10 13h4" %}
         {% endif %}
-        {% if user.is_authenticated %}
-        <a class="app-nav-link{% if request.resolver_match.view_name == 'accounts:password-change' %} is-active{% endif %}" href="{% url 'accounts:password-change' %}"{% if request.resolver_match.view_name == 'accounts:password-change' %} aria-current="page"{% endif %}>
-          <span>Změna hesla</span>
-        </a>
-        {% endif %}
+        {% endwith %}
       </nav>
+      <div class="rail-account">{% include "common/partials/account_menu.html" %}</div>
     </aside>
     <button class="app-nav-scrim" type="button" data-app-nav-close aria-label="Zavřít hlavní navigaci"></button>
 
@@ -110,6 +77,5 @@
       </div>
     </form>
   </dialog>
-  <script src="{% static 'people/stemma.js' %}?v=20270102-datum"></script>
 </body>
 </html>

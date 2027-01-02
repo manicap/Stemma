@@ -1,7 +1,7 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.28
+**Verze:** 1.29
 **Stav:** průběžně doplňovaný dokument  
 **Datum revize:** 2. 1. 2027
 
@@ -728,6 +728,12 @@ Hodnoty výčtu ani sloupce se nemění; duplicity hlídají dvě nová omezení
 266. Původní zápis nepřebíjí datum (leden 2027). Schváleno:
 `original_date_text` je doslovný zápis z pramene. Zobrazuje se strukturované
 datum, původní zápis samostatně jen tehdy, když strukturované datum chybí.
+
+267. Vzhled bez zaoblených rohů (leden 2027). Schváleno: všechny plochy, tlačítka,
+pole, čtverce s iniciálami a dialogy mají ostré rohy. Kulaté jsou jen značky
+událostí na časové ose a ukazatel načítání. Hlavní navigace je na PC svislý pruh
+84 px, horní lišta zůstává jen na tabletu a telefonu. Písma Inter a Source
+Serif 4 jsou součástí aplikace.
 
 ## 2. Otevřené otázky
 

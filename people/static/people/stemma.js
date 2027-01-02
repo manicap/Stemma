@@ -7,17 +7,18 @@
     root.dataset.theme = "dark";
   }
 
-  const themeToggle = document.querySelector("[data-theme-toggle]");
+  // Obsluha je na dokumentu a prvky se hledají až při použití: po návratu
+  // tlačítkem Zpět HTMX vymění obsah stránky za nové prvky.
   const updateThemeLabel = () => {
     const isDark = root.dataset.theme === "dark";
-    if (!themeToggle) return;
-    themeToggle.setAttribute("aria-pressed", String(isDark));
-    themeToggle.setAttribute("aria-label", `Přepnout na ${isDark ? "světlý" : "tmavý"} motiv`);
-    themeToggle.textContent = isDark ? "Světlý motiv" : "Tmavý motiv";
+    document.querySelectorAll("[data-theme-toggle]").forEach((toggle) => {
+      toggle.hidden = false;
+      toggle.setAttribute("aria-label", `Přepnout na ${isDark ? "světlý" : "tmavý"} motiv`);
+      toggle.textContent = isDark ? "Světlý motiv" : "Tmavý motiv";
+    });
   };
   updateThemeLabel();
-
-  themeToggle?.addEventListener("click", () => {
+  const toggleTheme = () => {
     const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
     root.dataset.theme = nextTheme;
     try {
@@ -26,12 +27,35 @@
       // The selected theme remains active for the current page.
     }
     updateThemeLabel();
-  });
+  };
 
-  const appNavigation = document.querySelector("#app-navigation");
-  const appMenuToggle = document.querySelector("[data-app-nav-open]");
-  const peoplePanel = document.querySelector("#people-panel");
-  const listToggle = document.querySelector("[data-person-list-open]");
+  // Nabídky „⋯“ jsou nativní <details>; skript jen doplní zavírání a polohu.
+  const closeMoreMenus = (except = null) => {
+    document.querySelectorAll(".more-menu[open]").forEach((menu) => {
+      if (menu !== except) menu.open = false;
+    });
+  };
+  document.addEventListener("toggle", (event) => {
+    const menu = event.target;
+    if (!menu.matches?.(".more-menu") || !menu.open) return;
+    closeMoreMenus(menu);
+    menu.classList.remove("opens-up", "opens-right");
+    const list = menu.querySelector(".more-menu-list");
+    const box = list.getBoundingClientRect();
+    const bounds = menu.closest(".detail-region, .app-content")?.getBoundingClientRect();
+    const top = Math.max(bounds?.top ?? 0, 0);
+    if (box.bottom > window.innerHeight && menu.getBoundingClientRect().top - box.height > top) {
+      menu.classList.add("opens-up");
+    }
+    if (box.left < Math.max(bounds?.left ?? 0, 0)) menu.classList.add("opens-right");
+  }, true);
+
+  const appNavigation = () => document.querySelector("#app-navigation");
+  const appMenuToggle = () => document.querySelector("[data-app-nav-open]");
+  const peoplePanel = () => document.querySelector("#people-panel");
+  const listToggle = () => document.querySelector("[data-person-list-open]");
+  const isNavigationOpen = () => appNavigation()?.classList.contains("is-open") ?? false;
+  const isListOpen = () => peoplePanel()?.classList.contains("is-open") ?? false;
   const appDrawerQuery = window.matchMedia("(max-width: 64rem)");
   const peopleDrawerQuery = window.matchMedia("(max-width: 44rem)");
   const syncDrawerAccessibility = (panel, isOpen, isDrawer) => {
@@ -41,63 +65,70 @@
     else panel.removeAttribute("aria-hidden");
   };
   const setAppNavigationOpen = (isOpen, { moveFocus = false, returnFocus = false } = {}) => {
-    appNavigation?.classList.toggle("is-open", isOpen);
-    appMenuToggle?.setAttribute("aria-expanded", String(isOpen));
+    appNavigation()?.classList.toggle("is-open", isOpen);
+    appMenuToggle()?.setAttribute("aria-expanded", String(isOpen));
     if (isOpen) setListOpen(false);
-    syncDrawerAccessibility(appNavigation, isOpen, appDrawerQuery.matches);
+    syncDrawerAccessibility(appNavigation(), isOpen, appDrawerQuery.matches);
     if (isOpen && moveFocus) {
-      appNavigation?.querySelector("[aria-current='page'], a")?.focus();
+      appNavigation()?.querySelector(".app-nav [aria-current='page'], .app-nav a")?.focus();
     } else if (!isOpen && returnFocus) {
-      appMenuToggle?.focus();
+      appMenuToggle()?.focus();
     }
   };
   const setListOpen = (isOpen, { moveFocus = false, returnFocus = false } = {}) => {
-    peoplePanel?.classList.toggle("is-open", isOpen);
-    listToggle?.setAttribute("aria-expanded", String(isOpen));
+    peoplePanel()?.classList.toggle("is-open", isOpen);
+    listToggle()?.setAttribute("aria-expanded", String(isOpen));
     if (isOpen) {
-      appNavigation?.classList.remove("is-open");
-      appMenuToggle?.setAttribute("aria-expanded", "false");
-      syncDrawerAccessibility(appNavigation, false, appDrawerQuery.matches);
+      appNavigation()?.classList.remove("is-open");
+      appMenuToggle()?.setAttribute("aria-expanded", "false");
+      syncDrawerAccessibility(appNavigation(), false, appDrawerQuery.matches);
     }
-    syncDrawerAccessibility(peoplePanel, isOpen, peopleDrawerQuery.matches);
+    syncDrawerAccessibility(peoplePanel(), isOpen, peopleDrawerQuery.matches);
     if (isOpen && moveFocus) {
-      peoplePanel?.querySelector("[aria-current='page'], a")?.focus();
+      peoplePanel()?.querySelector("[aria-current='page'], a")?.focus();
     } else if (!isOpen && returnFocus) {
-      listToggle?.focus();
+      listToggle()?.focus();
     }
   };
-  setAppNavigationOpen(false);
-  setListOpen(peoplePanel?.classList.contains("is-open") ?? false);
-  appMenuToggle?.addEventListener(
-    "click",
-    () => setAppNavigationOpen(
-      !appNavigation?.classList.contains("is-open"),
-      { moveFocus: true },
-    ),
-  );
-  document.querySelector("[data-app-nav-close]")?.addEventListener(
-    "click",
-    () => setAppNavigationOpen(false, { returnFocus: true }),
-  );
-  listToggle?.addEventListener("click", () => setListOpen(
-    !peoplePanel?.classList.contains("is-open"),
-    { moveFocus: true },
-  ));
-  document.querySelector("[data-person-list-close]")?.addEventListener(
-    "click",
-    () => setListOpen(false, { returnFocus: true }),
-  );
+  const syncShell = () => {
+    updateThemeLabel();
+    setAppNavigationOpen(false);
+    setListOpen(isListOpen());
+  };
+  syncShell();
+  document.body.addEventListener("htmx:historyRestore", syncShell);
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    const menu = target.closest?.(".more-menu");
+    // Volba v nabídce ji zavře, přepnutí motivu ji nechá otevřenou.
+    if (menu && target.closest(".more-menu-list a")) menu.open = false;
+    closeMoreMenus(menu);
+    if (target.closest?.("[data-theme-toggle]")) toggleTheme();
+    else if (target.closest?.("[data-app-nav-open]")) setAppNavigationOpen(!isNavigationOpen(), { moveFocus: true });
+    else if (target.closest?.("[data-app-nav-close]")) setAppNavigationOpen(false, { returnFocus: true });
+    else if (target.closest?.("[data-person-list-open]")) setListOpen(!isListOpen(), { moveFocus: true });
+    else if (target.closest?.("[data-person-list-close]")) setListOpen(false, { returnFocus: true });
+  });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    const menu = document.querySelector(".more-menu[open]");
+    if (menu) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+      // Jedno stisknutí zavře jen nabídku, ne i to, co je pod ní.
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      return;
+    }
     if (event.target.closest?.("[data-person-search-input], .person-suggestion")) {
       return;
     }
-    if (appNavigation?.classList.contains("is-open")) {
+    if (isNavigationOpen()) {
       setAppNavigationOpen(false, { returnFocus: true });
-    } else if (peoplePanel?.classList.contains("is-open")) {
+    } else if (isListOpen() && peopleDrawerQuery.matches) {
       setListOpen(false, { returnFocus: true });
     }
-  });
+  }, true);
   const bindMediaQueryChange = (query, handler) => {
     if (typeof query.addEventListener === "function") {
       query.addEventListener("change", handler);
@@ -109,7 +140,7 @@
     setAppNavigationOpen(false);
   });
   bindMediaQueryChange(peopleDrawerQuery, () => {
-    setListOpen(peoplePanel?.classList.contains("is-open") ?? false);
+    setListOpen(isListOpen());
   });
 
   const selectCurrentPerson = () => {
@@ -245,6 +276,8 @@
       return;
     }
     if (target.id === "person-detail") {
+      const region = target.closest(".detail-region");
+      if (region) region.scrollTop = 0;
       selectCurrentPerson();
       setListOpen(false);
       syncRelationshipPersonIdentification(target);

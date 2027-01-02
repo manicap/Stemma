@@ -1,4 +1,8 @@
+import re
+from pathlib import Path
+
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
 
@@ -46,7 +50,7 @@ class ApplicationShellWebTests(TestCase):
             "Zatím zde nejsou žádné osoby, které můžete zobrazit.",
         )
         self.assertContains(response, "Plánovaná oblast", count=3)
-        self.assertContains(response, 'aria-disabled="true"', count=4)
+        self.assertContains(response, 'aria-disabled="true"', count=1)
 
     def test_global_navigation_is_stable_and_marks_active_section(self) -> None:
         overview_response = self.client.get(reverse("common:overview"))
@@ -57,10 +61,14 @@ class ApplicationShellWebTests(TestCase):
             self.assertContains(response, ">Přehled</span>", html=False)
             self.assertContains(response, ">Osoby</span>", html=False)
             self.assertContains(response, "Rodokmen")
-            self.assertContains(response, "Dokumenty")
-            self.assertContains(response, "Místa")
-            self.assertContains(response, "Materiály / zdroje")
-            self.assertContains(response, "Můj prostor")
+            self.assertContains(response, ">Místa</span>", html=False)
+            # Ostatní plánované oblasti jsou jen na Přehledu.
+            self.assertNotContains(response, "Materiály / zdroje")
+            self.assertNotContains(response, ">Koš</span>", html=False)
+            self.assertNotContains(response, ">Zálohy</span>", html=False)
+        self.assertContains(overview_response, "Dokumenty a zdroje")
+        self.assertNotContains(people_response, "Dokumenty")
+        self.assertNotContains(people_response, "Můj prostor")
         self.assertContains(
             overview_response,
             f'href="{reverse("common:overview")}" aria-current="page"',
@@ -69,6 +77,36 @@ class ApplicationShellWebTests(TestCase):
             people_response,
             f'href="{reverse("people:index")}" aria-current="page"',
         )
+
+    def test_account_menu_replaces_top_bar_actions(self) -> None:
+        """Účet je v pruhu i v liště pro tablet; nepřihlášený má přihlášení."""
+
+        url = reverse("people:index")
+        anonymous = self.client.get(url)
+        self.assertContains(anonymous, ">Přihlásit se</a>", count=2)
+        self.assertNotContains(anonymous, "account-menu")
+        self.client.force_login(
+            get_user_model().objects.create_user(username="babicka")
+        )
+        response = self.client.get(url)
+        self.assertContains(response, ">BA</summary>", count=2)
+        self.assertContains(response, ">Změna hesla</a>", count=2)
+        self.assertContains(response, ">Odhlásit se</button>", count=2)
+        self.assertNotContains(response, "Přihlásit se")
+
+    def test_styles_are_local_square_and_have_czech_fonts(self) -> None:
+        css = Path(finders.find("people/stemma.css")).read_text("utf-8")
+        self.assertNotRegex(css, r"https?:|@import")
+        self.assertEqual(
+            set(re.findall(r"border-radius:\s*([^;}]+)", css)),
+            {"0", "999px"},
+        )
+        for font in re.findall(r'url\("([^"]+)"\)', css):
+            self.assertIsNotNone(finders.find(f"people/{font}"), font)
+        for licence in ("INTER", "SOURCE-SERIF-4"):
+            self.assertIsNotNone(
+                finders.find(f"people/fonts/{licence}-LICENSE.txt")
+            )
 
     def test_dark_is_default_but_local_preference_can_override_it(self) -> None:
         response = self.client.get(reverse("common:overview"))
