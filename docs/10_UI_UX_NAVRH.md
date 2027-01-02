@@ -1,9 +1,9 @@
 # Návrh UI/UX
 
 **Dokument:** 10  
-**Verze:** 0.47
+**Verze:** 0.48
 **Stav:** schválený pracovní základ  
-**Datum revize:** 31. 12. 2026
+**Datum revize:** 2. 1. 2027
 
 ## 1. Účel dokumentu
 
@@ -509,8 +509,8 @@ protistrany z osob dostupných v person browseru (bez vybrané osoby), neúplné
 datum, poznámku, dostupný access a stav ověření; u rodiče a dítěte volbu
 **Typ** (Biologický, Adoptivní, Nevlastní, Pěstounský), u sourozence (Biologický bez
 známých rodičů, Adoptivní, Nevlastní, Sociální), u poručenství **Směr
-poručenství**. Konec období se zobrazí jen u typu s rozmezím (vyplněný nebo
-chybný zůstává vidět). Popisky na kartě vycházejí z typu vazby a pohlaví
+poručenství**. Datum je jedno textové pole, období přijme jen u zvoleného
+typu s jeho podporou. Popisky na kartě vycházejí z typu vazby a pohlaví
 protistrany; poručenství, nevlastní a sociální sourozenectví, přátelství a jiná
 vazba ukazují „Období: …“, je-li vyplněné, jiná vazba i svou povinnou poznámku.
 U každé uložené vazby kromě `spouse` a `godparent` vidí uživatel s
@@ -602,12 +602,12 @@ událost. Typy
 událost existuje; opakovatelné typy zůstávají. U každé dostupné životní
 události vidí uživatel s `events.change_event` akci **Upravit** (stejně na
 detailu události). Formulář u vzdělání, vojenské služby, zaměstnání a jiné události nabízí
-datum od–do (konec rok/měsíc/den); u ostatních typů se rozmezí nenabízí. Název
+pole „Datum nebo období“, ostatní jen „Datum“. Název
 je povinný u opakovatelných typů kromě sňatku a rozvodu a jeho popisek odpovídá typu (např. „Škola nebo
 obor“, „Zaměstnavatel nebo pozice“). Formulář v nadpisu
 zobrazuje pevný typ a vysvětluje, že hlavní role osoby je daná akcí; klient
 typ ani roli nemůže změnit. Umožňuje zadat
-neúplné datum, jeho kvalifikátor, původní text a poznámku, strukturované místo,
+datum v jednom poli s okamžitým potvrzením, původní zápis a poznámku k datu, strukturované místo,
 lokalizační detail, název, popis, dostupný access a stav ověření. Jiní
 participanti se ve formuláři nezobrazují ani nemění.
 

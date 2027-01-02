@@ -3,7 +3,8 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
 from django.db.models import Q
 
-from common.choices import AccessLevel, DatePrecision
+from common.choices import AccessLevel
+from common.date_fields import PartialDateFormMixin
 from common.permissions import can_view_access_level
 
 from .models import (
@@ -137,10 +138,9 @@ _RELATIONSHIP_TYPE_LABELS = {
     "step_sibling": "Nevlastní",
     "social_sibling": "Sociální (blízký jako sourozenec)",
 }
-_RELATIONSHIP_RANGE_FIELDS = ("end_year", "end_month", "end_day")
 
 
-class PersonRelationshipForm(forms.ModelForm):
+class PersonRelationshipForm(PartialDateFormMixin, forms.ModelForm):
     """HTTP validace zápisu a úpravy vazby osoby.
 
     Účastníky ani libovolný typ formulář nepřijímá: typ lze volit jen mezi
@@ -165,17 +165,17 @@ class PersonRelationshipForm(forms.ModelForm):
         empty_label="Vyberte osobu",
     )
 
+    field_order = (
+        "direction",
+        "relationship_type_code",
+        "counterpart",
+        "date_text",
+    )
+    more_fields = ("original_date_text", "date_note")
+
     class Meta:
         model = Relationship
         fields = (
-            "date_precision",
-            "date_qualifier",
-            "start_year",
-            "start_month",
-            "start_day",
-            "end_year",
-            "end_month",
-            "end_day",
             "original_date_text",
             "date_note",
             "note",
@@ -183,15 +183,7 @@ class PersonRelationshipForm(forms.ModelForm):
             "verification_status",
         )
         labels = {
-            "date_precision": "Přesnost data",
-            "date_qualifier": "Upřesnění data",
-            "start_year": "Rok začátku",
-            "start_month": "Měsíc začátku",
-            "start_day": "Den začátku",
-            "end_year": "Rok konce",
-            "end_month": "Měsíc konce",
-            "end_day": "Den konce",
-            "original_date_text": "Původní zápis data",
+            "original_date_text": "Původní zápis v prameni",
             "date_note": "Poznámka k datu",
             "note": "Poznámka",
             "access_level": "Přístup",
@@ -200,12 +192,6 @@ class PersonRelationshipForm(forms.ModelForm):
         widgets = {
             "date_note": forms.Textarea(attrs={"rows": 3}),
             "note": forms.Textarea(attrs={"rows": 4}),
-            "start_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
-            "start_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
-            "start_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
-            "end_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
-            "end_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
-            "end_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
         }
 
     def __init__(
@@ -232,12 +218,6 @@ class PersonRelationshipForm(forms.ModelForm):
             if selected in types_by_code:
                 # model validuje rozmezí proti právě zvolenému typu
                 self.instance.relationship_type = types_by_code[selected]
-            field.widget.attrs["data-relationship-type-select"] = ""
-            field.widget.attrs["data-range-types"] = " ".join(
-                code
-                for code, item in types_by_code.items()
-                if item.supports_date_range
-            )
         else:
             del self.fields["relationship_type_code"]
         if self.instance.relationship_type.code == "other":
@@ -245,9 +225,18 @@ class PersonRelationshipForm(forms.ModelForm):
             self.fields["note"].label = "Co vazba znamená (poznámka)"
         if kind != "guardian":
             del self.fields["direction"]
-        any_range = (
-            any(item.supports_date_range for item in types_by_code.values())
-            or self.instance.relationship_type.supports_date_range
+        # O období rozhoduje právě zvolený typ; popisek platí pro celou skupinu.
+        self.date_field.configure(
+            supports_range=self.instance.relationship_type.supports_date_range,
+            subject="Tento typ vztahu",
+            type_field="relationship_type_code"
+            if "relationship_type_code" in self.fields
+            else "",
+            range_types=tuple(
+                code
+                for code, item in types_by_code.items()
+                if item.supports_date_range
+            ),
         )
         if kind is None:
             del self.fields["counterpart"]
@@ -267,41 +256,18 @@ class PersonRelationshipForm(forms.ModelForm):
             self.fields["counterpart"].widget.attrs[
                 "data-relationship-person-select"
             ] = ""
-            self.order_fields(
-                ("direction", "relationship_type_code", "counterpart")
-            )
         self.fields["access_level"].choices = tuple(
             (value, label)
             for value, label in AccessLevel.choices
             if can_view_access_level(actor=actor, access_level=value)
         )
-        if kind is None and "relationship_type_code" in self.fields:
-            self.order_fields(("relationship_type_code",))
-        if not any_range:
-            for field_name in _RELATIONSHIP_RANGE_FIELDS:
-                del self.fields[field_name]
-            self.fields["date_precision"].choices = tuple(
-                (value, label)
-                for value, label in DatePrecision.choices
-                if value != DatePrecision.RANGE
-            )
-
-    @property
-    def hide_range_fields(self) -> bool:
-        """Skrytí konce období; vyplněné nebo chybné pole se neschovává."""
-
-        return (
-            "end_year" in self.fields
-            and not self.instance.relationship_type.supports_date_range
-            and not any(
-                self[name].value() or self[name].errors
-                for name in _RELATIONSHIP_RANGE_FIELDS
-            )
-        )
 
 
-class PersonNameForm(forms.ModelForm):
+class PersonNameForm(PartialDateFormMixin, forms.ModelForm):
     """HTTP validace alternativního jména; normalizace se nepřijímá."""
+
+    field_order = ("name_type", "value", "date_text")
+    more_fields = ("original_date_text", "date_note")
 
     class Meta:
         model = PersonName
@@ -309,14 +275,6 @@ class PersonNameForm(forms.ModelForm):
             "name_type",
             "value",
             "note",
-            "date_precision",
-            "date_qualifier",
-            "start_year",
-            "start_month",
-            "start_day",
-            "end_year",
-            "end_month",
-            "end_day",
             "original_date_text",
             "date_note",
             "access_level",
@@ -326,15 +284,7 @@ class PersonNameForm(forms.ModelForm):
             "name_type": "Typ jména",
             "value": "Jméno",
             "note": "Poznámka",
-            "date_precision": "Přesnost data",
-            "date_qualifier": "Upřesnění data",
-            "start_year": "Rok začátku",
-            "start_month": "Měsíc začátku",
-            "start_day": "Den začátku",
-            "end_year": "Rok konce",
-            "end_month": "Měsíc konce",
-            "end_day": "Den konce",
-            "original_date_text": "Původní zápis data",
+            "original_date_text": "Původní zápis v prameni",
             "date_note": "Poznámka k datu",
             "access_level": "Přístup",
             "verification_status": "Ověření",
@@ -342,12 +292,6 @@ class PersonNameForm(forms.ModelForm):
         widgets = {
             "note": forms.Textarea(attrs={"rows": 3}),
             "date_note": forms.Textarea(attrs={"rows": 2}),
-            "start_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
-            "start_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
-            "start_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
-            "end_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
-            "end_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
-            "end_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
         }
 
     def __init__(self, *args, actor, **kwargs) -> None:

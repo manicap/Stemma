@@ -86,7 +86,7 @@ class PersonEventDetailWebTests(TestCase):
 
         self.assertContains(response, "Rodinné setkání")
         self.assertContains(response, self.other_type.name)
-        self.assertContains(response, "přibližně 1920")
+        self.assertContains(response, "asi 1920")
         self.assertContains(response, "Praha")
         self.assertContains(response, "Staré Město")
         self.assertContains(response, "Bezpečný popis události.")

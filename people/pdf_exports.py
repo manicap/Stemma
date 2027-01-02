@@ -26,7 +26,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from common.choices import DatePrecision, DateQualifier
+from common.date_text import format_record_date
 from events.selectors import get_visible_person_events
 from places.place_selectors import (
     get_visible_access_levels,
@@ -104,50 +104,6 @@ def _related_person_name(person: Person) -> str:
     return name or "Osoba"
 
 
-def _format_date_parts(
-    year: int | None,
-    month: int | None,
-    day: int | None,
-) -> str | None:
-    if year is None:
-        return None
-    if month is None:
-        return str(year)
-    if day is None:
-        return f"{month}/{year}"
-    return f"{day}. {month}. {year}"
-
-
-def _format_partial_date(value: object, *, unknown: str) -> str:
-    original = str(getattr(value, "original_date_text", "") or "").strip()
-    if original:
-        return original
-
-    start = _format_date_parts(
-        getattr(value, "start_year", None),
-        getattr(value, "start_month", None),
-        getattr(value, "start_day", None),
-    )
-    if start is None:
-        return unknown
-
-    prefix = {
-        DateQualifier.NONE: "",
-        DateQualifier.APPROXIMATE: "přibližně ",
-        DateQualifier.BEFORE: "před ",
-        DateQualifier.AFTER: "po ",
-    }.get(getattr(value, "date_qualifier", None), "")
-    if getattr(value, "date_precision", None) != DatePrecision.RANGE:
-        return f"{prefix}{start}"
-
-    end = _format_date_parts(
-        getattr(value, "end_year", None),
-        getattr(value, "end_month", None),
-        getattr(value, "end_day", None),
-    )
-    return f"{prefix}{start}–{end}" if end else f"{prefix}{start}"
-
-
 def _residence_item(
     residence: object,
     levels: tuple[str, ...],
@@ -158,7 +114,7 @@ def _residence_item(
     lines = [str(residence.residence_type.name)]
     if place_name and address:
         lines.append(address)
-    lines.append(_format_partial_date(residence, unknown="Období neuvedeno"))
+    lines.append(format_record_date(residence, "Období neuvedeno"))
     note = str(getattr(residence, "note", "") or "").strip()
     if note:
         lines.append(note)
@@ -217,7 +173,7 @@ def _event_item(event: object) -> PdfListItem:
     title = str(event.card_title)
     # Typ se uvádí jen jednou: bez vlastního názvu je už v nadpisu.
     lines = [str(event.event_type.name)] if event.title else []
-    lines.append(_format_partial_date(event, unknown="Datum neuvedeno"))
+    lines.append(format_record_date(event, "Datum neuvedeno"))
     for value in (
         getattr(event, "presentation_place_name", None),
         event.location_detail,

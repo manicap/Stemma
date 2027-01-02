@@ -9,8 +9,6 @@ from django.utils import timezone
 
 from common.choices import (
     AccessLevel,
-    DatePrecision,
-    DateQualifier,
     VerificationStatus,
 )
 from events.models import Event
@@ -26,14 +24,7 @@ from .use_cases import (
 
 FIELDS = (
     "counterpart",
-    "date_precision",
-    "date_qualifier",
-    "start_year",
-    "start_month",
-    "start_day",
-    "end_year",
-    "end_month",
-    "end_day",
+    "date_text",
     "original_date_text",
     "date_note",
     "note",
@@ -51,8 +42,7 @@ class OtherRelationshipsWebTests(FamilyTestCase):
     @staticmethod
     def data(**overrides):
         return {
-            "date_precision": DatePrecision.UNKNOWN,
-            "date_qualifier": DateQualifier.NONE,
+            "date_text": "",
             "original_date_text": "",
             "date_note": "",
             "note": "Kolega z dílny",
@@ -97,7 +87,7 @@ class OtherRelationshipsWebTests(FamilyTestCase):
             "relationship_type_code",
         )
         self.assert_fields(
-            self.url("other-create", self.anna), "title", "end_year"
+            self.url("other-create", self.anna), "title", "date_text"
         )
 
     def test_create_every_kind_and_show_on_both_cards(self) -> None:
@@ -163,9 +153,7 @@ class OtherRelationshipsWebTests(FamilyTestCase):
         self.create(
             "sibling",
             relationship_type_code="step_sibling",
-            date_precision=DatePrecision.RANGE,
-            start_year=1950,
-            end_year=1960,
+            date_text="1950–1960",
         )
         self.assertIn("1950–1960", self.card("relationships", self.anna))
 
@@ -375,9 +363,7 @@ class OtherRelationshipsWebTests(FamilyTestCase):
         self.assertFalse(Event.objects.exists())
         values = self.event_data(
             title="Cesta",
-            date_precision=DatePrecision.RANGE,
-            start_year=1950,
-            end_year=1951,
+            date_text="1950–1951",
         )
         response = self.client.post(url, values, follow=True)
         self.assertContains(response, "Událost byla uložena.")

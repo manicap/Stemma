@@ -105,7 +105,7 @@ class PersonEventWebTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Rodinné setkání")
         self.assertContains(response, self.event_type.name)
-        self.assertContains(response, "přibližně 1920")
+        self.assertContains(response, "asi 1920")
         self.assertContains(response, "Praha")
         self.assertContains(response, "Staré Město")
         self.assertContains(response, "Dlouhý, ale bezpečný popis")

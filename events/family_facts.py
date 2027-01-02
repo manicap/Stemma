@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from django.db.models import Q, QuerySet
 
 from common.choices import DateQualifier
+from common.ordering import partial_date_ordering
 from people.models import Person
 
 from .models import Event, EventParticipant
@@ -116,7 +117,7 @@ def get_visible_spouse_facts(
         )
         .exclude(person_id=person.pk)
         .select_related("person")
-        .order_by("person_id", "event__sort_date", "event_id")
+        .order_by("person_id", *partial_date_ordering("event__"), "event_id")
     ):
         event = events[participant.event_id]
         spouses[participant.person_id] = participant.person
@@ -168,7 +169,7 @@ def get_visible_godparent_facts(
             role__code__in=("baptized_person", "godparent"),
         )
         .select_related("person", "role")
-        .order_by("person_id", "event__sort_date", "event_id")
+        .order_by("person_id", *partial_date_ordering("event__"), "event_id")
     ):
         if participant.person_id == person.pk:
             own_roles.setdefault(participant.event_id, set()).add(

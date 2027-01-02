@@ -10,7 +10,6 @@ from pypdf import PdfReader
 from common.choices import (
     AccessLevel,
     DatePrecision,
-    DateQualifier,
     VerificationStatus,
 )
 from events.life_events import LIFE_EVENT_KINDS, get_life_event_kind
@@ -68,11 +67,7 @@ class LifeEventTypesWebTests(TestCase):
     def form_data(code: str, **overrides: object) -> dict[str, object]:
         kind = get_life_event_kind(code)
         values: dict[str, object] = {
-            "date_precision": DatePrecision.YEAR,
-            "date_qualifier": DateQualifier.NONE,
-            "start_year": 1950,
-            "start_month": "",
-            "start_day": "",
+            "date_text": "1950",
             "original_date_text": "",
             "date_note": "",
             "place": "",
@@ -135,7 +130,7 @@ class LifeEventTypesWebTests(TestCase):
 
                 edited = self.client.post(
                     url(code, "edit", self.person.pk, event.pk),
-                    self.form_data(code, title="Upravený", start_year=1951),
+                    self.form_data(code, title="Upravený", date_text="1951"),
                     HTTP_HX_REQUEST="true",
                 )
                 self.assertEqual(edited.status_code, 200)
@@ -225,10 +220,7 @@ class LifeEventTypesWebTests(TestCase):
     def range_data(self, code: str, **overrides: object):
         return self.form_data(
             code,
-            date_precision=DatePrecision.RANGE,
-            start_year=1940,
-            end_year=1945,
-            **overrides,
+            **{"date_text": "1940–1945"} | overrides,
         )
 
     def test_range_is_saved_for_supporting_types(self) -> None:
@@ -259,7 +251,7 @@ class LifeEventTypesWebTests(TestCase):
     def test_range_end_before_start_is_rejected(self) -> None:
         response = self.client.post(
             url("education", "create", self.person.pk),
-            self.range_data("education") | {"end_year": 1930},
+            self.range_data("education", date_text="1940–1930"),
         )
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Event.objects.filter(event_type__code="education"))
@@ -268,26 +260,23 @@ class LifeEventTypesWebTests(TestCase):
         for code in NO_RANGE_CODES + ("birth", "death"):
             with self.subTest(code=code):
                 page = self.client.get(url(code, "create", self.person.pk))
-                self.assertNotContains(page, 'name="end_year"')
-                self.assertNotContains(
-                    page, f'value="{DatePrecision.RANGE}"'
-                )
+                self.assertContains(page, 'name="date_text"')
+                self.assertNotContains(page, "Datum nebo období")
                 response = self.client.post(
                     url(code, "create", self.person.pk),
                     self.range_data(code),
                 )
-                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "nemůže být období")
+                self.assertContains(response, 'value="1940–1945"')
                 self.assertFalse(
                     Event.objects.filter(event_type__code=code).exists()
                 )
         for code in RANGE_CODES:
             page = self.client.get(url(code, "create", self.person.pk))
-            self.assertContains(page, 'name="end_year"')
+            self.assertContains(page, "Datum nebo období")
 
-    def test_end_fields_ignored_for_unsupported_type_year_precision(
-        self,
-    ) -> None:
-        response = self.create("graduation", end_year=1999)
+    def test_forged_date_parts_are_ignored(self) -> None:
+        response = self.create("graduation", start_year=1800, end_year=1999)
         self.assertEqual(response.status_code, 302)
         self.assertIsNone(Event.objects.get().end_year)
 
@@ -299,9 +288,7 @@ class LifeEventTypesWebTests(TestCase):
         event = Event.objects.get()
         response = self.client.post(
             url("employment", "edit", self.person.pk, event.pk),
-            self.form_data(
-                "employment", end_year=1945, end_month="", end_day=""
-            ),
+            self.form_data("employment"),
         )
         self.assertEqual(response.status_code, 302)
         event.refresh_from_db()

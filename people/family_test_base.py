@@ -114,11 +114,7 @@ class FamilyTestCase(TestCase):
     @staticmethod
     def event_data(**overrides: object) -> dict[str, object]:
         return {
-            "date_precision": DatePrecision.UNKNOWN,
-            "date_qualifier": DateQualifier.NONE,
-            "start_year": "",
-            "start_month": "",
-            "start_day": "",
+            "date_text": "",
             "original_date_text": "",
             "date_note": "",
             "place": "",

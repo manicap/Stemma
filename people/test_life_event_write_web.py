@@ -10,7 +10,6 @@ from django.utils import timezone
 from common.choices import (
     AccessLevel,
     DatePrecision,
-    DateQualifier,
     VerificationStatus,
 )
 from events.models import Event, EventParticipant, EventType, ParticipantRole
@@ -56,11 +55,7 @@ class PersonLifeEventWriteWebTests(TestCase):
 
     def form_data(self, **overrides: object) -> dict[str, object]:
         values: dict[str, object] = {
-            "date_precision": DatePrecision.YEAR,
-            "date_qualifier": DateQualifier.NONE,
-            "start_year": 1890,
-            "start_month": "",
-            "start_day": "",
+            "date_text": "1890",
             "original_date_text": "",
             "date_note": "",
             "place": "",
@@ -106,8 +101,7 @@ class PersonLifeEventWriteWebTests(TestCase):
             reverse("people:birth-create", args=(self.person.pk,))
             + "?q=anna&sort=oldest",
             self.form_data(
-                date_qualifier=DateQualifier.APPROXIMATE,
-                start_year=1885,
+                date_text="asi 1885",
             ),
             HTTP_HX_REQUEST="true",
         )
@@ -129,7 +123,7 @@ class PersonLifeEventWriteWebTests(TestCase):
             + "?q=anna&sort=oldest",
         )
         self.assertContains(response, "Narození:")
-        self.assertContains(response, "přibližně 1885")
+        self.assertContains(response, "asi 1885")
         self.assertContains(response, 'hx-swap-oob="outerHTML"')
         self.assertContains(response, "Upravit narození")
 
@@ -142,9 +136,7 @@ class PersonLifeEventWriteWebTests(TestCase):
             reverse("people:death-create", args=(self.person.pk,))
             + "?category=&sort=last_name_asc",
             self.form_data(
-                date_precision=DatePrecision.MONTH,
-                start_year=1975,
-                start_month=4,
+                date_text="duben 1975",
                 access_level=AccessLevel.AUTHENTICATED,
             ),
         )
@@ -198,10 +190,7 @@ class PersonLifeEventWriteWebTests(TestCase):
                 args=(self.person.pk, event.pk),
             ),
             self.form_data(
-                date_precision=DatePrecision.EXACT,
-                start_year=1891,
-                start_month=2,
-                start_day=3,
+                date_text="3. 2. 1891",
                 description="Opravený zápis",
             ),
             HTTP_HX_REQUEST="true",
@@ -227,14 +216,14 @@ class PersonLifeEventWriteWebTests(TestCase):
 
         create_response = self.client.post(
             reverse("people:death-create", args=(self.person.pk,)),
-            self.form_data(start_year=1950),
+            self.form_data(date_text="1950"),
         )
         update_response = self.client.post(
             reverse(
                 "people:birth-edit",
                 args=(self.person.pk, event.pk),
             ),
-            self.form_data(start_year=1900),
+            self.form_data(date_text="1900"),
         )
 
         self.assertEqual(create_response.status_code, 403)
@@ -279,7 +268,7 @@ class PersonLifeEventWriteWebTests(TestCase):
                 "people:birth-edit",
                 args=(self.person.pk, event.pk),
             ),
-            self.form_data(start_year=1891),
+            self.form_data(date_text="1891"),
         )
 
         self.assertEqual(response.status_code, 404)
@@ -295,10 +284,7 @@ class PersonLifeEventWriteWebTests(TestCase):
         invalid = self.client.post(
             reverse("people:birth-create", args=(self.person.pk,)),
             self.form_data(
-                date_precision=DatePrecision.EXACT,
-                start_year=1890,
-                start_month=2,
-                start_day=31,
+                date_text="31. 2. 1890",
             ),
         )
         self.assertEqual(invalid.status_code, 200)
@@ -324,7 +310,7 @@ class PersonLifeEventWriteWebTests(TestCase):
         )
         duplicate = self.client.post(
             reverse("people:birth-create", args=(self.person.pk,)),
-            self.form_data(start_year=1880),
+            self.form_data(date_text="1880"),
         )
         self.assertEqual(duplicate.status_code, 403)
         self.assertNotContains(duplicate, "1870", status_code=403)
@@ -384,7 +370,7 @@ class PersonLifeEventWriteWebTests(TestCase):
                 "people:birth-edit",
                 args=(self.person.pk, death.pk),
             ),
-            self.form_data(start_year=1900),
+            self.form_data(date_text="1900"),
         )
         self.assertEqual(wrong_type.status_code, 404)
 
@@ -393,7 +379,7 @@ class PersonLifeEventWriteWebTests(TestCase):
                 "people:birth-edit",
                 args=(self.witness.pk, birth.pk),
             ),
-            self.form_data(start_year=1900),
+            self.form_data(date_text="1900"),
         )
         self.assertEqual(wrong_person.status_code, 404)
 
@@ -403,7 +389,7 @@ class PersonLifeEventWriteWebTests(TestCase):
                 "people:birth-edit",
                 args=(self.person.pk, birth.pk),
             ),
-            self.form_data(start_year=1900),
+            self.form_data(date_text="1900"),
         )
         self.assertEqual(archived.status_code, 404)
 
@@ -416,7 +402,7 @@ class PersonLifeEventWriteWebTests(TestCase):
                 "people:birth-edit",
                 args=(self.person.pk, birth.pk),
             ),
-            self.form_data(start_year=1900),
+            self.form_data(date_text="1900"),
         )
         self.assertEqual(deleted.status_code, 404)
 
@@ -431,7 +417,7 @@ class PersonLifeEventWriteWebTests(TestCase):
                 "people:death-edit",
                 args=(self.person.pk, death.pk),
             ),
-            self.form_data(start_year=1971),
+            self.form_data(date_text="1971"),
         )
         self.assertEqual(hidden_current_place.status_code, 404)
         Event.objects.filter(pk=death.pk).update(place=None)
@@ -444,7 +430,7 @@ class PersonLifeEventWriteWebTests(TestCase):
         self.assertFalse(actor.user_permissions.filter(pk=add_permission.pk).exists())
         revoked = self.client.post(
             reverse("people:death-create", args=(self.person.pk,)),
-            self.form_data(start_year=1980),
+            self.form_data(date_text="1980"),
         )
         self.assertEqual(revoked.status_code, 403)
         revoked_change = self.client.post(
@@ -452,7 +438,7 @@ class PersonLifeEventWriteWebTests(TestCase):
                 "people:death-edit",
                 args=(self.person.pk, death.pk),
             ),
-            self.form_data(start_year=1980),
+            self.form_data(date_text="1980"),
         )
         self.assertEqual(revoked_change.status_code, 403)
 
@@ -467,7 +453,7 @@ class PersonLifeEventWriteWebTests(TestCase):
 
         response = self.client.post(
             reverse("people:birth-create", args=(self.person.pk,)),
-            self.form_data(start_year=1885),
+            self.form_data(date_text="1885"),
             HTTP_HX_REQUEST="true",
         )
 

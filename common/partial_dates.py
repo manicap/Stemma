@@ -187,20 +187,14 @@ def _validate_precision(value: PartialDateValue, errors: ErrorMap) -> None:
             errors,
         )
     elif value.date_precision == DatePrecision.RANGE:
-        _require_component(
-            value,
-            "start_year",
-            errors,
-            "missing_range_start",
-            "Rozmezí musí mít začátek.",
-        )
-        _require_component(
-            value,
-            "end_year",
-            errors,
-            "missing_range_end",
-            "Rozmezí musí mít konec.",
-        )
+        # Prázdná mez znamená „není uvedena“, nikdy „trvá dodnes“.
+        if value.start_year is None and value.end_year is None:
+            _add_error(
+                errors,
+                "start_year",
+                "Rozmezí musí mít začátek nebo konec.",
+                "missing_range_boundary",
+            )
     elif value.date_precision == DatePrecision.UNKNOWN:
         _reject_components(
             value,

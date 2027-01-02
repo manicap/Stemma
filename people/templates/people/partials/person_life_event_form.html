@@ -31,13 +31,7 @@
       </div>
     {% endif %}
     {% include "common/form_legend.html" with form=life_event_form %}
-    {% for field in life_event_form %}
-      {% if field.name == "counterpart" %}
-        {% include "people/partials/person_picker_field.html" with field=field %}
-      {% elif field.name not in life_event_form.hidden_field_names %}
-        {% include "common/form_field.html" with field=field %}
-      {% endif %}
-    {% endfor %}
+    {% include "common/form_fields.html" with form=life_event_form %}
     <div class="form-actions">
       <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
       <a class="secondary-button" data-cancel-edit data-person-browser-link href="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:events' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>

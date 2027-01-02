@@ -1,4 +1,4 @@
-<article class="person-detail">
+{% load partial_dates %}<article class="person-detail">
   {% include "people/partials/person_header.html" %}
   {% include "people/partials/person_tabs.html" %}
 
@@ -32,7 +32,7 @@
             {% if event.title %}<small class="health-record-type">{{ event.event_type.name }}</small>{% endif %}
             <strong><a data-person-browser-link href="{% url 'people:event-detail' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:event-detail' selected_person.pk event.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">{{ event.card_title }}</a></strong>
             <p class="health-record-date">
-              {% include "people/partials/event_date.html" %}
+              {{ event|record_date }}
             </p>
             {% if event.presentation_place_name %}<p>{{ event.presentation_place_name }}</p>{% endif %}
             {% if event.location_detail %}<p>{{ event.location_detail }}</p>{% endif %}

@@ -5,6 +5,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 
+from common.ordering import partial_date_ordering
 from common.permissions import (
     can_view_access_level,
     require_active_actor_permission,
@@ -38,7 +39,9 @@ def _visible_health_records(
             get_health_record_visibility_filter(actor=actor)
         )
         .select_related("person", "record_type", "place", "created_by")
-        .order_by("sort_date", "sort_date_end", "record_type__sort_order", "pk")
+        .order_by(
+            *partial_date_ordering(), "record_type__sort_order", "pk"
+        )
     )
 
 
@@ -120,7 +123,9 @@ def _archived_health_records_for_management(
             person_id=current_person.pk,
         )
         .select_related("person", "record_type", "place", "created_by")
-        .order_by("sort_date", "sort_date_end", "record_type__sort_order", "pk")
+        .order_by(
+            *partial_date_ordering(), "record_type__sort_order", "pk"
+        )
     )
 
 
@@ -195,7 +200,9 @@ def _soft_deleted_health_records_for_management(
             person_id=current_person.pk,
         )
         .select_related("person", "record_type", "place", "created_by")
-        .order_by("sort_date", "sort_date_end", "record_type__sort_order", "pk")
+        .order_by(
+            *partial_date_ordering(), "record_type__sort_order", "pk"
+        )
     )
 
 

@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.55 – 2. 1. 2027
+
+- `02` 0.97, `03` 0.71, `06` 1.28 (body 264 až 266), `07` 0.91, `10` 0.48,
+  `11` 0.88, `00_README` 1.00: datum v jednom textovém poli, okamžité
+  potvrzení, otevřené období a jednotný zápis data; `?v=20270102-datum`,
+- migrace `people.0012`: dvě omezení proti dvojímu otevřenému období vztahu,
+- bez nového oprávnění.
+
 ## Verze 1.54 – 31. 12. 2026
 
 - `06` 1.27 (body 262 a 263, mění bod 255), `13` 0.2, `02` 0.96, `04` 0.69,

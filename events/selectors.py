@@ -14,6 +14,7 @@ from django.db.models import (
 )
 
 from common.choices import AccessLevel
+from common.ordering import partial_date_ordering
 from common.permissions import (
     can_view_access_level,
     can_view_all_trash,
@@ -92,6 +93,7 @@ def get_visible_person_events(
             )
         )
         .distinct()
+        .order_by(*partial_date_ordering(), "pk")
     )
 
 

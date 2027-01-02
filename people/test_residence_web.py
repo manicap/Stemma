@@ -107,7 +107,7 @@ class PersonResidenceWebTests(TestCase):
         self.assertContains(response, "Staré Město 12")
         self.assertContains(response, "Rodinný dům.")
         self.assertContains(response, self.residence_type.name)
-        self.assertContains(response, "přibližně 1900")
+        self.assertContains(response, "asi 1900")
         self.assertNotContains(response, "latitude")
         self.assertNotContains(response, "longitude")
         self.assertNotRegex(response.content.decode(), r"/mista/\d")

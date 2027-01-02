@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.http import Http404, HttpRequest, HttpResponse
 from django.views.decorators.http import require_http_methods
 
+from common.date_fields import DATE_PART_FIELDS
 from places.forms import ResidenceForm
 from places.models import Residence
 from places.place_selectors import RESIDENCE_CHANGE_PERMISSION
@@ -28,7 +29,10 @@ from .views import _add_service_errors, _visible_person_page
 def _input_from_form(form: ResidenceForm, person: Person) -> ResidenceInput:
     return ResidenceInput(
         person=person,
-        **{name: form.cleaned_data[name] for name in ResidenceForm.Meta.fields},
+        **{
+            name: form.cleaned_data[name]
+            for name in (*ResidenceForm.Meta.fields, *DATE_PART_FIELDS)
+        },
     )
 
 

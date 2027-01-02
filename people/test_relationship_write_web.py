@@ -76,14 +76,7 @@ class PersonRelationshipWriteWebTests(TestCase):
     def form_data(self, **overrides: object) -> dict[str, object]:
         values: dict[str, object] = {
             "counterpart": self.other.pk,
-            "date_precision": DatePrecision.UNKNOWN,
-            "date_qualifier": DateQualifier.NONE,
-            "start_year": "",
-            "start_month": "",
-            "start_day": "",
-            "end_year": "",
-            "end_month": "",
-            "end_day": "",
+            "date_text": "",
             "original_date_text": "",
             "date_note": "",
             "note": "Podle matriky",
@@ -153,9 +146,7 @@ class PersonRelationshipWriteWebTests(TestCase):
             self.create_url("partner", person=self.third),
             self.form_data(
                 counterpart=self.person.pk,
-                date_precision=DatePrecision.RANGE,
-                start_year=1910,
-                end_year=1950,
+                date_text="1910–1950",
             ),
         )
 
@@ -259,16 +250,14 @@ class PersonRelationshipWriteWebTests(TestCase):
             self.create_url("parent"),
             self.form_data(
                 counterpart=self.third.pk,
-                date_precision=DatePrecision.RANGE,
-                start_year=1900,
-                end_year=1910,
+                date_text="1900–1910",
             ),
         )
 
         self.assertContains(duplicate, "Stejná vazba se stejným časovým")
         self.assertContains(cycle, "vytvořila cyklus")
         self.assertContains(parent_range, "Formulář se nepodařilo uložit")
-        self.assertContains(parent_range, "nepodporuje časové rozmezí")
+        self.assertContains(parent_range, "nemůže být období")
         self.assertEqual(Relationship.objects.count(), 1)
 
     def test_create_form_offers_progressive_person_picker(self) -> None:
@@ -356,7 +345,7 @@ class PersonRelationshipWriteWebTests(TestCase):
 
         response = self.client.post(
             self.create_url("partner"),
-            self.form_data(counterpart=self.third.pk, start_month=13),
+            self.form_data(counterpart=self.third.pk, date_text="13/1890"),
             HTTP_HX_REQUEST="true",
         )
 
@@ -395,9 +384,7 @@ class PersonRelationshipWriteWebTests(TestCase):
                 person_a=self.third.pk,
                 person_b=self.third.pk,
                 note="Opraveno",
-                date_precision=DatePrecision.YEAR,
-                date_qualifier=DateQualifier.APPROXIMATE,
-                start_year=1890,
+                date_text="asi 1890",
                 verification_status=VerificationStatus.VERIFIED,
             ),
             HTTP_HX_REQUEST="true",

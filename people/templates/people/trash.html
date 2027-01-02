@@ -1,5 +1,5 @@
 {% extends "common/base.html" %}
-
+{% load partial_dates %}
 {% block title %}Koš · Stemma{% endblock %}
 
 {% block content %}
@@ -40,7 +40,7 @@
               {% for entry in item.people %}<a href="{% url 'people:detail' entry.person.pk %}">{{ entry.person.first_name }} {{ entry.person.last_name }}{{ entry.suffix }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
             </p>
           {% endif %}
-          {% if item.kind != "grave-link" %}<p class="health-record-date">{% if item.kind == "residence" %}{% include "people/partials/residence_date.html" with residence=item.object %}{% elif item.kind == "health" %}{% include "people/partials/health_record_date.html" with health_record=item.object %}{% else %}{% include "people/partials/event_date.html" with event=item.object %}{% endif %}</p>{% endif %}
+          {% if item.kind != "grave-link" %}<p class="health-record-date">{% if item.kind == "residence" %}{{ item.object|record_date:"Období neuvedeno" }}{% elif item.kind == "health" %}{{ item.object|record_date }}{% else %}{{ item.object|record_date }}{% endif %}</p>{% endif %}
           {% if item.deletion_reason %}<p>Důvod smazání: {{ item.deletion_reason }}</p>{% endif %}
           <p class="muted-copy">Smazáno {{ item.deleted_at|date:"j. n. Y H:i" }}{% if trash_sees_all and item.owner %} · Smazal: {{ item.owner.get_full_name|default:item.owner.get_username }}{% endif %}</p>
           {% if item.kind == "health" %}<p class="muted-copy">Zdravotní záznam nelze trvale smazat.</p>{% elif item.purge_blocked %}<p class="muted-copy">Položku nelze trvale smazat, protože je napojena na materiály, ke kterým nemáte přístup.</p>{% endif %}

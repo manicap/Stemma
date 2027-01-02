@@ -26,9 +26,7 @@
       </div>
     {% endif %}
     {% include "common/form_legend.html" with form=health_record_form %}
-    {% for field in health_record_form %}
-      {% include "common/form_field.html" with field=field %}
-    {% endfor %}
+    {% include "common/form_fields.html" with form=health_record_form %}
     <div class="form-actions">
       <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
       <a class="secondary-button" data-cancel-edit href="{% if health_form_mode == 'edit' %}{% url 'people:health-record-detail' selected_person.pk selected_health_record.pk %}{% else %}{% url 'people:health' selected_person.pk %}{% endif %}" hx-get="{% if health_form_mode == 'edit' %}{% url 'people:health-record-detail' selected_person.pk selected_health_record.pk %}{% else %}{% url 'people:health' selected_person.pk %}{% endif %}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>

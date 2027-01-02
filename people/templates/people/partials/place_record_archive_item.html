@@ -1,8 +1,8 @@
-<article class="related-card">
+{% load partial_dates %}<article class="related-card">
   <small class="health-record-type">{{ entry.type_label }}</small>
   <strong>{{ entry.title }}</strong>
   {% for line in entry.lines %}<p>{{ line }}</p>{% endfor %}
-  {% if entry.residence %}<p class="health-record-date">{% include "people/partials/residence_date.html" with residence=entry.residence %}</p>{% endif %}
+  {% if entry.residence %}<p class="health-record-date">{{ entry.residence|record_date:"Období neuvedeno" }}</p>{% endif %}
   {% if entry.record.archive_reason %}<p>Důvod archivace: {{ entry.record.archive_reason }}</p>{% endif %}
   <p class="muted-copy">Archivováno {{ entry.record.archived_at|date:"j. n. Y" }}</p>
   {% if entry.restore_url or entry.trash_url %}

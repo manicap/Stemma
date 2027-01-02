@@ -131,6 +131,7 @@ def _birth_key(
     start = presentation.facts.birth_sort_date
     end = presentation.facts.birth_sort_date_end
     person = presentation.person
+    start = start or end
     if start is None:
         return (
             1,

@@ -1,4 +1,4 @@
-<article class="person-detail">
+{% load partial_dates %}<article class="person-detail">
   {% include "people/partials/person_header.html" %}
   {% include "people/partials/person_tabs.html" %}
 
@@ -47,7 +47,7 @@
               {% endfor %}
               {% for note in reason.notes %}<p>{{ note }}</p>{% endfor %}
               {% for period in reason.periods %}
-                <small class="health-record-date">Období: {% include "people/partials/event_date.html" with event=period %}</small>
+                <small class="health-record-date">Období: {{ period|record_date }}</small>
               {% endfor %}
               {% for edit_url in reason.edit_urls %}
                 <a class="secondary-button" data-person-browser-link href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#person-detail" hx-push-url="true">Upravit vztah</a>

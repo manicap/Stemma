@@ -244,8 +244,7 @@ class RelationshipArchiveWebTests(TestCase):
             ),
             {
                 "counterpart": self.partner.pk,
-                "date_precision": DatePrecision.UNKNOWN,
-                "date_qualifier": DateQualifier.NONE,
+                "date_text": "",
                 "access_level": AccessLevel.PUBLIC,
                 "verification_status": "unconfirmed",
                 "note": "",

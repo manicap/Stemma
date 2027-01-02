@@ -9,7 +9,8 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.utils import timezone
 
-from common.choices import AccessLevel, DatePrecision, DateQualifier
+from common.choices import AccessLevel, DateQualifier
+from common.date_text import format_partial_date
 from common.permissions import can_view_access_level
 from events.models import Event, EventParticipant
 from events.selectors import (
@@ -148,52 +149,6 @@ def _namesakes_without_active_birth(
     )
 
 
-def _format_date_parts(
-    year: int | None,
-    month: int | None,
-    day: int | None,
-) -> str | None:
-    if year is None:
-        return None
-    if month is None:
-        return str(year)
-    if day is None:
-        return f"{month}/{year}"
-    return f"{day}. {month}. {year}"
-
-
-def _format_partial_date(event: Event | None) -> str | None:
-    if event is None or event.date_precision == DatePrecision.UNKNOWN:
-        return None
-    if event.date_precision == DatePrecision.RANGE:
-        start = _format_date_parts(
-            event.start_year,
-            event.start_month,
-            event.start_day,
-        )
-        end = _format_date_parts(
-            event.end_year,
-            event.end_month,
-            event.end_day,
-        )
-        value = f"{start}–{end}" if start and end else start or end
-    else:
-        value = _format_date_parts(
-            event.start_year,
-            event.start_month,
-            event.start_day,
-        )
-    if value is None:
-        return None
-    prefix = {
-        DateQualifier.NONE: "",
-        DateQualifier.APPROXIMATE: "asi ",
-        DateQualifier.BEFORE: "před ",
-        DateQualifier.AFTER: "po ",
-    }[event.date_qualifier]
-    return f"{prefix}{value}"
-
-
 def _age_on(birth: date, reference: date) -> int:
     return reference.year - birth.year - (
         (reference.month, reference.day) < (birth.month, birth.day)
@@ -262,6 +217,18 @@ def _to_roman(value: int) -> str:
     return "".join(parts)
 
 
+def _birth_order(birth: Event | None) -> tuple[bool, date, date]:
+    """Neznámé narození je poslední; chybějící mez zastupuje ta známá."""
+
+    start = birth.sort_date if birth is not None else None
+    end = birth.sort_date_end if birth is not None else None
+    return (
+        start is None and end is None,
+        start or end or date.max,
+        end or date.max,
+    )
+
+
 def _roman_suffixes(
     *,
     people: tuple[Person, ...],
@@ -278,20 +245,7 @@ def _roman_suffixes(
         ordered = sorted(
             cohort,
             key=lambda person: (
-                unique_births[person.pk] is None
-                or unique_births[person.pk].sort_date is None,
-                (
-                    unique_births[person.pk].sort_date
-                    if unique_births[person.pk] is not None
-                    and unique_births[person.pk].sort_date is not None
-                    else date.max
-                ),
-                (
-                    unique_births[person.pk].sort_date_end
-                    if unique_births[person.pk] is not None
-                    and unique_births[person.pk].sort_date_end is not None
-                    else date.max
-                ),
+                *_birth_order(unique_births[person.pk]),
                 person.pk,
             ),
         )
@@ -353,8 +307,8 @@ def get_visible_person_presentations(
             PersonPresentation(
                 person=person,
                 facts=PersonDerivedFacts(
-                    birth_text=_format_partial_date(birth),
-                    death_text=_format_partial_date(death),
+                    birth_text=format_partial_date(birth) or None,
+                    death_text=format_partial_date(death) or None,
                     is_deceased=is_deceased,
                     age=age,
                     age_text=_format_age(age),

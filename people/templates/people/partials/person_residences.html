@@ -1,4 +1,4 @@
-<article class="person-detail">
+{% load partial_dates %}<article class="person-detail">
   {% include "people/partials/person_header.html" %}
   {% include "people/partials/person_tabs.html" %}
 
@@ -29,7 +29,7 @@
               <p>{{ residence.address_text }}</p>
             {% endif %}
             <p class="health-record-date">
-              {% include "people/partials/residence_date.html" %}
+              {{ residence|record_date:"Období neuvedeno" }}
             </p>
             {% if residence.note %}<p>{{ residence.note }}</p>{% endif %}
             {% include "people/partials/place_record_actions.html" with record=residence %}

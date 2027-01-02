@@ -1,9 +1,9 @@
 # Funkční specifikace
 
 **Dokument:** 02  
-**Verze:** 0.96
+**Verze:** 0.97
 **Stav:** pracovní návrh; implementovaný a cílový stav jsou rozlišeny
-**Datum revize:** 31. 12. 2026
+**Datum revize:** 2. 1. 2027
 
 ## 0. Jak číst stav funkcí
 
@@ -189,6 +189,35 @@ neoznačuje jako aktuální.
 
 Archivované osoby se ve výchozím seznamu nezobrazují. Oprávněný uživatel je může zobrazit zvláštní volbou filtru.
 
+### Zadávání a zobrazení data
+
+Události, bydliště, vztahy, další jména a zdravotní záznamy mají jedno textové
+pole „Datum“, u typů s podporou období „Datum nebo období“. Stemma z textu
+určí přesnost, upřesnění a části data; struktura v databázi se nemění.
+
+| Zápis | Význam |
+| --- | --- |
+| prázdné pole, `neznámé` | neznámé datum |
+| `1872`, `3/1872`, `březen 1872`, `12. 3. 1872`, `1872-03-12` | rok, měsíc, den |
+| `asi`, `cca`, `kolem`, `okolo`, `přibližně`, `~` | přibližně |
+| `před 1872`, `po 1872` | před, po |
+| `1924–1980`, `od 1924 do 1980`, `mezi 1924 a 1980` | období |
+| `od 1990`, `1990–`, `do 1990`, `–1990` | období s jednou uvedenou mezí |
+
+Na velikosti písmen, diakritice a mezerách nezáleží. Nejednoznačný zápis
+(`12. 3. 72`, `1872-12`, `1872-75`, `1870?`), neexistující den a období u typu,
+který ho nepodporuje, se odmítne s radou u pole. Slovní údaj patří do pole
+„Původní zápis v prameni“, které je s poznámkou k datu sbalené v části „Další
+údaje“.
+
+Pod polem se po pauze v psaní ukáže, jak Stemma zápisu rozumí. Odpovídá server
+na `POST /datum/`: jen přihlášeným, bez ukládání a bez čtení dat osob.
+
+Datum se všude zobrazuje stejně: `12. 3. 1872`, `3/1872`, `1872`, `asi 1872`,
+`před 1872`, `po 1872`, `1924–1980`, `od 1990`, `do 1990`. Původní zápis se na
+kartě a v PDF ukáže jen místo chybějícího data; vedle známého data je v detailu
+události a zdravotního záznamu.
+
 ## 3. Detail osoby
 
 **Stav:** Implementován je skutečný actor-aware detail, základní záhlaví,
@@ -335,10 +364,9 @@ URL. Role: birth→born_person, death→deceased_person, baptism→baptized_pers
 funeral→deceased_person, ostatní→subject. Jednou na osobu jsou birth, death,
 baptism a funeral (duplicita se odmítá jednotně jako u narození);
 opakovatelné jsou education, graduation, military_service a employment, u
-nichž je povinný název. Datum od–do (`DatePrecision.RANGE`, pole konec
-rok/měsíc/den) nabízí a server přijímá jen u typů s
-`EventType.supports_date_range` (education, military_service, employment);
-při změně přesnosti z rozmezí pryč se konec vyčistí, validaci provádí
+nichž je povinný název. Datum je jedno textové pole (bod 264). Období server
+přijímá jen u typů s `EventType.supports_date_range` (education,
+military_service, employment, other), validaci provádí
 `common/partial_dates.py`. URL mají tvar
 `/osoby/<id>/udalosti/<slug>/pridat/` a
 `/osoby/<id>/udalosti/<slug>/<event_id>/upravit/` (slugy narozeni, umrti,
@@ -474,10 +502,11 @@ směr (tato osoba je poručník, nebo svěřenec) a vzniká `guardian` poruční
 svěřenec. Partner je symetrická vazba `partner` uložená jednou v kanonickém
 pořadí. Orientaci určuje akce a směr. Protistranu lze vybrat jen z aktivních osob, které
 actorovi vydá autorizovaný person browser, a nesmí jít o tutéž osobu. Formulář
-dále přijímá neúplné datum (rozmezí a konec jen u typů se `supports_date_range`:
+dále přijímá datum v jednom textovém poli (období jen u právě zvoleného typu se
+`supports_date_range`:
 `step_parent`, `foster_parent`, `guardian`, `partner`, `step_sibling`,
 `social_sibling`, `family_friend`, `other`),
-jeho kvalifikátor, původní text a poznámku, poznámku k vazbě, dostupný access a
+původní zápis a poznámku k datu, poznámku k vazbě, dostupný access a
 stav ověření. Úprava mění tyto údaje; účastníky změnit nelze a typ jen mezi čtyřmi
 rodičovskými, nebo jen mezi čtyřmi sourozeneckými typy (po změně se znovu kontroluje duplicita a cyklus). `guardian`
 a `partner` zůstávají. Upravit jde jen měkce neodstraněnou a nearchivovanou
@@ -554,7 +583,10 @@ etapě nezakazují.
 - `EXACT` přesné datum vzniku vztahu,
 - `MONTH` měsíc vzniku vztahu,
 - `YEAR` rok vzniku vztahu,
-- `RANGE` známé období platnosti se začátkem a koncem.
+- `RANGE` období platnosti; uveden musí být začátek, konec, nebo obojí.
+
+Prázdný konec znamená „konec není uveden“, ne „trvá dodnes“ (bod 265).
+Dvojí stejné otevřené období téže dvojice a typu je duplicita.
 
 Technická horní mez u přesného data, měsíce nebo roku neznamená konec
 vztahu; slouží pouze k řazení a porovnání. Rozmezí je možné jen u typu
@@ -737,8 +769,8 @@ ostatní jsou v Archivu pod kartou a v souhrnném archivu osoby. Smazané
 bydliště je v osobním Koši s obnovou a trvalým smazáním (bod 229). Residence
 Materials UI je plánované.
 
-Formulář obsahuje typ, místo (výběr, nebo název a typ nového), adresu, neúplné
-datum včetně období, poznámku, přístup a ověření. Vyplněné musí být místo nebo
+Formulář obsahuje typ, místo (výběr, nebo název a typ nového), adresu, datum
+nebo období v jednom poli, poznámku, přístup a ověření. Vyplněné musí být místo nebo
 adresa. Shodný název nového místa vyžaduje potvrzení „Přesto vytvořit“.
 
 Osoba může mít libovolný počet záznamů bydliště.

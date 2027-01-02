@@ -4,6 +4,7 @@ from django import forms
 from django.db.models import Q
 
 from common.choices import AccessLevel
+from common.date_fields import PartialDateFormMixin
 
 from .models import (
     GraveSite,
@@ -209,7 +210,7 @@ def _active_or_current(queryset, current_id: int | None):
     return queryset.filter(Q(is_active=True) | Q(pk=current_id))
 
 
-class ResidenceForm(RecordWithPlaceForm):
+class ResidenceForm(PartialDateFormMixin, RecordWithPlaceForm):
     """Editovatelné údaje bydliště; osobu určuje URL."""
 
     class Meta:
@@ -218,14 +219,6 @@ class ResidenceForm(RecordWithPlaceForm):
             "residence_type",
             "place",
             "address_text",
-            "date_precision",
-            "date_qualifier",
-            "start_year",
-            "start_month",
-            "start_day",
-            "end_year",
-            "end_month",
-            "end_day",
             "original_date_text",
             "date_note",
             "note",
@@ -236,15 +229,7 @@ class ResidenceForm(RecordWithPlaceForm):
             "residence_type": "Typ bydliště",
             "place": "Místo ze seznamu",
             "address_text": "Adresa nebo lokalita",
-            "date_precision": "Přesnost data",
-            "date_qualifier": "Upřesnění data",
-            "start_year": "Od – rok",
-            "start_month": "Od – měsíc",
-            "start_day": "Od – den",
-            "end_year": "Do – rok",
-            "end_month": "Do – měsíc",
-            "end_day": "Do – den",
-            "original_date_text": "Původní zápis data",
+            "original_date_text": "Původní zápis v prameni",
             "date_note": "Poznámka k datu",
             "note": "Poznámka",
             "access_level": "Přístup",
@@ -253,12 +238,6 @@ class ResidenceForm(RecordWithPlaceForm):
         widgets = {
             "date_note": forms.Textarea(attrs={"rows": 2}),
             "note": forms.Textarea(attrs={"rows": 4}),
-            "start_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
-            "start_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
-            "start_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
-            "end_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
-            "end_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
-            "end_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
         }
 
     field_order = (
@@ -267,7 +246,10 @@ class ResidenceForm(RecordWithPlaceForm):
         "new_place_name",
         "new_place_type",
         "confirm_duplicate",
+        "address_text",
+        "date_text",
     )
+    more_fields = ("original_date_text", "date_note")
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)

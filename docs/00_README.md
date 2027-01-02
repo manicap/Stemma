@@ -1,8 +1,8 @@
 # Rodinná databáze – dokumentace projektu
 
-**Verze dokumentace:** 0.99
+**Verze dokumentace:** 1.00
 **Stav:** příprava prvního nasazení dokončena, nasazení provede majitel
-**Datum revize:** 31. 12. 2026
+**Datum revize:** 2. 1. 2027
 
 ## Účel balíčku
 
@@ -1379,6 +1379,8 @@ Materials UI.
 
 - Připraveno je první nasazení do domácí sítě včetně záloh a obnovy. Provede ho
   majitel podle `13_NASAZENI_A_ZALOHY.md`; do té doby aplikace v produkci neběží.
+- Probíhá nové rozhraní karty osoby v šesti řezech (body 264 až 271
+  v dokumentu 06). Hotovo: datum v jednom poli a otevřené období.
 - Návrh UI/UX je uzavřen jako schválený pracovní základ.
 - Databázový a technický návrh je dokončen jako schválený pracovní základ.
 - M0, M1 a M2 jsou na uzavřeném `agent/rc-0.1` skutečně dokončené; `feature/mvp`

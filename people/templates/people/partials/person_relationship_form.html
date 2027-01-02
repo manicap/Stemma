@@ -32,17 +32,7 @@
       </div>
     {% endif %}
     {% include "common/form_legend.html" with form=relationship_form %}
-    {% for field in relationship_form %}
-      {% if field.name == "counterpart" %}
-        {% include "people/partials/person_picker_field.html" with field=field %}
-      {% elif field.name == "end_year" or field.name == "end_month" or field.name == "end_day" %}
-        <div data-relationship-range{% if relationship_form.hide_range_fields %} hidden{% endif %}>
-          {% include "common/form_field.html" with field=field %}
-        </div>
-      {% else %}
-        {% include "common/form_field.html" with field=field %}
-      {% endif %}
-    {% endfor %}
+    {% include "common/form_fields.html" with form=relationship_form %}
     <div class="form-actions">
       <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
       <a class="secondary-button" data-cancel-edit data-person-browser-link href="{% url 'people:relationships' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:relationships' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>

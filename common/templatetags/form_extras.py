@@ -1,4 +1,4 @@
-from django import template
+from django import forms, template
 
 register = template.Library()
 
@@ -15,3 +15,38 @@ def aria_required(bound_field):
 @register.filter
 def has_required_field(form):
     return any(field.field.required for field in form)
+
+
+def _visible_fields(form):
+    hidden = getattr(form, "hidden_field_names", ())
+    return [field for field in form if field.name not in hidden]
+
+
+@register.filter
+def main_fields(form):
+    """Pole mimo sbalenou část „Další údaje“."""
+
+    more = getattr(form, "more_fields", ())
+    return [field for field in _visible_fields(form) if field.name not in more]
+
+
+@register.filter
+def more_fields(form):
+    """Pole ve sbalené části „Další údaje“."""
+
+    more = getattr(form, "more_fields", ())
+    return [field for field in _visible_fields(form) if field.name in more]
+
+
+@register.filter
+def has_error_or_text(fields):
+    """Sbalená část se otevře, je-li v ní chyba nebo vyplněný text."""
+
+    return any(
+        field.errors
+        or (
+            isinstance(field.field.widget, (forms.TextInput, forms.Textarea))
+            and str(field.value() or "").strip()
+        )
+        for field in fields
+    )

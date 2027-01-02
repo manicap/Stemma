@@ -1,4 +1,4 @@
-<article class="person-detail">
+{% load partial_dates %}<article class="person-detail">
   {% include "people/partials/person_header.html" %}
   {% include "people/partials/person_tabs.html" %}
   <section class="person-overview health-section" aria-labelledby="health-record-heading">
@@ -14,8 +14,9 @@
         <p class="eyebrow">{{ selected_health_record.record_type.name }}</p>
         <h3 id="health-record-heading">{{ selected_health_record.title|default:"Zdravotní záznam" }}</h3>
       </div>
-      <p class="health-record-date">{% include "people/partials/health_record_date.html" with health_record=selected_health_record %}</p>
+      <p class="health-record-date">{{ selected_health_record|record_date }}</p>
     </div>
+    {% with original=selected_health_record|original_date_extra %}{% if original %}<p class="muted-copy">Původní zápis v prameni: {{ original }}</p>{% endif %}{% endwith %}
     {% if health_record_saved %}<p class="success-message" role="status">Zdravotní záznam byl uložen.</p>{% endif %}
     {% if can_change_health_record %}
       <div class="form-actions">

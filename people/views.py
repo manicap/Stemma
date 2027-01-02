@@ -15,7 +15,8 @@ from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_http_methods
 
-from common.choices import AccessLevel
+from common.choices import AccessLevel, DatePrecision
+from common.date_fields import DATE_PART_FIELDS, DATE_TEXT_FIELD
 from common.permissions import (
     can_trash_item,
     can_view_all_trash,
@@ -566,7 +567,7 @@ def _relationship_context(
                         relationships_by_id[relationship_id]
                         for relationship_id in reason.relationship_ids
                     )
-                    if relationship.start_year
+                    if relationship.date_precision != DatePrecision.UNKNOWN
                     or relationship.original_date_text
                 )
                 if reason.relationship_code in _RELATIONSHIP_PERIOD_CODES
@@ -3179,6 +3180,9 @@ def _add_service_errors(
 ) -> None:
     if hasattr(error, "error_dict"):
         for field_name, field_errors in error.error_dict.items():
+            # Chybu části data ukáže formulář u jediného pole data.
+            if field_name in DATE_PART_FIELDS and DATE_TEXT_FIELD in form.fields:
+                field_name = DATE_TEXT_FIELD
             target = field_name if field_name in form.fields else None
             for field_error in field_errors:
                 form.add_error(target, field_error)
@@ -3199,7 +3203,10 @@ def _prepare_accessible_form_errors(
             continue
         field = form.fields[field_name]
         field.widget.attrs["aria-invalid"] = "true"
-        field.widget.attrs["aria-describedby"] = f"id_{field_name}-errors"
+        described_by = field.widget.attrs.get("aria-describedby", "")
+        field.widget.attrs["aria-describedby"] = (
+            f"{described_by} id_{field_name}-errors".strip()
+        )
 
 
 @require_http_methods(["GET", "POST"])

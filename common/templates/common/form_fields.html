@@ -1,0 +1,11 @@
+{% load form_extras %}{% for field in form|main_fields %}
+  {% if field.name == "counterpart" %}{% include "people/partials/person_picker_field.html" with field=field %}{% else %}{% include "common/form_field.html" with field=field %}{% endif %}
+{% endfor %}
+{% with more=form|more_fields %}{% if more %}
+  <details class="form-more"{% if more|has_error_or_text %} open{% endif %}>
+    <summary>Další údaje</summary>
+    <div class="form-more-body">
+      {% for field in more %}{% include "common/form_field.html" with field=field %}{% endfor %}
+    </div>
+  </details>
+{% endif %}{% endwith %}

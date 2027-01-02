@@ -132,6 +132,8 @@ class RelationshipModelTests(SimpleTestCase):
                 "people_relationship_distinct_persons",
                 "people_unique_active_unknown_relationship",
                 "people_unique_active_dated_relationship",
+                "people_unique_active_open_end_relationship",
+                "people_unique_active_open_start_relationship",
             },
         )
 

@@ -52,14 +52,7 @@ class RelationshipCareTests(TestCase):
         data = {
             "counterpart": self.other.pk,
             "relationship_type_code": "biological_parent",
-            "date_precision": "unknown",
-            "date_qualifier": "none",
-            "start_year": "",
-            "start_month": "",
-            "start_day": "",
-            "end_year": "",
-            "end_month": "",
-            "end_day": "",
+            "date_text": "",
             "original_date_text": "",
             "date_note": "",
             "note": "",
@@ -129,7 +122,7 @@ class RelationshipCareTests(TestCase):
         url = self.url("relationship-create-guardian")
         form = self.client.get(url)
         self.assertContains(form, "Tato osoba je poručník")
-        self.assertContains(form, 'name="end_year"')
+        self.assertContains(form, "Datum nebo období")
         self.assertNotContains(form, 'name="relationship_type_code"')
         missing = self.client.post(url, self.data(direction=""))
         self.assertContains(missing, "Formulář se nepodařilo uložit")
@@ -144,9 +137,7 @@ class RelationshipCareTests(TestCase):
                     url,
                     self.data(
                         direction=direction,
-                        date_precision=DatePrecision.RANGE,
-                        start_year=1990,
-                        end_year=1999,
+                        date_text="1990–1999",
                     ),
                 )
                 self.assertEqual(response.status_code, 302)
@@ -160,20 +151,13 @@ class RelationshipCareTests(TestCase):
 
     def test_period_is_offered_only_for_range_types(self) -> None:
         form = self.client.get(self.url("relationship-create-parent"))
-        self.assertContains(form, "data-relationship-range hidden")
-        self.assertContains(
-            form, 'data-range-types="step_parent foster_parent"'
-        )
-        ranged = {
-            "date_precision": DatePrecision.RANGE,
-            "start_year": 1990,
-            "end_year": 1999,
-        }
+        self.assertContains(form, "step_parent foster_parent")
+        ranged = {"date_text": "1990–1999"}
         rejected = self.client.post(
             self.url("relationship-create-parent"),
             self.data(relationship_type_code="adoptive_parent", **ranged),
         )
-        self.assertContains(rejected, "nepodporuje časové rozmezí")
+        self.assertContains(rejected, "Tento typ vztahu nemůže být období")
         self.assertFalse(Relationship.objects.exists())
         accepted = self.client.post(
             self.url("relationship-create-parent"),

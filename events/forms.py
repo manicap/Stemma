@@ -1,6 +1,7 @@
 from django import forms
 
-from common.choices import AccessLevel, DatePrecision
+from common.choices import AccessLevel
+from common.date_fields import PartialDateFormMixin
 from common.permissions import can_view_access_level
 from people.models import Person
 from places.place_selectors import get_selectable_places
@@ -9,20 +10,12 @@ from .life_events import LifeEventKind
 from .models import Event, ParticipantRole
 
 
-class PersonLifeEventForm(forms.ModelForm):
+class PersonLifeEventForm(PartialDateFormMixin, forms.ModelForm):
     """HTTP validation for the editable life event snapshot."""
 
     class Meta:
         model = Event
         fields = (
-            "date_precision",
-            "date_qualifier",
-            "start_year",
-            "start_month",
-            "start_day",
-            "end_year",
-            "end_month",
-            "end_day",
             "original_date_text",
             "date_note",
             "place",
@@ -33,15 +26,7 @@ class PersonLifeEventForm(forms.ModelForm):
             "verification_status",
         )
         labels = {
-            "date_precision": "Přesnost data",
-            "date_qualifier": "Upřesnění data",
-            "start_year": "Rok",
-            "start_month": "Měsíc",
-            "start_day": "Den",
-            "end_year": "Konec – rok",
-            "end_month": "Konec – měsíc",
-            "end_day": "Konec – den",
-            "original_date_text": "Původní zápis data",
+            "original_date_text": "Původní zápis v prameni",
             "date_note": "Poznámka k datu",
             "place": "Strukturované místo",
             "location_detail": "Lokalizační detail",
@@ -53,22 +38,18 @@ class PersonLifeEventForm(forms.ModelForm):
         widgets = {
             "date_note": forms.Textarea(attrs={"rows": 3}),
             "description": forms.Textarea(attrs={"rows": 5}),
-            "start_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
-            "start_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
-            "start_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
-            "end_year": forms.NumberInput(attrs={"min": 1, "max": 9999}),
-            "end_month": forms.NumberInput(attrs={"min": 1, "max": 12}),
-            "end_day": forms.NumberInput(attrs={"min": 1, "max": 31}),
         }
 
-    _END_FIELDS = ("end_year", "end_month", "end_day")
+    field_order = ("date_text",)
+    more_fields = ("original_date_text", "date_note")
     # Pole, která šablona zatím nevykreslí (viz SharedLifeEventForm).
     hidden_field_names: tuple[str, ...] = ()
 
     def __init__(self, *args, actor, kind: LifeEventKind, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.supports_date_range = bool(
-            self.instance.event_type.supports_date_range
+        self.date_field.configure(
+            supports_range=bool(self.instance.event_type.supports_date_range),
+            subject=f"{kind.name[:1].upper()}{kind.name[1:]}",
         )
         self.fields["title"].required = kind.title_required
         self.fields["title"].label = kind.title_label
@@ -82,29 +63,11 @@ class PersonLifeEventForm(forms.ModelForm):
             for value, label in AccessLevel.choices
             if value in visible_levels
         )
-        self.fields["date_precision"].choices = tuple(
-            (value, label)
-            for value, label in DatePrecision.choices
-            if value != DatePrecision.RANGE or self.supports_date_range
-        )
-        if not self.supports_date_range:
-            for name in self._END_FIELDS:
-                del self.fields[name]
         self.fields["place"].queryset = get_selectable_places(
             actor=actor,
             current_place_id=self.instance.place_id,
         )
         self.fields["place"].empty_label = "Bez strukturovaného místa"
-
-    def clean(self):
-        cleaned = super().clean()
-        if (
-            self.supports_date_range
-            and cleaned.get("date_precision") != DatePrecision.RANGE
-        ):
-            for name in self._END_FIELDS:
-                cleaned[name] = None
-        return cleaned
 
 
 def _set_person_choices(
@@ -151,7 +114,7 @@ class SharedLifeEventForm(PersonLifeEventForm):
         _set_person_choices(self.fields["counterpart"], counterpart_labels)
         if duplicate_message is None:
             del self.fields["confirm_duplicate"]
-        self.order_fields(("counterpart", "confirm_duplicate"))
+        self.order_fields(("counterpart", "confirm_duplicate", "date_text"))
 
     @property
     def hidden_field_names(self) -> tuple[str, ...]:

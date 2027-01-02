@@ -303,6 +303,40 @@ class Relationship(
                 name="people_unique_active_dated_relationship",
                 violation_error_code="duplicate_relationship",
             ),
+            # Databáze nepovažuje dvě prázdné meze za shodné, proto má
+            # období jen se začátkem a jen s koncem vlastní omezení.
+            models.UniqueConstraint(
+                fields=(
+                    "person_a",
+                    "person_b",
+                    "relationship_type",
+                    "date_precision",
+                    "sort_date",
+                ),
+                condition=models.Q(
+                    deleted_at__isnull=True,
+                    date_precision=DatePrecision.RANGE,
+                    sort_date_end__isnull=True,
+                ),
+                name="people_unique_active_open_end_relationship",
+                violation_error_code="duplicate_relationship",
+            ),
+            models.UniqueConstraint(
+                fields=(
+                    "person_a",
+                    "person_b",
+                    "relationship_type",
+                    "date_precision",
+                    "sort_date_end",
+                ),
+                condition=models.Q(
+                    deleted_at__isnull=True,
+                    date_precision=DatePrecision.RANGE,
+                    sort_date__isnull=True,
+                ),
+                name="people_unique_active_open_start_relationship",
+                violation_error_code="duplicate_relationship",
+            ),
         )
 
     def clean(self) -> None:

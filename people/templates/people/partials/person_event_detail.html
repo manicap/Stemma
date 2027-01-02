@@ -1,4 +1,4 @@
-<article class="person-detail">
+{% load partial_dates %}<article class="person-detail">
   {% include "people/partials/person_header.html" %}
   {% include "people/partials/person_tabs.html" %}
 
@@ -29,8 +29,9 @@
 
     {% if event_detail_message %}<p class="success-message" role="status">{{ event_detail_message }}</p>{% endif %}
     <p class="health-record-date">
-      {% include "people/partials/event_date.html" with event=selected_event %}
+      {{ selected_event|record_date }}
     </p>
+    {% with original=selected_event|original_date_extra %}{% if original %}<p class="muted-copy">Původní zápis v prameni: {{ original }}</p>{% endif %}{% endwith %}
     {% if selected_event.presentation_place_name or selected_event.location_detail %}
       <dl class="health-metadata">
         {% if selected_event.presentation_place_name %}<div><dt>Místo</dt><dd>{{ selected_event.presentation_place_name }}</dd></div>{% endif %}

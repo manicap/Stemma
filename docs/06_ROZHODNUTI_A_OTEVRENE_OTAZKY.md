@@ -1,9 +1,9 @@
 # Rozhodnutí a otevřené otázky
 
 **Dokument:** 06  
-**Verze:** 1.27
+**Verze:** 1.28
 **Stav:** průběžně doplňovaný dokument  
-**Datum revize:** 31. 12. 2026
+**Datum revize:** 2. 1. 2027
 
 ## 1. Přijatá rozhodnutí
 
@@ -715,6 +715,19 @@ a existující nepřepíše, `check_backup_key` porovná opis. Majitel drží op
 Funbox i NAS; bez klíče nejde zálohu otevřít. Bez klíče se nezálohuje
 a `nasadit.sh` neaktualizuje. Ověření a obnova se na klíč zeptají
 s přepínačem `--ask-key`.
+
+264. Datum v jednom poli (leden 2027). Schváleno: datum je ve formulářích jedno
+textové pole. Stemma z textu určí přesnost, upřesnění a části data, struktura
+v databázi se nemění. Co nerozpozná, neuloží a vysvětlí proč; nikdy nehádá.
+
+265. Otevřené období (leden 2027). Schváleno: `range` smí mít jen začátek
+(„od 1990“), nebo jen konec („do 1990“), vždy aspoň jedno, a jen u typů
+s podporou období. Prázdný konec znamená „konec není uveden“, ne „trvá dodnes“.
+Hodnoty výčtu ani sloupce se nemění; duplicity hlídají dvě nová omezení vztahů.
+
+266. Původní zápis nepřebíjí datum (leden 2027). Schváleno:
+`original_date_text` je doslovný zápis z pramene. Zobrazuje se strukturované
+datum, původní zápis samostatně jen tehdy, když strukturované datum chybí.
 
 ## 2. Otevřené otázky
 

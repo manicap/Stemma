@@ -20,9 +20,7 @@
     {% for note in record_form_notes %}<p class="muted-copy" role="note">{{ note }}</p>{% endfor %}
     {% include "common/form_errors.html" with form=record_form %}
     {% include "common/form_legend.html" with form=record_form %}
-    {% for field in record_form %}
-      {% if field.name not in record_form.hidden_field_names %}{% include "common/form_field.html" with field=field show_help=True %}{% endif %}
-    {% endfor %}
+    {% include "common/form_fields.html" with form=record_form show_help=True %}
     <div class="form-actions">
       <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
       {% include "people/partials/detail_link.html" with url=record_cancel_url label="Zrušit" cancel=True %}

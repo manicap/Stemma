@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q, QuerySet
 
 from common.choices import AccessLevel
+from common.ordering import partial_date_ordering
 from common.permissions import can_view_access_level
 from people.models import Person
 
@@ -328,8 +329,7 @@ def get_person_residences(
             "created_by",
         )
         .order_by(
-            "sort_date",
-            "sort_date_end",
+            *partial_date_ordering(),
             "residence_type__sort_order",
             "residence_type__name",
             "pk",

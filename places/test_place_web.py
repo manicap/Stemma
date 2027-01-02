@@ -473,8 +473,7 @@ class ArchivedPlaceOnEventTests(PlaceTestCase):
 
     def event_data(self, **values: object) -> dict[str, object]:
         return {
-            "date_precision": "unknown",
-            "date_qualifier": "none",
+            "date_text": "",
             "access_level": "public",
             "verification_status": "unconfirmed",
             "place": self.old.pk,

@@ -1,6 +1,7 @@
 from django import forms
 
 from common.choices import AccessLevel
+from common.date_fields import PartialDateFormMixin
 
 from .models import HealthRecord, HealthRecordType
 from .permissions import can_view_health_record_access
@@ -32,7 +33,7 @@ class HealthRecordSoftDeleteForm(forms.Form):
     )
 
 
-class HealthRecordForm(forms.ModelForm):
+class HealthRecordForm(PartialDateFormMixin, forms.ModelForm):
     """HTTP validation for the user-editable HealthRecord snapshot."""
 
     class Meta:
@@ -45,14 +46,6 @@ class HealthRecordForm(forms.ModelForm):
             "note",
             "access_level",
             "verification_status",
-            "date_precision",
-            "date_qualifier",
-            "start_year",
-            "start_month",
-            "start_day",
-            "end_year",
-            "end_month",
-            "end_day",
             "original_date_text",
             "date_note",
         )
@@ -64,15 +57,7 @@ class HealthRecordForm(forms.ModelForm):
             "note": "Poznámka",
             "access_level": "Přístup",
             "verification_status": "Ověření",
-            "date_precision": "Přesnost data",
-            "date_qualifier": "Upřesnění data",
-            "start_year": "Počáteční rok",
-            "start_month": "Počáteční měsíc",
-            "start_day": "Počáteční den",
-            "end_year": "Koncový rok",
-            "end_month": "Koncový měsíc",
-            "end_day": "Koncový den",
-            "original_date_text": "Původní zápis data",
+            "original_date_text": "Původní zápis v prameni",
             "date_note": "Poznámka k datu",
         }
         widgets = {
@@ -80,6 +65,9 @@ class HealthRecordForm(forms.ModelForm):
             "note": forms.Textarea(attrs={"rows": 4}),
             "date_note": forms.Textarea(attrs={"rows": 3}),
         }
+
+    field_order = ("record_type", "title", "date_text")
+    more_fields = ("original_date_text", "date_note")
 
     def __init__(self, *args, actor, **kwargs) -> None:
         super().__init__(*args, **kwargs)

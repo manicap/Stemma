@@ -9,8 +9,6 @@ from django.urls import reverse
 
 from common.choices import (
     AccessLevel,
-    DatePrecision,
-    DateQualifier,
     VerificationStatus,
 )
 from health.forms import HealthRecordForm
@@ -94,14 +92,7 @@ class PersonHealthWriteWebTests(TestCase):
             "note": "Interní poznámka",
             "access_level": AccessLevel.RESTRICTED,
             "verification_status": VerificationStatus.UNCONFIRMED,
-            "date_precision": DatePrecision.YEAR,
-            "date_qualifier": DateQualifier.NONE,
-            "start_year": 2026,
-            "start_month": "",
-            "start_day": "",
-            "end_year": "",
-            "end_month": "",
-            "end_day": "",
+            "date_text": "2026",
             "original_date_text": "rok 2026",
             "date_note": "Rok převzatý ze zprávy.",
         }
@@ -119,19 +110,12 @@ class PersonHealthWriteWebTests(TestCase):
             (
                 "record_type",
                 "title",
+                "date_text",
                 "description",
                 "provider_name",
                 "note",
                 "access_level",
                 "verification_status",
-                "date_precision",
-                "date_qualifier",
-                "start_year",
-                "start_month",
-                "start_day",
-                "end_year",
-                "end_month",
-                "end_day",
                 "original_date_text",
                 "date_note",
             ),

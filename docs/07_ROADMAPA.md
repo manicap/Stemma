@@ -1,9 +1,9 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.90
+**Verze:** 0.91
 **Stav:** zápis, archiv a Koš všech nabízených vztahů a událostí, bydlišť a vazeb na hrob a sekce Místa implementovány
-**Datum revize:** 31. 12. 2026
+**Datum revize:** 2. 1. 2027
 
 ## Fáze 1 – Konsolidace návrhu ✅
 
@@ -812,6 +812,9 @@ jsou hotové (body 250 až 253 v dokumentu 06), stejně jako záloha a obnova
 z příkazové řádky a stránka Zálohy (body 254 až 259), šifrování záloh (body 262 a 263)
 a soubory pro Docker s návodem (dokument 13). Zbývá samotné nasazení, které
 provede majitel, a zkouška obnovy na Funboxu.
+
+**Nové rozhraní (leden 2027, body 264 až 271):** šest řezů podle schváleného
+zadání. Hotovo: datum v jednom poli a otevřené období.
 
 ## Fáze 7 – Testování v rodině
 

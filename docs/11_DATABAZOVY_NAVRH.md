@@ -1,9 +1,9 @@
 # Databázový návrh
 
 **Dokument:** 11  
-**Verze:** 0.87
+**Verze:** 0.88
 **Stav:** M3.5b – Nahrávání a připojování příloh k osobě implementováno
-**Datum revize:** 30. 12. 2026
+**Datum revize:** 2. 1. 2027
 
 ## 1. Účel
 
@@ -180,7 +180,7 @@ Logická pole:
 
 Technická řadicí data se automaticky odvozují a nesmějí se zobrazovat jako historický fakt. Uživatel je neupravuje.
 
-Validace hlídá správný rozsah roku a měsíce, existenci dne v konkrétním měsíci, návaznost částí data, povolené kvalifikátory, zákaz konce mimo rozmezí a zákaz konce před začátkem. Implementace v `common/partial_dates.py` používá čisté pomocné funkce a stabilní chybové kódy. Modelová metoda `clean()` validuje a nastavuje technické meze; `save()` nevolá `full_clean()` a pouze zajišťuje jejich přepočet před uložením.
+Validace hlídá správný rozsah roku a měsíce, existenci dne v konkrétním měsíci, návaznost částí data, povolené kvalifikátory, zákaz konce mimo rozmezí, aspoň jednu mez rozmezí a zákaz konce před začátkem. Implementace v `common/partial_dates.py` používá čisté pomocné funkce a stabilní chybové kódy. Modelová metoda `clean()` validuje a nastavuje technické meze; `save()` nevolá `full_clean()` a pouze zajišťuje jejich přepočet před uložením.
 
 ## 6. Osoba a jména
 
@@ -804,6 +804,11 @@ neodstraněný záznam s `DatePrecision.UNKNOWN`.
 
 `people_unique_active_dated_relationship` zajišťuje u známého času
 jedinečnost polí:
+
+`people_unique_active_open_end_relationship` a
+`people_unique_active_open_start_relationship` (migrace `people.0012`) hlídají
+totéž u období jen se začátkem a jen s koncem, protože databáze dvě prázdné meze
+nepovažuje za shodné.
 
 ```text
 person_a,

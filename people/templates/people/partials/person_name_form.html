@@ -28,9 +28,7 @@
       </div>
     {% endif %}
     {% include "common/form_legend.html" with form=person_name_form %}
-    {% for field in person_name_form %}
-      {% include "common/form_field.html" with field=field %}
-    {% endfor %}
+    {% include "common/form_fields.html" with form=person_name_form %}
     <div class="form-actions">
       <button class="primary-button" type="submit" data-person-submit data-idle-label="Uložit" data-loading-label="Ukládám…">Uložit</button>
       <a class="secondary-button" data-cancel-edit data-person-browser-link href="{% url 'people:detail' selected_person.pk %}{{ person_browser_query_suffix }}" hx-get="{% url 'people:detail' selected_person.pk %}{{ person_browser_query_suffix }}" hx-target="#person-detail" hx-push-url="true">Zrušit</a>

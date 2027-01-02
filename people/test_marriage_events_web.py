@@ -22,11 +22,7 @@ from .family_test_base import HX, FamilyTestCase
 from .models import Person
 
 EVENT_FIELDS = (
-    "date_precision",
-    "date_qualifier",
-    "start_year",
-    "start_month",
-    "start_day",
+    "date_text",
     "original_date_text",
     "date_note",
     "place",
@@ -67,7 +63,7 @@ class MarriageEventsWebTests(FamilyTestCase):
         page = self.client.get(self.url("marriage-create", self.anna))
         self.assertContains(page, "data-relationship-person-search")
         self.assertNotContains(page, 'name="confirm_duplicate"')
-        self.assertNotContains(page, 'name="end_year"')
+        self.assertNotContains(page, "Datum nebo období")
 
     def test_marriage_is_saved_with_both_spouses_and_unknown_date(self) -> None:
         response = self.post_marriage()
@@ -203,7 +199,7 @@ class MarriageEventsWebTests(FamilyTestCase):
         self.marriage(year=1970, date_qualifier=DateQualifier.APPROXIMATE)
         self.assertContains(self.post_divorce(), "už je rozvedená")
         self.marriage(year=1970)
-        self.assertEqual(self.post_divorce(start_year="").status_code, 302)
+        self.assertEqual(self.post_divorce().status_code, 302)
 
     def test_hidden_divorce_is_not_hinted(self) -> None:
         self.marriage(year=1950)
@@ -222,8 +218,7 @@ class MarriageEventsWebTests(FamilyTestCase):
         response = self.client.post(
             self.url("marriage-edit", self.jan, event),
             self.event_data(
-                date_precision=DatePrecision.YEAR,
-                start_year=1951,
+                date_text="1951",
                 counterpart=self.petr.pk,
             ),
         )

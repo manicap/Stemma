@@ -1,9 +1,9 @@
 # Návrh datového modelu
 
 **Dokument:** 03  
-**Verze:** 0.70
+**Verze:** 0.71
 **Stav:** koncept  
-**Datum revize:** 31. 12. 2026
+**Datum revize:** 2. 1. 2027
 
 ## 1. Základní pilíře
 
@@ -109,6 +109,11 @@ Zdravotní skutečnosti se evidují jako zdravotní záznamy.
 - volitelný vlastní zobrazovaný název `title`,
 - popis,
 - uložený příznak `show_in_overview`.
+
+Období (`date_precision=range`) smí mít jen začátek, nebo jen konec, vždy aspoň
+jedno (bod 265). Chybějící mez zůstává prázdná i v `sort_date` nebo
+`sort_date_end` a nikde není důkazem o pořadí ani věku. Období jen s koncem se
+řadí podle konce. To platí pro všechny modely s `PartialDateModel`.
 
 Neznámé datum je platný stav. Rozmezí lze použít pouze u typu, který je
 podporuje. Typ bez povoleného místa zakazuje strukturované místo i

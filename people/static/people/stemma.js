@@ -224,18 +224,6 @@
         && !optionMatchesQuery(option.textContent, query);
     });
   };
-  // Konec období se nabízí jen u typů s rozmezím; vyplněný zůstává vidět,
-  // aby se hodnota neodeslala skrytě.
-  const syncRelationshipRange = (select) => {
-    const supported = select.dataset.rangeTypes.split(" ").includes(select.value);
-    select.form?.querySelectorAll("[data-relationship-range]").forEach((block) => {
-      block.hidden = !supported && !block.querySelector("input")?.value;
-    });
-  };
-  document.body.addEventListener("change", (event) => {
-    const select = event.target.closest?.("[data-relationship-type-select]");
-    if (select) syncRelationshipRange(select);
-  });
   syncPersonSearchAccessibility();
   syncRelationshipPersonIdentification();
   document.body.addEventListener("htmx:oobAfterSwap", (event) => {
@@ -371,8 +359,10 @@
     event.target.closest?.("[data-person-form]")?.setAttribute("data-submitting", "true");
   });
   document.body.addEventListener("htmx:beforeRequest", (event) => {
-    const form = event.detail.elt.closest?.("[data-person-form]");
-    const button = form?.querySelector("[data-person-submit]");
+    // Pomocné dotazy polí (potvrzení data) nejsou uložením formuláře.
+    const form = event.detail.elt;
+    if (!form.matches?.("[data-person-form]")) return;
+    const button = form.querySelector("[data-person-submit]");
     if (button) button.textContent = button.dataset.loadingLabel;
   });
   const confirmDiscard = () => new Promise((resolve) => {
@@ -391,6 +381,8 @@
   document.body.addEventListener("htmx:confirm", (event) => {
     const form = dirtyPersonForm();
     if (!form || event.detail.elt === form) return;
+    // Dotaz uvnitř formuláře, který mění jen jeho část, nic nezahazuje.
+    if (form.contains(event.detail.elt) && form.contains(event.detail.target)) return;
     event.preventDefault();
     confirmDiscard().then((discard) => {
       if (!discard) return;

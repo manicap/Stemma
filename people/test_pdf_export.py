@@ -185,7 +185,7 @@ class PersonPdfExportTests(TestCase):
             any("partner" in line for line in export.relationships[0].lines)
         )
         self.assertEqual(export.residences[0].title, "České Budějovice")
-        self.assertIn("přibližně 1920", export.residences[0].lines)
+        self.assertIn("asi 1920", export.residences[0].lines)
         self.assertEqual(
             export.grave_sites[0].title,
             "Hřbitov svaté Otýlie",

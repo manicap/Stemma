@@ -28,8 +28,8 @@ def person_identity_suffix(facts) -> str:
         re.findall(r"\d+", birth_text.split("–")[0]) if birth_text else []
     )
     if years:
-        qualifier = re.match(r"(asi|před|po) ", birth_text)
-        prefix = f"{qualifier.group(1)} " if qualifier else ""
+        qualifier = re.match(r"(?:(?:asi|před|po|od|do) )+", birth_text)
+        prefix = qualifier.group() if qualifier else ""
         parts.append(f"(nar. {prefix}{years[-1]})")
     elif roman:
         parts.append(NO_BIRTH_DATE_TEXT)

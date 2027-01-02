@@ -14,8 +14,6 @@ from django.utils import timezone
 
 from common.choices import (
     AccessLevel,
-    DatePrecision,
-    DateQualifier,
     VerificationStatus,
 )
 from places.models import Place, PlaceType, Residence, ResidenceType
@@ -121,14 +119,7 @@ class ResidenceTestCase(PlaceRecordTestCase):
             "residence_type": self.residence_type.pk,
             "place": "",
             "address_text": "Krátká 5",
-            "date_precision": DatePrecision.UNKNOWN,
-            "date_qualifier": DateQualifier.NONE,
-            "start_year": "",
-            "start_month": "",
-            "start_day": "",
-            "end_year": "",
-            "end_month": "",
-            "end_day": "",
+            "date_text": "",
             "original_date_text": "",
             "date_note": "",
             "note": "",
@@ -204,9 +195,7 @@ class ResidenceWriteTests(ResidenceTestCase):
             self.create_url,
             self.form_data(
                 place=self.place.pk,
-                date_precision=DatePrecision.RANGE,
-                start_year=1900,
-                end_year=1910,
+                date_text="1900–1910",
                 person=self.other_person.pk,
             ),
         )

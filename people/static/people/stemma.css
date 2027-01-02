@@ -282,6 +282,12 @@ h1, h2, h3, .brand, .app-sidebar-title {
 .form-field { display: grid; gap: .35rem; }
 .form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 2.75rem; padding: .6rem .7rem; color: var(--text); background: var(--surface-muted); border: 1px solid var(--border); border-radius: .4rem; }
 .form-field textarea { resize: vertical; }
+.date-preview { min-height: 1.5rem; margin: 0; color: var(--muted); font-size: .9rem; }
+.date-preview.htmx-request { opacity: .6; }
+.date-preview-error { color: var(--error); }
+.form-more { border: 1px solid var(--border); }
+.form-more > summary { min-height: 2.75rem; padding: .6rem .8rem; cursor: pointer; }
+.form-more-body { display: grid; gap: 1rem; padding: .25rem .8rem .8rem; }
 .form-field input[type="checkbox"] { width: 1.25rem; min-height: 1.25rem; }
 .place-search { margin-top: 1rem; }
 .place-link { color: var(--text); }

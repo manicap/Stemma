@@ -779,24 +779,10 @@ class PartialDateValidationTests(SimpleTestCase):
                 "unexpected_component",
             ),
             (
-                "range_without_start",
-                PartialDateValue(
-                    DatePrecision.RANGE,
-                    DateQualifier.NONE,
-                    end_year=1901,
-                ),
+                "range_without_any_boundary",
+                PartialDateValue(DatePrecision.RANGE, DateQualifier.NONE),
                 "start_year",
-                "missing_range_start",
-            ),
-            (
-                "range_without_end",
-                PartialDateValue(
-                    DatePrecision.RANGE,
-                    DateQualifier.NONE,
-                    start_year=1900,
-                ),
-                "end_year",
-                "missing_range_end",
+                "missing_range_boundary",
             ),
             (
                 "range_end_before_start",
