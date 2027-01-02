@@ -5,9 +5,9 @@ from django.contrib import admin
 from django.db import IntegrityError, models, transaction
 from django.test import SimpleTestCase, TestCase
 
+from common.admin import LookupAdmin
 from common.models import LookupModel
 
-from .admin import GraveSiteTypeAdmin, PersonGraveSiteRoleAdmin
 from .models import (
     GraveSiteType,
     PersonGraveSiteRole,
@@ -476,17 +476,16 @@ class GraveSiteLookupAdminTests(SimpleTestCase):
     )
 
     def test_models_are_registered_with_exact_configuration(self) -> None:
-        expectations = (
-            (GraveSiteType, GraveSiteTypeAdmin),
-            (PersonGraveSiteRole, PersonGraveSiteRoleAdmin),
-        )
-        for model, admin_class in expectations:
+        for model in (GraveSiteType, PersonGraveSiteRole):
             with self.subTest(model=model.__name__):
                 self.assertTrue(admin.site.is_registered(model))
                 model_admin = admin.site._registry[model]
-                self.assertIsInstance(model_admin, admin_class)
+                self.assertIsInstance(model_admin, LookupAdmin)
                 self.assertEqual(
-                    model_admin.list_display,
+                    tuple(
+                        getattr(model_admin, name).admin_order_field
+                        for name in model_admin.list_display
+                    ),
                     self.expected_list_display,
                 )
                 self.assertEqual(
@@ -494,6 +493,6 @@ class GraveSiteLookupAdminTests(SimpleTestCase):
                     ("code", "name"),
                 )
                 self.assertEqual(
-                    model_admin.list_filter,
+                    tuple(field for field, _ in model_admin.list_filter),
                     ("is_active", "is_system"),
                 )

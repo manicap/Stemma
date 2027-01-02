@@ -5,9 +5,9 @@ from django.contrib import admin
 from django.db import IntegrityError, models, transaction
 from django.test import SimpleTestCase, TestCase
 
+from common.admin import LookupAdmin
 from common.models import LookupModel
 
-from .admin import ResidenceTypeAdmin
 from .models import PlaceType, ResidenceType
 
 
@@ -172,14 +172,17 @@ class ResidenceTypeAdminTests(SimpleTestCase):
         self.assertTrue(admin.site.is_registered(ResidenceType))
         model_admin = admin.site._registry[ResidenceType]
 
-        self.assertIsInstance(model_admin, ResidenceTypeAdmin)
+        self.assertIsInstance(model_admin, LookupAdmin)
         self.assertEqual(
-            model_admin.list_display,
+            tuple(
+                getattr(model_admin, name).admin_order_field
+                for name in model_admin.list_display
+            ),
             ("code", "name", "sort_order", "is_active", "is_system"),
         )
         self.assertEqual(model_admin.search_fields, ("code", "name"))
         self.assertEqual(
-            model_admin.list_filter,
+            tuple(field for field, _ in model_admin.list_filter),
             ("is_active", "is_system"),
         )
 

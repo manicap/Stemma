@@ -1,7 +1,7 @@
 # Roadmapa projektu
 
 **Dokument:** 07  
-**Verze:** 0.95
+**Verze:** 0.96
 **Stav:** zápis, archiv a Koš všech nabízených vztahů a událostí, bydlišť a vazeb na hrob a sekce Místa implementovány
 **Datum revize:** 2. 1. 2027
 
@@ -814,9 +814,10 @@ a soubory pro Docker s návodem (dokument 13). Zbývá samotné nasazení, kter�
 provede majitel, a zkouška obnovy na Funboxu.
 
 **Nové rozhraní (leden 2027, body 264 až 271):** šest řezů podle schváleného
-zadání. Hotovo: datum v jednom poli a otevřené období,
+zadání je hotových: datum v jednom poli a otevřené období,
 základ vzhledu, karta osoby na jedné stránce, boční panel pro zápis,
-rychlé přidání rodiny.
+rychlé přidání rodiny a výchozí číselníky příloh.
+Rodokmen, zmenšeniny fotografií a správa příloh přijdou samostatně.
 
 ## Fáze 7 – Testování v rodině
 

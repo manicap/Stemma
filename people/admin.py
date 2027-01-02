@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.http import HttpRequest
 
-from common.admin import SystemValueAdminMixin
+from common.admin import LookupAdmin
 from common.choices import AccessLevel
 from common.permissions import can_view_access_level
 
@@ -94,12 +94,24 @@ class RelationshipAdmin(_ReadOnlyAdminMixin, admin.ModelAdmin):
         )
 
 
-admin.site.register(PersonCategory, SystemValueAdminMixin)
-admin.site.register(NameType, SystemValueAdminMixin)
+admin.site.register(PersonCategory, LookupAdmin)
+admin.site.register(NameType, LookupAdmin)
 
 
 @admin.register(RelationshipType)
-class RelationshipTypeAdmin(SystemValueAdminMixin):
+class RelationshipTypeAdmin(LookupAdmin):
+    field_labels = LookupAdmin.field_labels | {
+        "forward_label_male": "Druhá osoba z pohledu první: muž",
+        "forward_label_female": "Druhá osoba z pohledu první: žena",
+        "forward_label_unknown": "Druhá osoba z pohledu první: neznámé pohlaví",
+        "reverse_label_male": "První osoba z pohledu druhé: muž",
+        "reverse_label_female": "První osoba z pohledu druhé: žena",
+        "reverse_label_unknown": "První osoba z pohledu druhé: neznámé pohlaví",
+        "category": "Skupina vztahů",
+        "is_symmetric": "Vztah je oboustranně stejný",
+        "supports_date_range": "Může trvat období",
+        "is_derivable": "Lze odvodit z jiných údajů",
+    }
     system_identity_fields = (
         "code",
         "category",

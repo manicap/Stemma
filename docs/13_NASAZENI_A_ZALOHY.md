@@ -1,9 +1,9 @@
 # Nasazení a zálohy
 
 **Dokument:** 13  
-**Verze:** 0.2
+**Verze:** 0.3
 **Stav:** návod připravený k prvnímu použití; v Dockeru zatím nevyzkoušený  
-**Datum revize:** 31. 12. 2026
+**Datum revize:** 2. 1. 2027
 
 Návod pro majitele. Stemma běží na Funboxu (Kubuntu, Docker Compose) jen
 v domácí síti. Do internetu ji nevystavujte.
@@ -165,9 +165,9 @@ Přihlaste se jako superuser a otevřete `/admin/`.
 1. **Uživatelé → Přidat uživatele:** jméno a heslo.
 2. V dalším kroku doplňte jméno a příjmení a vyberte **skupinu**: Čtenář, Editor
    nebo Správce. „Administrátorský přístup“ a „Superuživatel“ nechte vypnuté.
-3. **Kategorie příloh** a **Role příloh:** založte aspoň po jedné, například
-   „Fotografie“ a „Portrét“. Nová databáze žádné nemá a bez nich nejde nahrát
-   příloha.
+3. **Kategorie příloh** a **Role příloh** už obsahují Fotografie, Dokument
+   a Příloha. Další přidejte podle potřeby; aspoň jedna aktivní kategorie a role
+   musí zůstat, jinak nejde nahrát příloha.
 
 Každý si pak heslo změní v aplikaci: **Změna hesla** v navigaci.
 Superusera mějte jen jednoho: vidí a stáhne úplně všechno. Zapomenuté heslo
@@ -267,21 +267,21 @@ V `.env.zkouska` změňte:
 
 ```text
 STEMMA_HOST_DATA_DIR=/srv/stemma/zkouska
-STEMMA_PORT=8096
+STEMMA_PORT=8195
 STEMMA_HTTPS=0
 ```
 
-Zkontrolujte, že první příkaz vypíše složku `zkouska` a port `8096`. Teprve pak
+Zkontrolujte, že první příkaz vypíše složku `zkouska` a port `8195`. Teprve pak
 pokračujte:
 
 ```bash
-docker compose -p stemma-zkouska --env-file .env.zkouska config | grep -E "zkouska|8096"
+docker compose -p stemma-zkouska --env-file .env.zkouska config | grep -E "zkouska|8195"
 docker compose -p stemma-zkouska --env-file .env.zkouska run --rm --no-deps stemma python manage.py restore_backup /nas/zalohy/NÁZEV.zip --ask-key
 docker compose -p stemma-zkouska --env-file .env.zkouska run --rm --no-deps stemma python manage.py migrate
 docker compose -p stemma-zkouska --env-file .env.zkouska up -d --no-build
 ```
 
-Otevřete `http://ADRESA_FUNBOXU:8096/` **v anonymním okně**, jinak vás prohlížeč
+Otevřete `http://ADRESA_FUNBOXU:8195/` **v anonymním okně**, jinak vás prohlížeč
 odhlásí z ostré Stemmy. Zkontrolujte počet osob, poslední záznamy a otevřete
 několik příloh. Ze zkušební kopie nezálohujte a nic v ní neupravujte.
 

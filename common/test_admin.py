@@ -1,3 +1,5 @@
+import re
+
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
@@ -5,7 +7,12 @@ from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from events.models import AllowedEventRole, EventType, ParticipantRole
-from materials.models import AttachmentCategory, AttachmentRole
+from materials.models import (
+    AttachmentCategory,
+    AttachmentRole,
+    SourceRole,
+    SourceType,
+)
 from people.models import NameType, PersonCategory, RelationshipType
 from places.models import (
     GraveSiteType,
@@ -321,4 +328,44 @@ class SystemValueAdminTests(TestCase):
         )
         self.assertFalse(
             AllowedEventRole.objects.filter(pk=rule.pk).exists()
+        )
+
+    def test_lookup_forms_and_lists_have_czech_labels(self) -> None:
+        english = re.compile(
+            r"(Code|Name|Description|Sort order|Is active|Is system|Category"
+            r"|Event type|Participant role|M(in|ax) count|Supports date range"
+            r"|Allows place|Default [a-z ]+|(Forward|Reverse) label [a-z]+"
+            r"|Is symmetric|Is derivable):?",
+            re.IGNORECASE,
+        )
+        for model in (*self.guarded_models, SourceType, SourceRole):
+            meta = model._meta
+            base = f"admin:{meta.app_label}_{meta.model_name}"
+            system = model.objects.filter(is_system=True).first()
+            pages = [reverse(f"{base}_changelist"), reverse(f"{base}_add")]
+            if system is not None:
+                pages.append(reverse(f"{base}_change", args=(system.pk,)))
+            for page in pages:
+                with self.subTest(page=page):
+                    html = self.client.get(page).content.decode()
+                    texts = re.findall(
+                        r"<(?:label|summary|a href=\"\?o=)[^>]*>\s*([^<]+?)\s*<",
+                        html,
+                    )
+                    self.assertEqual(
+                        [text for text in texts if english.fullmatch(text)],
+                        [],
+                    )
+            self.assertContains(self.client.get(pages[1]), "Pořadí")
+
+    def test_attachment_lookups_explain_what_they_are_for(self) -> None:
+        for model in (AttachmentCategory, AttachmentRole):
+            for page in ("changelist", "add"):
+                response = self.client.get(
+                    reverse(f"admin:materials_{model._meta.model_name}_{page}")
+                )
+                self.assertContains(response, "ne ke zdrojům informací")
+        self.assertNotContains(
+            self.client.get(reverse("admin:materials_sourcetype_add")),
+            "ne ke zdrojům informací",
         )

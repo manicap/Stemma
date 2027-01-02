@@ -1,5 +1,13 @@
 # Historie změn dokumentace
 
+## Verze 1.60 – 2. 1. 2027
+
+- `13` 0.3 (zkušební port 8195, protože 8096 používá Jellyfin; číselníky
+  příloh), `03` 0.73 (kapitola 8), `07` 0.96, `00_README` 1.05,
+- migrace `materials.0011`: výchozí kategorie a role příloh jen do prázdných
+  tabulek,
+- číselníky v administraci mají české popisky, bez změny modelu a oprávnění.
+
 ## Verze 1.59 – 2. 1. 2027
 
 - `02` 0.99 (kapitola 3), `03` 0.72 (kapitola 5.2), `06` 1.32

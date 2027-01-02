@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from common.admin import SystemValueAdminMixin
+from common.admin import LookupAdmin
 
 from .models import (
     AttachmentCategory,
@@ -10,7 +10,14 @@ from .models import (
 )
 
 
-admin.site.register(AttachmentCategory, SystemValueAdminMixin)
-admin.site.register(AttachmentRole, SystemValueAdminMixin)
-admin.site.register(SourceType, SystemValueAdminMixin)
-admin.site.register(SourceRole, SystemValueAdminMixin)
+class AttachmentLookupAdmin(LookupAdmin):
+    lookup_note = (
+        "Tento číselník patří k přílohám (fotografie a soubory), "
+        "ne ke zdrojům informací."
+    )
+
+
+admin.site.register(AttachmentCategory, AttachmentLookupAdmin)
+admin.site.register(AttachmentRole, AttachmentLookupAdmin)
+admin.site.register(SourceType, LookupAdmin)
+admin.site.register(SourceRole, LookupAdmin)

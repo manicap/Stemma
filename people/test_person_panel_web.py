@@ -11,7 +11,6 @@ from django.urls import reverse
 from common.choices import AccessLevel, DatePrecision
 from events.models import Event, EventParticipant, EventType, ParticipantRole
 from health.models import HealthRecord, HealthRecordType
-from materials.models import AttachmentCategory, AttachmentRole
 from places.models import (
     GraveSite,
     GraveSiteType,
@@ -91,8 +90,6 @@ class PersonPanelTests(TestCase):
             name_type=NameType.objects.get(code="birth_name"),
             value="Malá",
         )
-        AttachmentCategory.objects.create(name="Dokument", code="document")
-        AttachmentRole.objects.create(name="Příloha", code="attachment")
         cls.health = HealthRecord.objects.create(
             person=cls.anna,
             record_type=HealthRecordType.objects.create(

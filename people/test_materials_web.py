@@ -279,8 +279,9 @@ class PersonAttachmentUploadWebTests(TestCase):
         self.assertContains(response, "Maximální velikost 25 MiB")
 
     def test_empty_catalogs_hide_action_and_explain_unavailable_upload(self):
-        self.category.delete()
-        self.role.delete()
+        # Včetně výchozích hodnot z migrace.
+        AttachmentCategory.objects.all().delete()
+        AttachmentRole.objects.all().delete()
 
         materials_response = self.client.get(
             reverse("people:materials", args=(self.person.pk,))

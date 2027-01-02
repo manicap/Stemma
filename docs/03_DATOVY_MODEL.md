@@ -1,7 +1,7 @@
 # Návrh datového modelu
 
 **Dokument:** 03  
-**Verze:** 0.72
+**Verze:** 0.73
 **Stav:** koncept  
 **Datum revize:** 2. 1. 2027
 
@@ -915,6 +915,10 @@ a vstupních dotazů je konstantní a výsledky se nefiltrují v Pythonu.
 M2.7f-2 nemění modely ani migrace.
 
 ## 8. Příloha
+
+Migrace `materials.0011` založí v prázdném číselníku kategorií příloh Fotografie
+a Dokument a v prázdném číselníku rolí Příloha. Existující hodnoty nemění a
+návrat migrace nic nemaže.
 
 Pole:
 

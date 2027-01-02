@@ -108,9 +108,16 @@ class AttachmentLookupModelTests(TestCase):
                     ("sort_order", "name", "code"),
                 )
 
-    def test_catalogs_start_empty_without_invented_system_values(self) -> None:
-        self.assertFalse(AttachmentCategory.objects.exists())
-        self.assertFalse(AttachmentRole.objects.exists())
+    def test_catalogs_start_with_defaults_but_no_system_values(self) -> None:
+        # Výchozí hodnoty zakládá migrace 0011; správce je smí měnit i mazat.
+        for model, names in (
+            (AttachmentCategory, ["Fotografie", "Dokument"]),
+            (AttachmentRole, ["Příloha"]),
+        ):
+            self.assertEqual(
+                list(model.objects.values_list("name", flat=True)), names
+            )
+            self.assertFalse(model.objects.filter(is_system=True).exists())
 
     def test_string_representation_uses_name(self) -> None:
         category = AttachmentCategory(code="photo", name="Fotografie")
